@@ -95,15 +95,27 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().heightIn(max = 330.dp).padding(16.dp), contentAlignment = Alignment.Center) {
                 EditorCanvas(t, sel, { sel = it }, { i, f -> editLayer(i, "drag", f) })
             }
+            if (sel in t.layers.indices) QuickBar(
+                t.layers[sel].title,
+                onCopy = { change(t.copy(layers = t.layers.toMutableList().also { it.add(sel + 1, it[sel].moved(0.04f, 0.04f)) })); sel += 1 },
+                onFront = { if (sel < t.layers.lastIndex) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(x) })); sel = t.layers.lastIndex } },
+                onBack = { if (sel > 0) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(0, x) })); sel = 0 } },
+                onCentreX = { editLayer(sel, "centre") { it.at(.5f, it.y) } }, onCentreY = { editLayer(sel, "centre") { it.at(it.x, .5f) } },
+                onDelete = { change(t.copy(layers = t.layers.filterIndexed { n, _ -> n != sel })); sel = (sel - 1).coerceAtLeast(-1) },
+            )
             Column(
-                Modifier.fillMaxWidth().height(310.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)
+                Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .verticalScroll(rememberScrollState()).padding(16.dp),
             ) {
                 when (tab) {
-                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addFont = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }, setGallery = { i, on ->
+                    0 -> if (sel !in t.layers.indices) {
+                        Text("Tap something on the widget to change it, or add something new:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(10.dp))
+                        AddPanel(t, { l, ex -> addLayer(l, ex) }, onIcon = { picking = -1 }, onSticker = { picking = -2 })
+                    } else LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addFont = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }, setGallery = { i, on ->
                         val l = t.layers[i] as Layer.Image
                         change(t.copy(params = t.params.map { if (it.id == l.param) it.copy(type = if (on) ParamType.GALLERY else ParamType.IMAGE, label = if (on) "Photos" else "Photo") else it },
                             layers = t.layers.toMutableList().also { it[i] = l.copy(cycleMin = if (on) 60 else 0) }))
@@ -165,7 +177,7 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
     val accent = MaterialTheme.colorScheme.primary
     val slop = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
     Canvas(
-        Modifier.fillMaxWidth().aspectRatio(t.aspect()).onSizeChanged { size = it }
+        Modifier.aspectRatio(t.aspect(), matchHeightConstraintsFirst = t.aspect() < 1.2f).onSizeChanged { size = it }
             .pointerInput(t.layers.size, sel, t.size) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -183,8 +195,7 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
                     } while (ev.changes.any { it.pressed })
                     if (!moved) {
                         // a tap: pick the top-most layer under the finger, or nothing
-                        val i = t.layers.indices.reversed().firstOrNull { hit(ctx, t, t.layers[it], vars, w, h, down.position.x, down.position.y, slop) }
-                        onSelect(i ?: -1)
+                        onSelect(pickLayer(ctx, t, vars, w, h, down.position.x, down.position.y, slop))
                     }
                 }
             },
@@ -198,6 +209,12 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
                 c.nativeCanvas.save()
                 if (l.rotate != 0f) c.nativeCanvas.rotate(l.rotate, l.x * w, l.y * h)
                 c.nativeCanvas.drawRect(b, p)
+                // centre guides: a line appears when the layer sits exactly on the middle of the widget
+                val g = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = 0xFFFF4FA0.toInt(); pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f) }
+                c.nativeCanvas.restore(); c.nativeCanvas.save()
+                if (kotlin.math.abs(l.x - .5f) < .004f) c.nativeCanvas.drawLine(w / 2f, 0f, w / 2f, h.toFloat(), g)
+                if (kotlin.math.abs(l.y - .5f) < .004f) c.nativeCanvas.drawLine(0f, h / 2f, w.toFloat(), h / 2f, g)
+                if (l.rotate != 0f) c.nativeCanvas.rotate(l.rotate, l.x * w, l.y * h)
                 val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent.toArgb() }
                 listOf(b.left to b.top, b.right to b.top, b.left to b.bottom, b.right to b.bottom).forEach { (x, y) -> c.nativeCanvas.drawCircle(x, y, 9f, dot) }
                 c.nativeCanvas.restore()
@@ -302,5 +319,20 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** What most edits need in one tap, right under the picture: duplicate, front, back, centre, delete. */
+@Composable
+private fun QuickBar(title: String, onCopy: () -> Unit, onFront: () -> Unit, onBack: () -> Unit, onCentreX: () -> Unit, onCentreY: () -> Unit, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.widthIn(max = 76.dp).padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlaitIconButton(PlaitIcon.Copy, "Duplicate", onCopy)
+        PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring to front", onFront)
+        PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send to back", onBack)
+        PlaitFilterChip("Centre ↔", false, onCentreX)
+        Spacer(Modifier.width(6.dp))
+        PlaitFilterChip("Centre ↕", false, onCentreY)
+        PlaitIconButton(PlaitIcon.Delete, "Delete", onDelete)
     }
 }

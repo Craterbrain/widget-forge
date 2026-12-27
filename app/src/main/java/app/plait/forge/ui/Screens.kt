@@ -114,7 +114,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
                 onCommit = { inst ->
                     if (widgetId != null) { store.put(widgetId, inst); onDone() } else pin(ctx, t, inst)
                 },
-                onEdit = { screen = Screen.Edit(t) },
+                onEdit = { themed -> screen = Screen.Edit(themed) },
             )
         }
         is Screen.KitView -> {
@@ -211,7 +211,7 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Voice", "YouTube", "Community")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Stickers", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Voice", "YouTube", "Community")
 
 /** The three places: Explore (themes, widgets, icons, wallpapers to browse), Create (make something), Mine (your things, settings, help). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -291,12 +291,18 @@ private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> 
     var choice by remember { mutableStateOf(BrowseColour.choice(ctx)) }
     val way = remember(choice, themeVersion) { BrowseColour.resolve(ctx, choice) }
     var category by rememberSaveable { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
     val builtIn = remember { lib.builtIn() }
     Column {
+        SearchField(query, { query = it }, "Search ${builtIn.size} widgets: cherry, clock, cat…")
         if (showColours) ColourStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColour.set(ctx, it) }
-        PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
-        if (category == "Community") { CommunityScreen(lib, onAdded = onAdded); return@Column }
-        DesignGrid(builtIn.filter { category == "All" || it.category == category }, way, onOpen)
+        if (query.isBlank()) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
+        if (category == "Community" && query.isBlank()) { CommunityScreen(lib, onAdded = onAdded); return@Column }
+        val q = query.trim().lowercase()
+        val shown = if (q.isEmpty()) builtIn.filter { category == "All" || it.category == category }
+            else builtIn.filter { q in it.name.lowercase() || q in it.id.lowercase().replace('_', ' ') || q in it.category.lowercase() || it.layers.any { l -> l is Layer.Icon && q in l.icon.lowercase() } }
+        if (shown.isEmpty()) Text("Nothing called “$query”. Try a colour, an animal or a mood.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DesignGrid(shown, way, onOpen)
     }
 }
 
@@ -437,7 +443,7 @@ enum class Mode { PIN, USE, SAVE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () -> Unit, onCommit: (Instance) -> Unit, onEdit: () -> Unit) {
+private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () -> Unit, onCommit: (Instance) -> Unit, onEdit: (Template) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val themeVersion = ForgeTheme.version
@@ -468,7 +474,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
         bottomBar = {
             Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding()) {
                 PlaitBottomStrip {
-                    PlaitTonalButton(onEdit, Modifier.weight(1f)) { Text("Customize") }
+                    PlaitTonalButton({ onEdit(t) }, Modifier.weight(1f)) { Text("Customize") }
                     PlaitFilledButton({ onCommit(Instance(t0.id, colorway, values.toMap())) }, Modifier.weight(1f)) {
                         Text(when (mode) { Mode.PIN -> "Add to home screen"; Mode.USE -> "Use this"; Mode.SAVE -> "Save" })
                     }
@@ -576,4 +582,10 @@ private fun Swatch(name: String?, colors: Map<String, Int>, selected: Boolean, o
         Spacer(Modifier.height(4.dp))
         Text(name ?: "Original", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
     }
+}
+
+/** A search box that sits above a feed. */
+@Composable
+fun SearchField(value: String, onChange: (String) -> Unit, hint: String) {
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { PlaitTextField(value, onChange, null, placeholder = hint) }
 }

@@ -85,25 +85,42 @@ fun ColorSheet(start: Int, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     }
 }
 
-/** Each font shown in itself, so choosing is by eye; fonts the person added to this design come first, and "Add a font" brings in a .ttf or .otf. */
+/** The font in use, shown in itself; tapping opens a searchable sheet with every font: this design's own, the bundled ones, and the phone's. */
 @Composable
 fun FontRow(current: String, t: Template, onPick: (String) -> Unit, onAdd: () -> Unit) {
     val ctx = LocalContext.current
-    val own = remember(t.dir, current) { java.io.File(t.dir ?: "", "fonts").listFiles { f -> f.name.endsWith(".ttf", true) || f.name.endsWith(".otf", true) }.orEmpty().map { "file:fonts/" + it.name } }
+    var open by remember { mutableStateOf(false) }
+    val own = remember(t.dir, current) { java.io.File(t.dir ?: "", "fonts").listFiles { f -> f.name.endsWith(".ttf", true) || f.name.endsWith(".otf", true) }.orEmpty().map { Triple("file:fonts/" + it.name, it.name.substringBeforeLast('.'), "Yours") } }
+    val all = remember(own) { own + Fonts.faces.map { Triple(it.id, it.label, if (it.system != null) "Phone (built in)" else "Bundled") } + app.plait.forge.engine.render.PhoneFonts.list().map { Triple(it.id, it.label, "On this phone") } }
+    val label = all.firstOrNull { it.first == current }?.second ?: current.substringAfterLast('/').substringBeforeLast('.')
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Font", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onAdd).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text("+ Add a font", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-            (own.map { it to it.substringAfterLast('/').substringBeforeLast('.') } + Fonts.faces.map { it.id to it.label } + app.plait.forge.engine.render.PhoneFonts.list().map { it.id to "Phone: " + it.label }).forEach { (id, label) ->
-                val sel = id == current
-                Box(
-                    Modifier.clip(MaterialTheme.shapes.medium)
-                        .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .border(if (sel) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(0.dp, Color.Transparent), MaterialTheme.shapes.medium)
-                        .clickable { onPick(id) }.padding(horizontal = 14.dp, vertical = 10.dp),
-                ) { Text(label, style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, id, t.dir)), fontSize = 18.sp), color = MaterialTheme.colorScheme.onSurface) }
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { open = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, current, t.dir)), fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Text("Change ▸", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+    if (open) PlaitSheet({ open = false }, "Choose a font") {
+        var q by remember { mutableStateOf("") }
+        var sample by remember { mutableStateOf("Hello 12:34") }
+        PlaitTextField(q, { q = it }, null, placeholder = "Search ${all.size} fonts")
+        PlaitTextField(sample, { sample = it.take(24) }, "Preview words")
+        PlaitTonalButton({ open = false; onAdd() }, Modifier.fillMaxWidth()) { Text("+ Add a font file (.ttf or .otf)") }
+        val shown = all.filter { q.isBlank() || q.trim().lowercase() in it.second.lowercase() }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {
+            var last = ""
+            shown.forEach { (id, name, group) ->
+                if (group != last) { last = group; item(key = "h$group") { Text(group, Modifier.padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) } }
+                item(key = id) {
+                    val sel = id == current
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (sel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).clickable { onPick(id); open = false }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(sample.ifBlank { name }, style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, id, t.dir)), fontSize = 24.sp), maxLines = 1)
+                            Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (sel) Text("✓", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
         }
     }

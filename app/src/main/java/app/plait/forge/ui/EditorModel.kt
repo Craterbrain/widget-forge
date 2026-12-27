@@ -77,3 +77,16 @@ fun nextParamId(t: Template, base: String): String {
 val STICKERS = "🎀 🌸 🌷 🌺 🦋 ✨ 💖 💗 🩷 🤍 🍓 🍒 🍑 🧁 🍭 🌈 ☁️ 🌙 ⭐ 🫧 🧸 🪩 💿 🎧 📷 💌 🕊️ 🪽 🦄 🐰 🐻 🌼 🍀 🔮 💫 🎠 🪞 🫶 💅 🎶".split(" ")
 
 val DATE_PRESETS = listOf("h:mm", "EEE, MMM d", "EEEE", "MMMM", "MMM", "d", "MMMM d", "EEE d MMM", "yyyy", "h:mm a")
+
+/** A layer that draws nothing (a clear tap-catcher, or fully faded), which a tap on the canvas should look through. */
+fun Layer.invisible(): Boolean = alpha <= 0.01f || (this is Layer.Shape && stroke.isNullOrEmpty() && shadow <= 0f && (fill as? Fill.Solid)?.color?.let { c -> c.startsWith("#") && c.length == 9 && c.substring(1, 3) == "00" } == true)
+
+/**
+ * Which layer a tap on the canvas means: the top-most layer under the finger, skipping clear ones, and preferring something smaller than a
+ * full-widget background (so a clock on a big card is the clock, not the card). The Layers tab still reaches everything.
+ */
+fun pickLayer(ctx: Context, t: Template, vars: Map<String, String>, w: Int, h: Int, px: Float, py: Float, slop: Float): Int {
+    val hits = t.layers.indices.reversed().filter { !t.layers[it].invisible() && hit(ctx, t, t.layers[it], vars, w, h, px, py, slop) }
+    val small = hits.firstOrNull { val b = layerBounds(ctx, t, t.layers[it], vars, w, h); b.width() * b.height() < 0.8f * w * h }
+    return small ?: hits.firstOrNull() ?: -1
+}

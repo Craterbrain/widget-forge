@@ -172,16 +172,19 @@ fun KitsScreen(lib: Library, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val all = remember { Kits.all(ctx) }
     var style by rememberSaveable { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
+        SearchField(query, { query = it }, "Search ${all.size} themes: pink, dark, kitty…")
         PlaitChipStrip(40.dp) { Kits.STYLES.forEach { PlaitStripChip(it, style == it) { style = it } } }
-        val list = all.filter { style == "All" || style in it.styles }
+        val q = query.trim().lowercase()
+        val list = all.filter { (style == "All" || style in it.styles) && (q.isEmpty() || q in it.name.lowercase() || it.styles.any { s -> q in s.lowercase() } || it.widgets.any { w -> q in w.template.lowercase().replace('_', ' ') }) }
         LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             items(list, key = { it.id }) { k ->
                 Column(Modifier.clip(RoundedCornerShape(22.dp)).clickable { onOpen(k.id) }) {
                     KitPhone(k, lib, Modifier.fillMaxWidth(), corner = 22)
                     Text(k.name, Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
-                    Text(k.styles.joinToString(" · "), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(k.styles.joinToString(" · "), Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
