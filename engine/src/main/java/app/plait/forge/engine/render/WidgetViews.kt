@@ -52,6 +52,7 @@ object WidgetViews {
         var scale = dm.density
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
+        if (RemoteSpin.enabled(ctx) && t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty()) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
         val animating = t.animatingNow(input.vars)
         val rv = RemoteViews(ctx.packageName, if (animating && t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
@@ -87,16 +88,16 @@ object WidgetViews {
     const val MAX_TAPS = 8
 
     /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
-    private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>) {
-        val dp = TypedValue.COMPLEX_UNIT_DIP
+    /** The places that do something when tapped, as boxes in dp over the whole widget (never smaller than a finger) with what they run. */
+    fun tapTargets(ctx: Context, t: Template, size: SizeF, vars: Map<String, String>): List<Pair<android.graphics.RectF, PendingIntent>> {
         // the design may sit in a smaller box centred in the widget
         val a = t.designAspect
         val bw = if (a != null) minOf(size.width, size.height * a) else size.width
         val bh = if (a != null) bw / a else size.height
         val ox = (size.width - bw) / 2; val oy = (size.height - bh) / 2
-        var n = 0
+        val out = ArrayList<Pair<android.graphics.RectF, PendingIntent>>()
         for (l in t.layers) {
-            if (n >= MAX_TAPS) break
+            if (out.size >= MAX_TAPS) break
             if (l.tap.isEmpty()) continue
             val pi = app.plait.forge.engine.icons.TapActions.pending(ctx, interpolate(l.tap, vars)) ?: continue
             val (w, h) = when (l) {
@@ -110,11 +111,21 @@ object WidgetViews {
             }
             val b = if (l is Layer.Icon || l is Layer.Image || l is Layer.Shape) null else layerBounds(ctx, t, l, vars, bw.toInt().coerceAtLeast(1), bh.toInt().coerceAtLeast(1))
             val mx = b?.centerX() ?: (l.x * bw); val my = b?.centerY() ?: (l.y * bh)
-            val id = TAPS[n++]
+            val left = ox + mx - w / 2; val top = oy + my - h / 2
+            out += android.graphics.RectF(left, top, left + w, top + h) to pi
+        }
+        return out
+    }
+
+    /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
+    private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>) {
+        val dp = TypedValue.COMPLEX_UNIT_DIP
+        tapTargets(ctx, t, size, vars).forEachIndexed { n, (r, pi) ->
+            val id = TAPS[n]
             rv.setViewVisibility(id, View.VISIBLE)
-            rv.setViewLayoutWidth(id, w, dp); rv.setViewLayoutHeight(id, h, dp)
-            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, ox + mx - w / 2, dp)
-            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, oy + my - h / 2, dp)
+            rv.setViewLayoutWidth(id, r.width(), dp); rv.setViewLayoutHeight(id, r.height(), dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, r.left, dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, r.top, dp)
             rv.setOnClickPendingIntent(id, pi)
         }
     }
