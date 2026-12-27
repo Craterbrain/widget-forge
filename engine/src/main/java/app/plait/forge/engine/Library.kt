@@ -61,6 +61,6 @@ class Library(private val ctx: Context) {
 
     private companion object {
         val cache = mutableListOf<Template>()
-        val ORDER = listOf("Clocks", "Photos", "Icons", "Dates", "Countdown", "Notes", "Battery")
+        val ORDER = listOf("Clocks", "Photos", "Art", "Icons", "Dates", "Countdown", "Notes", "Battery")
     }
 }

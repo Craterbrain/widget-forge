@@ -34,6 +34,7 @@ def icon(name, x, y, size, color="@ink", tap="", **k): return dict(type="icon", 
 def ticks(x, y, size, count, w, h, color="@ink", **k): return dict(type="ticks", x=x, y=y, size=size, count=count, w=w, h=h, color=color, **k)
 def hand(spin, length, w, color, **k): return dict(type="rect", x=.5, y=round(.5 - length / 2, 4), w=w, h=length, fill=color, radius=.5, spin=spin, pivotX=.5, pivotY=.5, **k)
 def image(param, x, y, w, h, **k): return dict(type="image", param=param, x=x, y=y, w=w, h=h, **k)
+def art(name, x=.5, y=.5, w=1, h=1, **k): return dict(type="image", src="asset:wallpapers/" + name + ".jpg", x=x, y=y, w=w, h=h, **k)
 def cal(x, y, w, h, font="quicksand", color="@ink", accent="@accent", on="#ffffff", **k): return dict(type="calendar", x=x, y=y, w=w, h=h, font=font, color=color, accent=accent, onAccent=on, **k)
 GLASS = ("#38ffffff", "#80ffffff")
 def glass(x, y, w, h, radius=0.2, **k): return rect(x, y, w, h, GLASS[0], radius, stroke=GLASS[1], strokeWidth=0.006, **k)
@@ -315,6 +316,24 @@ add("icon_strip", "Icon strip", "Icons", "medium", [
     rect(.5, .5, .94, .74, "@card", .5, shadow=.012),
     icon("phosphor-fill:heart", .12, .5, .34, "@accent"), icon("iconoir:star", .31, .5, .34, "@ink"), icon("phosphor-fill:cloud", .5, .5, .34, "@accent"),
     icon("iconoir:half-moon", .69, .5, .34, "@ink"), icon("phosphor-fill:sparkle", .88, .5, .34, "@accent")], radius=.3)
+
+# ---------------- Art: the bundled museum paintings behind a clock, a date and words ----------------
+add("art_roses", "Van Gogh roses", "Art", "small", [
+    art("met_436534"), rect(.5, .5, 1, 1, dict(colors=["#00000000", "#00000000", "#a6000000"], angle=90), 0),
+    clock("h:mm", .5, .72, .22, "#ffffff", "playfair"), clock("EEEE d MMMM", .5, .89, .07, "#ffffff", "quicksand_bold")], radius=.2)
+add("art_moon_rabbit", "Moon rabbit", "Art", "small", [
+    art("met_55076"), glass(.5, .5, .8, .6, .2),
+    clock("d", .5, .42, .3, "#ffffff", "dmserif"), clock("MMMM", .5, .68, .1, "#ffffff", "cormorant_italic")], radius=.2)
+add("art_peonies_quote", "Peony words", "Art", "medium", [
+    art("met_54092"), rect(.5, .5, 1, 1, "#4dffffff", 0), glass(.5, .5, .86, .7, .2),
+    text("{quote}", .5, .5, .17, "#2a1a1f", "cormorant_italic")], [dict(id="quote", type="text", label="Words", default="gather the\nsmall flowers")], radius=.2)
+add("art_irises_time", "Irises", "Art", "medium", [
+    art("met_436528"), rect(.5, .5, 1, 1, "#40000000", 0),
+    clock("h:mm", .5, .42, .5, "#ffffff", "playfair"), clock("EEEE, MMMM d", .5, .8, .13, "#ffffff", "quicksand")], radius=.2)
+add("art_wisteria_days", "Wisteria days", "Art", "small", [
+    art("met_36726"), rect(.5, .5, 1, 1, "#59000000", 0),
+    text("{ev}", .5, .22, .1, "#ffffff", "cormorant_italic"), text("{day_days}", .5, .52, .34, "#ffffff", "playfair"), text("days", .5, .78, .11, "#ffffff", "cormorant_italic")],
+    [dict(id="ev", type="text", label="Counting down to", default="spring"), dict(id="day", type="date", label="Date", default="+90")], radius=.2)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

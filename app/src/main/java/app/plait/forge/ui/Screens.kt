@@ -51,6 +51,7 @@ private sealed interface Screen {
     data object Home : Screen
     data class Detail(val templateId: String, val start: Instance?) : Screen
     data class Edit(val template: Template) : Screen
+    data object Credits : Screen
 }
 
 /**
@@ -90,7 +91,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
             BackHandler(enabled = widgetId != null) { onDone() }
             HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onNew = {
                 screen = Screen.Edit(Starter.blank(lib.builtIn()))
-            }, onImport = { importer.launch(arrayOf("*/*")) })
+            }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits })
         }
         is Screen.Detail -> {
             val t = remember(s.templateId, mineVersion) { lib.get(s.templateId) }
@@ -104,6 +105,10 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
                 },
                 onEdit = { screen = Screen.Edit(t) },
             )
+        }
+        Screen.Credits -> {
+            BackHandler { screen = Screen.Home }
+            CreditsScreen(onBack = { screen = Screen.Home })
         }
         is Screen.Edit -> {
             BackHandler { screen = Screen.Home }
@@ -171,11 +176,11 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Photos", "Icons", "Dates", "Countdown", "Notes", "Battery")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Dates", "Countdown", "Notes", "Battery")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit) {
+private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit) {
     val ctx = LocalContext.current
     var settings by remember { mutableStateOf(false) }
     val themeVersion = ForgeTheme.version
@@ -186,7 +191,10 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
     val builtIn = remember { lib.builtIn() }
     val mine = remember(mineVersion) { lib.mine() }
     Scaffold(
-        topBar = { PlaitAppBar("Widget Forge", root = true, actions = { PlaitIconButton(PlaitIcon.Palette, "Colours", { settings = true }) }) },
+        topBar = { PlaitAppBar("Widget Forge", root = true, actions = {
+            PlaitIconButton(PlaitIcon.Palette, "Colours", { settings = true })
+            PlaitIconButton(PlaitIcon.Info, "About and credits", onCredits)
+        }) },
         bottomBar = {
             PlaitNavigationBar {
                 PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")

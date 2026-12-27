@@ -157,6 +157,9 @@ class LibraryFilesTest {
             val p = TemplateJson.parse(f.nameWithoutExtension, f.readText())
             assertTrue("${f.name}: ${p.problems}", p.problems.isEmpty())
             val t = p.template!!
+            t.layers.filterIsInstance<Layer.Image>().filter { it.src.startsWith("asset:") }.forEach {
+                assertTrue("${f.name}: missing ${it.src}", java.io.File("src/main/assets/" + it.src.drop(6)).isFile)
+            }
             assertTrue("${f.name}: no colourways", t.colorways.size >= 8)
             for (cw in t.colorways.keys) {
                 val c = t.withColorway(cw)

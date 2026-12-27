@@ -24,8 +24,9 @@ object Assets {
     }
 
     /** A photo from [path] no larger than about [maxEdge] px on its long side; null if it is missing or broken. */
-    fun photo(path: String?, maxEdge: Int): Bitmap? {
+    fun photo(path: String?, maxEdge: Int, ctx: Context? = null): Bitmap? {
         if (path.isNullOrBlank()) return null
+        if (path.startsWith("asset:")) return assetPhoto(ctx ?: return null, path.drop(6), maxEdge)
         val f = File(path)
         if (!f.isFile) return null
         val key = "$path@${f.lastModified()}@$maxEdge"
@@ -35,6 +36,19 @@ object Assets {
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
         val bmp = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        photos.put(key, bmp)
+        return bmp
+    }
+
+    /** A picture that ships in the app's assets (the bundled artworks). */
+    private fun assetPhoto(ctx: Context, name: String, maxEdge: Int): Bitmap? {
+        val key = "asset:$name@$maxEdge"
+        photos.get(key)?.let { return it }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { ctx.assets.open(name).use { BitmapFactory.decodeStream(it, null, bounds) } }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
+        val bmp = runCatching { ctx.assets.open(name).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } }.getOrNull() ?: return null
         photos.put(key, bmp)
         return bmp
     }
