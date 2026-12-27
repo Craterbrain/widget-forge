@@ -22,6 +22,7 @@ The comparison is from the catalogue and the 27 previews inside the APK, not fro
 | icon widget | icon layers, dock/quick-grid designs, tap actions on every layer | exceeds |
 | video live wallpaper | Walls > Video wallpaper: pick a video, sound on/off, set as live wallpaper (`LiveWall.kt`, `VideoWallpaperService`); no video = slow drifting Monet colour | **added 2026-12-27**, verified playing behind the home screen on the emulator (fill-and-crop, loops, pauses when hidden by design); fallback gradient untested |
 | youtube | `yt_small`, `yt_wide`, `yt_card` (category YouTube): paste a video link or a channel link (newest video); thumbnail + title, tap opens the video | **added 2026-12-27**, verified live on the emulator with a real video; no account or key (oEmbed, image server, channel feed); a channel needs its `UC…` id link |
-| Live Memo island, subject cutout, LUT camera | none | gap (next) |
+| camera + LUT filters | every photo field: Take a photo (the phone's camera app) and Filters (12 looks with strength, or your own `.cube` 3D LUT file; undo to the original) | **added 2026-12-27**, verified on the emulator (camera capture into a design, vintage look applied); `.cube` loading covered by unit tests, not tried in the UI |
+| Live Memo island, subject cutout | none | gap (next) |
 
 Where Forge goes beyond: own editor with layers, Monet recolouring everywhere, KWGT import, `.forge` packs and community catalogs, tap actions on every layer, icon changer and jelly icon sets, Unsplash search, no ads, no account, no tracking.

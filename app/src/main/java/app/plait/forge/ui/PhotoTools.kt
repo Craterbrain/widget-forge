@@ -1,0 +1,128 @@
+package app.plait.forge.ui
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import app.plait.design.*
+import app.plait.forge.Photos
+import app.plait.forge.engine.render.Lut
+import app.plait.forge.engine.render.PhotoFilters
+import app.plait.forge.engine.spec.Param
+import app.plait.forge.engine.spec.ParamType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+private fun load(path: String, maxSide: Int): Bitmap? = runCatching {
+    val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(path, b)
+    var s = 1; while (maxOf(b.outWidth, b.outHeight) / (s * 2) >= maxSide) s *= 2
+    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s })
+}.getOrNull()
+
+/** Under a photo field: take a picture with the phone's own camera app, and give the photo(s) a look (filters or your own `.cube` colour table). */
+@Composable
+fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = false) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var filtering by remember { mutableStateOf(false) }
+    var shot by remember { mutableStateOf<File?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = shot; shot = null
+        if (ok && f != null) scope.launch {
+            val path = withContext(Dispatchers.IO) { Photos.import(ctx, Uri.fromFile(f)).also { f.delete() } }
+            if (path == null) { Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show(); return@launch }
+            val old = values[p.id]?.split("|")?.filter { it.isNotBlank() }.orEmpty()
+            values[p.id] = if (p.type == ParamType.GALLERY) (old + path).takeLast(8).joinToString("|") else path
+            values.remove(p.id + "_orig"); values.remove(p.id + "_credit"); values.remove(p.id + "_creditUrl")
+        } else f?.delete()
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        PlaitTonalButton({
+            val f = File(File(ctx.cacheDir, "share").apply { mkdirs() }, "camera-${UUID.randomUUID().toString().take(6)}.jpg"); shot = f
+            runCatching { camera.launch(FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", f)) }.onFailure { Toast.makeText(ctx, "No camera app found", Toast.LENGTH_SHORT).show() }
+        }, Modifier.weight(1f)) { Text(if (several) "Take: ${p.label}" else "Take a photo") }
+        PlaitTonalButton({ filtering = true }, Modifier.weight(1f), enabled = !values[p.id].isNullOrBlank()) { Text(if (several) "Filter: ${p.label}" else "Filters") }
+    }
+    if (filtering) FilterSheet(p, values) { filtering = false }
+}
+
+@Composable
+private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val current = values[p.id]?.split("|")?.filter { it.isNotBlank() && File(it).isFile }.orEmpty()
+    val originals = values[p.id + "_orig"]?.split("|")?.filter { it.isNotBlank() && File(it).isFile }?.takeIf { it.size == current.size } ?: current
+    var look by remember { mutableStateOf("rosy") }
+    var strength by remember { mutableFloatStateOf(1f) }
+    var lut by remember { mutableStateOf<Lut?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val base = remember(originals) { originals.firstOrNull()?.let { load(it, 720) } }
+    val thumb = remember(base) { base?.let { Bitmap.createScaledBitmap(it, 120, (120f * it.height / it.width).toInt().coerceAtLeast(1), true) } }
+    val preview by produceState<Bitmap?>(null, look, strength, lut, base) { value = base?.let { b -> withContext(Dispatchers.Default) { PhotoFilters.apply(b, look, strength, if (look == "lut") lut else null) } } }
+    val lutPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val l = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readNBytes(8_000_000).toString(Charsets.UTF_8) } }.getOrNull()?.let { Lut.parse(it) } }
+            if (l != null) { lut = l; look = "lut" } else Toast.makeText(ctx, "That isn't a 3D .cube table", Toast.LENGTH_LONG).show()
+        }
+    }
+    PlaitSheet(onDismiss, "Photo look") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(260.dp).clip(MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
+                preview?.let { Image(it.asImageBitmap(), "Preview", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) } ?: Text("…")
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PhotoFilters.LOOKS.forEach { l ->
+                    val t by produceState<Bitmap?>(null, thumb, l.id) { value = thumb?.let { b -> withContext(Dispatchers.Default) { PhotoFilters.apply(b, l.id) } } }
+                    Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { look = l.id }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(64.dp).clip(MaterialTheme.shapes.small)) { t?.let { Image(it.asImageBitmap(), l.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+                        Text(l.label, style = MaterialTheme.typography.labelMedium, color = if (look == l.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+            SliderRow("Strength", strength, 0f..1f, { strength = it }) { "${(it * 100).toInt()}%" }
+            PlaitTonalButton({ lutPick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(if (lut != null) "Your .cube table: loaded (choose another)" else "Use your own .cube colour table…") }
+            PlaitFilledButton({
+                busy = true
+                scope.launch {
+                    val outs = withContext(Dispatchers.Default) {
+                        originals.mapNotNull { src ->
+                            val b = load(src, 1600) ?: return@mapNotNull null
+                            val f = PhotoFilters.apply(b, look, strength, if (look == "lut") lut else null)
+                            val out = File(File(ctx.filesDir, "photos").apply { mkdirs() }, UUID.randomUUID().toString().take(10) + ".jpg")
+                            out.outputStream().use { f.compress(Bitmap.CompressFormat.JPEG, 92, it) }; out.path
+                        }
+                    }
+                    busy = false
+                    if (outs.size == originals.size && outs.isNotEmpty()) {
+                        if (values[p.id + "_orig"] == null) values[p.id + "_orig"] = originals.joinToString("|") else current.forEach { File(it).delete() } // earlier filtered copies
+                        values[p.id] = outs.joinToString("|"); onDismiss()
+                    } else Toast.makeText(ctx, "Couldn't apply that look", Toast.LENGTH_SHORT).show()
+                }
+            }, Modifier.fillMaxWidth(), enabled = !busy && originals.isNotEmpty()) { Text(if (busy) "Working…" else "Use this look") }
+            if (values[p.id + "_orig"] != null) PlaitTextButton("Go back to the original", {
+                current.forEach { File(it).delete() }; values[p.id] = originals.joinToString("|"); values.remove(p.id + "_orig"); onDismiss()
+            }, Modifier.fillMaxWidth())
+        }
+    }
+}

@@ -30,3 +30,28 @@ class YouTubeTest {
         assertEquals(2, long.split("\n").size); assertTrue(long.endsWith("…"))
     }
 }
+
+class LutTest {
+    private fun identity(n: Int) = buildString {
+        append("# test\nTITLE \"id\"\nLUT_3D_SIZE $n\n")
+        for (b in 0 until n) for (g in 0 until n) for (r in 0 until n) append("${r / (n - 1f)} ${g / (n - 1f)} ${b / (n - 1f)}\n")
+    }
+    @Test fun identityTableChangesNothing() {
+        val l = app.plait.forge.engine.render.Lut.parse(identity(5))!!
+        listOf(0xFF102030.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 0xFF7F3AC8.toInt()).forEach { c ->
+            val o = l.map(c)
+            for (s in intArrayOf(16, 8, 0)) assertEquals(((c shr s) and 255).toDouble(), ((o shr s) and 255).toDouble(), 2.0)
+        }
+    }
+    @Test fun invertingTableInverts() {
+        val inv = identity(3).lines().joinToString("\n") { l -> val p = l.split(" "); if (p.size == 3 && p[0].toFloatOrNull() != null) p.joinToString(" ") { (1f - it.toFloat()).toString() } else l }
+        val l = app.plait.forge.engine.render.Lut.parse(inv)!!
+        assertEquals(255, l.map(0xFF000000.toInt()) and 255)
+        assertEquals(0, l.map(0xFFFFFFFF.toInt()) and 255)
+    }
+    @Test fun rejectsBadTables() {
+        assertNull(app.plait.forge.engine.render.Lut.parse("LUT_1D_SIZE 4\n0 0 0\n"))
+        assertNull(app.plait.forge.engine.render.Lut.parse("LUT_3D_SIZE 2\n0 0 0\n"))
+        assertNull(app.plait.forge.engine.render.Lut.parse("hello"))
+    }
+}
