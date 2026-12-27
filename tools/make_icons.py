@@ -125,4 +125,48 @@ for setid, fill, label in (("material", False, "Rounded"), ("material-fill", Tru
         ps = svg_paths(svg)
         if ps: icons[n] = "".join(ps); vb = vb or vb_of(svg)
     lic[setid] = write(setid, label, "Apache-2.0 (c) Google", "https://github.com/google/material-design-icons", "fill", vb, icons)
+
+# ---- Lucide, Tabler, Bootstrap, Heroicons (added 2026-12-27; licences read from each repo's LICENSE) ----
+def svg_paths2(svg):
+    """Like svg_paths, but skips Tabler's invisible `stroke="none"` frame and reports fill-rule evenodd (stored as an `e:` prefix)."""
+    out = []; eo = False
+    for m in re.finditer(r"<(path|circle|ellipse|rect|line|polyline|polygon)\b([^>]*?)/?>", svg):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(2)))
+        if a.get("stroke") == "none" or (a.get("fill") == "none" and a.get("stroke") is None): continue
+        d = prim_to_d(m.group(1), a)
+        if d: out.append(d.strip()); eo = eo or a.get("fill-rule") == "evenodd" or a.get("clip-rule") == "evenodd"
+    return out, eo
+
+def build_files(files, strip=""):
+    icons = {}; vb = None
+    for name, f in files:
+        svg = open(f).read(); ps, eo = svg_paths2(svg)
+        if not ps: continue
+        if strip and name.endswith(strip): name = name[: -len(strip)]
+        icons[name] = ("e:" if eo else "") + "".join(ps); vb = vb or vb_of(svg)
+    return icons, vb
+
+def svgs(path): return [(f[:-4], os.path.join(path, f)) for f in sorted(os.listdir(path)) if f.endswith(".svg")]
+CUTE = "bow ribbon cherry strawberry bunny cat paw sparkles stars star-four wand potion mushroom cupcake candy lollipop donut cookie heart-handshake moon-stars flower-2 clover feather ghost-2 eyeglasses mood-smile"
+def curated(files, extra=""):
+    ws = WORDS + extra.split() + CUTE.split()
+    return [(n, f) for n, f in files if any(w in n for w in ws)]
+
+ic, vb = build_files(svgs(os.path.join(ROOT, "refs/lucide/icons")))
+lic["lucide"] = write("lucide", "Lucide", "ISC (c) Lucide Icons and Contributors", "https://github.com/lucide-icons/lucide", "stroke", vb, ic, 2)
+TAB = os.path.join(ROOT, "refs/tabler-icons/icons")
+ic, vb = build_files(curated(svgs(TAB + "/outline")))
+lic["tabler"] = write("tabler", "Tabler", "MIT (c) 2020-2026 Pawel Kuna", "https://github.com/tabler/tabler-icons", "stroke", vb, ic, 2)
+ic, vb = build_files(curated(svgs(TAB + "/filled")))
+lic["tabler-fill"] = write("tabler-fill", "Tabler solid", "MIT (c) 2020-2026 Pawel Kuna", "https://github.com/tabler/tabler-icons", "fill", vb, ic)
+BS = svgs(os.path.join(ROOT, "refs/icons/icons"))
+ic, vb = build_files(curated([x for x in BS if not x[0].endswith("-fill")]))
+lic["bootstrap"] = write("bootstrap", "Bootstrap", "MIT (c) 2019-2024 The Bootstrap Authors", "https://github.com/twbs/icons", "fill", vb, ic)
+ic, vb = build_files(curated([x for x in BS if x[0].endswith("-fill")]), "-fill")
+lic["bootstrap-fill"] = write("bootstrap-fill", "Bootstrap solid", "MIT (c) 2019-2024 The Bootstrap Authors", "https://github.com/twbs/icons", "fill", vb, ic)
+HERO = os.path.join(ROOT, "refs/heroicons/optimized/24")
+ic, vb = build_files(svgs(HERO + "/outline"))
+lic["heroicons"] = write("heroicons", "Hero", "MIT (c) Tailwind Labs, Inc.", "https://github.com/tailwindlabs/heroicons", "stroke", vb, ic, 1.5)
+ic, vb = build_files(svgs(HERO + "/solid"))
+lic["heroicons-solid"] = write("heroicons-solid", "Hero solid", "MIT (c) Tailwind Labs, Inc.", "https://github.com/tailwindlabs/heroicons", "fill", vb, ic)
 json.dump(lic, open(os.path.join(OUT, "LICENSES.json"), "w"), indent=1)

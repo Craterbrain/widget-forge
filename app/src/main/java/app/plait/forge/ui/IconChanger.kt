@@ -67,6 +67,19 @@ class IconEntry(pkg: String, val appLabel: String) {
     var showLabel by mutableStateOf(true)
     var src by mutableStateOf<IconSrc>(IconSrc.App)
     var checked by mutableStateOf(false)
+    /** Mix and match: a look, shape or colour of this icon's own; null follows the whole set. */
+    var look by mutableStateOf<IconMaker.Look?>(null)
+    var shape by mutableStateOf<ShapeKind?>(null)
+    var color by mutableStateOf<Int?>(null)
+    val mixed get() = look != null || shape != null || color != null
+    fun resetMix() { look = null; shape = null; color = null }
+}
+
+/** The icon style for a look, shape and colour: tile and glyph colours come from the colour's Monet tones, or the wallpaper's when [seed] is null. */
+private fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle): IconMaker.Style {
+    val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
+    return IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f),
+        listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
 }
 
 private fun loadPhoto(path: String, max: Int = 1024): Bitmap? = runCatching {
@@ -108,12 +121,16 @@ fun IconChangerScreen() {
     val entries = remember { mutableStateListOf<IconEntry>() }
     LaunchedEffect(apps) { if (entries.isEmpty()) apps.forEach { entries += IconEntry(it.pkg, it.label) } }
     val dark = Monet.isDark(ctx)
-    val style = remember(shape, look, seed, themeVersion, dark, scale, finish) {
-        val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
-        IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f), listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
+    val style = remember(shape, look, seed, themeVersion, dark, scale, finish) { buildStyle(ctx, seed, shape, look, dark, scale, finish) }
+    // an icon that was mixed gets its own style (cached, since a list row asks for it on every redraw)
+    val mixCache = remember(shape, look, seed, themeVersion, dark, scale, finish) { HashMap<Triple<ShapeKind, IconMaker.Look, Int?>, IconMaker.Style>() }
+    val styleOf = { e: IconEntry ->
+        if (!e.mixed) style else synchronized(mixCache) { mixCache.getOrPut(Triple(e.shape ?: shape, e.look ?: look, e.color ?: seed)) { buildStyle(ctx, e.color ?: seed, e.shape ?: shape, e.look ?: look, dark, scale, finish) } }
     }
+    var mixOpen by remember { mutableStateOf(false) }
     var jellyMaker by remember { mutableStateOf(false) }
     if (jellyMaker) JellyMakerSheet(seed, finish.copy(shape = shape)) { jellyMaker = false }
+    if (mixOpen) MixSheet(entries, apps, seed) { mixOpen = false }
     var editing by remember { mutableStateOf<IconEntry?>(null) }
     var binding by remember { mutableStateOf<IconEntry?>(null) }
     var placing by remember { mutableStateOf(false) }
@@ -140,14 +157,14 @@ fun IconChangerScreen() {
     // the system asks about each icon in turn; when the person comes back, ask about the next
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() }
 
-    if (packSheet) IconPackSheet(entries.toList(), style) { packSheet = false }
-    editing?.let { e -> EditIconSheet(e, style, onDismiss = { editing = null }, onRemove = { entries.remove(e); editing = null }, onBind = { binding = e }) }
+    if (packSheet) IconPackSheet(entries.toList(), style, styleOf) { packSheet = false }
+    editing?.let { e -> EditIconSheet(e, styleOf, style, onDismiss = { editing = null }, onRemove = { entries.remove(e); editing = null }, onBind = { binding = e }) }
     binding?.let { e -> AppPickerSheet({ binding = null }) { pkg -> e.pkg = pkg; e.label = e.label.ifBlank { apps.firstOrNull { it.pkg == pkg }?.label ?: "" }; e.checked = true; binding = null } }
     if (placing) PlaceIconsSheet(entries.count { it.checked && it.pkg.isNotEmpty() }, onDismiss = { placing = false }) { widgets ->
         placing = false; asWidgets = widgets
         val chosen = entries.filter { it.checked && it.pkg.isNotEmpty() }
         scope.launch {
-            val items = withContext(Dispatchers.Default) { chosen.mapNotNull { e -> renderEntry(ctx, e, style, 288)?.let { Placed(e.pkg, e.label, e.showLabel, it) } } }
+            val items = withContext(Dispatchers.Default) { chosen.mapNotNull { e -> renderEntry(ctx, e, styleOf(e), 288)?.let { Placed(e.pkg, e.label, e.showLabel, it) } } }
             chosen.forEach { it.checked = false }
             queue = items; pinNext()
         }
@@ -177,6 +194,7 @@ fun IconChangerScreen() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PlaitTonalButton({ addPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("+ My picture") }
+                PlaitTonalButton({ mixOpen = true }, Modifier.weight(1f)) { Text("Mix & match") }
                 PlaitTonalButton({ val all = entries.all { it.checked || it.pkg.isEmpty() }; entries.forEach { if (it.pkg.isNotEmpty()) it.checked = !all } }, Modifier.weight(1f)) { Text(if (entries.isNotEmpty() && entries.all { it.checked || it.pkg.isEmpty() }) "Clear all" else "Select all") }
             }
         }
@@ -185,7 +203,7 @@ fun IconChangerScreen() {
                 val appName = apps.firstOrNull { it.pkg == e.pkg }?.label
                 Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (e.checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlaitCheckbox(e.checked, { e.checked = it && e.pkg.isNotEmpty(); if (it && e.pkg.isEmpty()) binding = e })
-                    val bmp by produceState<Bitmap?>(null, e.pkg, e.src, style) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, style, 160) } }
+                    val bmp by produceState<Bitmap?>(null, e.pkg, e.src, style, e.look, e.shape, e.color) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, styleOf(e), 160) } }
                     Box(Modifier.size(60.dp).clip(MaterialTheme.shapes.medium).clickable { editing = e }, contentAlignment = Alignment.Center) {
                         bmp?.let { Image(it.asImageBitmap(), "Edit this icon", Modifier.fillMaxSize()) } ?: Text("?", style = MaterialTheme.typography.titleLarge)
                     }
@@ -215,7 +233,7 @@ fun IconChangerScreen() {
 
 /** Change one icon: its words, whether it has any, what picture it uses, and which app it opens. */
 @Composable
-private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () -> Unit, onRemove: () -> Unit, onBind: () -> Unit) {
+private fun EditIconSheet(e: IconEntry, styleOf: (IconEntry) -> IconMaker.Style, setStyle: IconMaker.Style, onDismiss: () -> Unit, onRemove: () -> Unit, onBind: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var glyphs by remember { mutableStateOf(false) }
@@ -223,7 +241,7 @@ private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () ->
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { withContext(Dispatchers.IO) { Photos.import(ctx, uri) }?.let { e.src = IconSrc.Photo(it) } }
     }
-    val bmp by produceState<Bitmap?>(null, e.src, style) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, style, 240) } }
+    val bmp by produceState<Bitmap?>(null, e.src, setStyle, e.look, e.shape, e.color) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, styleOf(e), 240) } }
     PlaitScrollSheet(onDismiss, "Edit this icon") {
         Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), null, Modifier.size(112.dp)) } }
         PlaitTextField(e.label, { e.label = it.take(20) }, "Words under the icon")
@@ -236,6 +254,17 @@ private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () ->
             SliderRow("Left / right", ph.dx, -1f..1f, { e.src = ph.copy(dx = it) }) { "" }
             SliderRow("Up / down", ph.dy, -1f..1f, { e.src = ph.copy(dy = it) }) { "" }
         }
+        Text("Just this icon", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaitFilterChip("Like the set", !e.mixed, { e.resetMix() })
+            IconMaker.Look.entries.forEach { l -> PlaitFilterChip(l.label, e.look == l, { e.look = if (e.look == l) null else l }) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, e.shape == k, { e.shape = if (e.shape == k) null else k }) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { e.color = if (e.color == c) null else c }) { if (e.color == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
+        }
         PlaitTonalButton(onBind, Modifier.fillMaxWidth()) { Text(if (e.pkg.isEmpty()) "Choose the app it opens" else "Change the app it opens") }
         PlaitTextButton("Remove this icon from the list", onRemove, Modifier.fillMaxWidth())
     }
@@ -246,7 +275,7 @@ private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () ->
  * re-themes everything from it. No badge and no prompt per icon; the stock Pixel launcher cannot use packs, Nova, Lawnchair, Niagara and Smart Launcher can.
  */
 @Composable
-private fun IconPackSheet(entries: List<IconEntry>, style: IconMaker.Style, onDismiss: () -> Unit) {
+private fun IconPackSheet(entries: List<IconEntry>, style: IconMaker.Style, styleOf: (IconEntry) -> IconMaker.Style, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -269,7 +298,7 @@ private fun IconPackSheet(entries: List<IconEntry>, style: IconMaker.Style, onDi
                     runCatching {
                         val comps = IconPack.launchables(ctx)
                         val items = entries.filter { it.pkg.isNotEmpty() }.flatMap { e ->
-                            val b = renderEntry(ctx, e, style, 192) ?: return@flatMap emptyList()
+                            val b = renderEntry(ctx, e, styleOf(e), 192) ?: return@flatMap emptyList()
                             comps[e.pkg].orEmpty().map { IconPack.Item(it, b) }
                         }.take(IconPack.SLOTS)
                         val shape = app.plait.forge.engine.render.CanvasRenderer.shapePath(style.shape, android.graphics.RectF(8f, 8f, 184f, 184f), 48f)
@@ -323,4 +352,39 @@ internal fun pinIcon(ctx: Context, pkg: String, bmp: Bitmap, label: String, shor
     val launch = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: run { Toast.makeText(ctx, "That app can't be opened.", Toast.LENGTH_LONG).show(); return false }
     val info = ShortcutInfo.Builder(ctx, shortcutId).setShortLabel(label).setIcon(GIcon.createWithBitmap(bmp)).setIntent(launch.setAction(android.content.Intent.ACTION_MAIN)).build()
     return sm.requestPinShortcut(info, null)
+}
+
+/**
+ * Mix and match: pick a few shapes, looks and colours, then shuffle them across the icons (the ticked ones, or all of them). Each icon keeps its
+ * own mix until it is reset; tap an icon in the list to change just that one.
+ */
+@Composable
+private fun MixSheet(entries: List<IconEntry>, apps: List<AppEntry>, seed: Int?, onDismiss: () -> Unit) {
+    var shapes by remember { mutableStateOf(setOf(ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.SCALLOP)) }
+    var looks by remember { mutableStateOf(setOf(IconMaker.Look.JELLY, IconMaker.Look.GLYPH)) }
+    var colours by remember { mutableStateOf(SEEDS.take(4).toSet()) }
+    var round by remember { mutableStateOf(false) }
+    val targets = entries.filter { it.pkg.isNotEmpty() && it.checked }.ifEmpty { entries.filter { it.pkg.isNotEmpty() } }
+    fun <T> toggle(set: Set<T>, v: T) = if (v in set) (set - v).takeIf { it.isNotEmpty() } ?: set else set + v
+    PlaitScrollSheet(onDismiss, "Mix & match") {
+        Text("Choose a few shapes, looks and colours. Shuffle deals them out across ${if (entries.any { it.checked && it.pkg.isNotEmpty() }) "the ticked icons" else "all ${targets.size} icons"}, so each one is different but they still belong together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Shapes", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, k in shapes, { shapes = toggle(shapes, k) }) } }
+        Text("Looks", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconMaker.Look.entries.filter { it != IconMaker.Look.ORIGINAL }.forEach { l -> PlaitFilterChip(l.label, l in looks, { looks = toggle(looks, l) }) } }
+        Text("Colours", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            SEEDS.forEach { c -> Box(Modifier.size(36.dp).clip(CircleShape).background(Color(c)).clickable { colours = toggle(colours, c) }) { if (c in colours) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
+        }
+        PlaitSwitchRow("In order, not random", round) { round = it }
+        PlaitFilledButton({
+            val r = kotlin.random.Random(System.nanoTime()); val sh = shapes.toList(); val lk = looks.toList(); val co = colours.toList()
+            targets.forEachIndexed { i, e ->
+                e.shape = if (round) sh[i % sh.size] else sh.random(r)
+                e.look = if (round) lk[(i / sh.size.coerceAtLeast(1)) % lk.size] else lk.random(r)
+                e.color = if (round) co[i % co.size] else co.random(r)
+            }
+        }, Modifier.fillMaxWidth()) { Text("Shuffle") }
+        PlaitTextButton("Put them all back to the set's look", { entries.forEach { it.resetMix() } }, Modifier.fillMaxWidth())
+    }
 }

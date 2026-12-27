@@ -223,13 +223,13 @@ class IconSpecTest {
     @Test fun theBundledCatalogueIsWellFormed() {
         val dir = java.io.File("src/main/assets/icons")
         val sets = dir.listFiles { f -> f.name.endsWith(".json") && f.name != "LICENSES.json" }!!
-        assertTrue("six icon sets", sets.size >= 6)
+        assertTrue("thirteen icon sets", sets.size >= 13)
         for (f in sets) {
             val o = org.json.JSONObject(f.readText()); val icons = o.getJSONObject("icons")
             assertTrue("${f.name} has icons", icons.length() > 100)
             assertEquals(4, o.getJSONArray("vb").length())
             assertTrue(o.getString("license").isNotBlank())
-            icons.keys().forEach { k -> val d = icons.getString(k); assertTrue("${f.name}/$k", d.startsWith("M") || d.startsWith("m")) }
+            icons.keys().forEach { k -> val d = icons.getString(k).removePrefix("e:"); assertTrue("${f.name}/$k", d.startsWith("M") || d.startsWith("m")) }
         }
         val lic = org.json.JSONObject(java.io.File(dir, "LICENSES.json").readText())
         assertEquals(sets.map { it.nameWithoutExtension }.toSet(), lic.keys().asSequence().toSet())

@@ -34,5 +34,47 @@
   "license": "Apache-2.0 (c) Google",
   "source": "https://github.com/google/material-design-icons",
   "icons": 239
+ },
+ "lucide": {
+  "label": "Lucide",
+  "license": "ISC (c) Lucide Icons and Contributors",
+  "source": "https://github.com/lucide-icons/lucide",
+  "icons": 2212
+ },
+ "tabler": {
+  "label": "Tabler",
+  "license": "MIT (c) 2020-2026 Pawel Kuna",
+  "source": "https://github.com/tabler/tabler-icons",
+  "icons": 2335
+ },
+ "tabler-fill": {
+  "label": "Tabler solid",
+  "license": "MIT (c) 2020-2026 Pawel Kuna",
+  "source": "https://github.com/tabler/tabler-icons",
+  "icons": 476
+ },
+ "bootstrap": {
+  "label": "Bootstrap",
+  "license": "MIT (c) 2019-2024 The Bootstrap Authors",
+  "source": "https://github.com/twbs/icons",
+  "icons": 632
+ },
+ "bootstrap-fill": {
+  "label": "Bootstrap solid",
+  "license": "MIT (c) 2019-2024 The Bootstrap Authors",
+  "source": "https://github.com/twbs/icons",
+  "icons": 346
+ },
+ "heroicons": {
+  "label": "Hero",
+  "license": "MIT (c) Tailwind Labs, Inc.",
+  "source": "https://github.com/tailwindlabs/heroicons",
+  "icons": 324
+ },
+ "heroicons-solid": {
+  "label": "Hero solid",
+  "license": "MIT (c) Tailwind Labs, Inc.",
+  "source": "https://github.com/tailwindlabs/heroicons",
+  "icons": 324
  }
 }

@@ -26,6 +26,22 @@ class DebugSheet : Activity() {
         Thread {
             val native = intent.getBooleanExtra("native", false)
             val dir = File(filesDir, if (native) "sheet_native" else "sheet").apply { deleteRecursively(); mkdirs() }
+            if (intent.getBooleanExtra("icons", false)) {
+                // one row per icon set: the same few motifs, to see every set draws (strokes, fills, evenodd holes)
+                val names = listOf("heart", "camera", "cloud", "star", "music", "calendar", "bell", "home", "gift", "align-start")
+                val ids = app.plait.forge.engine.icons.Icons.SET_IDS
+                val cell = 96; val bmp = android.graphics.Bitmap.createBitmap(cell * names.size, cell * ids.size, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(bmp); cv.drawColor(android.graphics.Color.WHITE)
+                ids.forEachIndexed { r, id ->
+                    val set = app.plait.forge.engine.icons.Icons.set(this, id)
+                    names.forEachIndexed { c, n ->
+                        val hit = set?.names?.firstOrNull { it == n } ?: set?.names?.firstOrNull { it.startsWith(n) }
+                        if (hit != null) app.plait.forge.engine.icons.Icons.draw(this, cv, "$id:$hit", c * cell + cell / 2f, r * cell + cell / 2f, cell * .7f, android.graphics.Color.rgb(120, 30, 70))
+                    }
+                }
+                dir.mkdirs(); java.io.FileOutputStream(File(dir, "icons.png")).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                File(dir, "DONE").writeText("ok"); finish(); return@Thread
+            }
             val only = intent.getStringExtra("only")
             val lib = Library(this)
             for (t0 in lib.builtIn().filter { only == null || it.id.removePrefix("b:") in only.split(",") }) {

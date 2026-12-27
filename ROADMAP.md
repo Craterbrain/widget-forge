@@ -97,3 +97,9 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - Phone fonts: every font file the system lists (`SystemFonts`) is offered in the font row as "Phone: <name>", id `sys:<file>`; engine `render/PhoneFonts.kt`. Drawn into the picture (not native clocks), so they work on every launcher. Debug sheet takes `-e font sys:ComingSoon.ttf`.
 - 25 more designs (library now 174): donut, boba, ice cream, cupcake, matcha, frog, duck, panda, bear, sunflower, tulips, moon phase, zodiac, water tracker, mood, habit dots, study countdown, heart calendar, bow polaroid, heart-frame photo, kawaii weather, sakura, rainbow date, disco ball, notes app.
 - 12 more kits (36 total, `tools/make_kits.py`): gingham picnic, balletcore, dear diary, kawaii sky, wish upon a star, cottage mushroom, cherry gloss, Y2K stickers, lavender wings, peach bunny, midnight wish, sweet planner.
+
+## Icon editor: mix and match, more icon sets (2026-12-27)
+- Icon sets: 13 now (added Lucide, Tabler + solid, Bootstrap + solid, Heroicons + solid). Data starting `e:` was drawn with fill-rule evenodd. Remix, Arcticons and Flaticon deliberately not used (see `ICONS.md`).
+- Icon picker has an "All styles" tab: type a word, see it in every set.
+- Icon changer: "Mix & match" sheet (pick shapes, looks, colours; Shuffle deals them across the ticked or all icons; "in order" option; reset). Each icon can also override look, shape and colour in its own edit sheet (`IconEntry.look/shape/color`, `styleOf(e)` in `IconChanger.kt`). Icon pack and shortcuts use each icon's own style.
+- Debug: `am start -n app.plait.forge/.DebugSheet --ez icons true` draws a motif row per icon set into files/sheet/icons.png.

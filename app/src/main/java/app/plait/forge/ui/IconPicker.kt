@@ -64,6 +64,7 @@ fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, onPick: (
     var query by remember { mutableStateOf("") }
     PlaitSheet(onDismiss, "Choose an icon") {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (initialSet == null) PlaitFilterChip("All styles", tab == "all", { tab = "all" })
             Icons.SET_IDS.forEach { id -> PlaitFilterChip(Icons.LABELS[id] ?: id, tab == id, { tab = id }) }
             if (initialSet == null) PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
         }
@@ -72,24 +73,31 @@ fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, onPick: (
             PlaitTextField(query, { query = it }, null, placeholder = "Search: heart, cake, camera, cloud…")
             val names by key(tab) { produceState(emptyList<String>(), tab, query) {
                 value = withContext(Dispatchers.Default) {
-                    val all = Icons.set(ctx, tab)?.names.orEmpty(); val q = query.trim().lowercase().replace(' ', '-')
+                    val q = query.trim().lowercase().replace(' ', '-')
+                    if (tab == "all") {
+                        // mix and match: the same word from every style side by side, so one set can use a heart from here and a camera from there
+                        if (q.isEmpty()) emptyList() else Icons.SET_IDS.flatMap { id ->
+                            Icons.set(ctx, id)?.names.orEmpty().filter { it.replace('_', '-').contains(q) }.sortedBy { it.length }.take(40).map { "$id:$it" }
+                        }.sortedBy { Icons.split(it).second.length }.take(420)
+                    } else {
+                    val all = Icons.set(ctx, tab)?.names.orEmpty()
                     if (q.isEmpty()) {
                         // the everyday ones first, then the rest of the alphabet
                         val core = { n: String -> n.removeSuffix("-fill").removeSuffix("_fill").replace('_', '-') }
                         val rank = POPULAR.withIndex().associate { it.value to it.index }
                         all.sortedWith(compareBy({ rank[core(it)] ?: 999 }, { it })).take(420)
-                    } else all.filter { it.replace('_', '-').contains(q) }.sortedBy { it.length }.take(420)
+                    } else all.filter { it.replace('_', '-').contains(q) }.sortedBy { it.length }.take(420) }
                 }
             } }
             val ink = MaterialTheme.colorScheme.onSurface
             LazyVerticalGrid(GridCells.Adaptive(56.dp), Modifier.fillMaxWidth().height(380.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(names, key = { it }) { n ->
-                    Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).clickable { onPick("$tab:$n") }, contentAlignment = Alignment.Center) {
-                        IconGlyph("$tab:$n", ink, Modifier.size(34.dp))
+                    Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).clickable { onPick(if (tab == "all") n else "$tab:$n") }, contentAlignment = Alignment.Center) {
+                        IconGlyph(if (tab == "all") n else "$tab:$n", ink, Modifier.size(34.dp))
                     }
                 }
             }
-            if (names.isEmpty()) Text("No icon with that name in this style.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (names.isEmpty()) Text(if (tab == "all") "Type a word to see it in every style at once." else "No icon with that name in this style.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

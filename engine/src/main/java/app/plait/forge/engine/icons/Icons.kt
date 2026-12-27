@@ -15,8 +15,10 @@ object Icons {
     }
 
     /** Sets in the order the picker shows them. */
-    val SET_IDS = listOf("iconoir", "phosphor", "material", "iconoir-solid", "phosphor-fill", "material-fill")
-    val LABELS = mapOf("iconoir" to "Outline", "phosphor" to "Rounded", "material" to "Material", "iconoir-solid" to "Solid", "phosphor-fill" to "Bubbly", "material-fill" to "Material solid")
+    val SET_IDS = listOf("iconoir", "phosphor", "material", "lucide", "tabler", "bootstrap", "heroicons",
+        "iconoir-solid", "phosphor-fill", "material-fill", "tabler-fill", "bootstrap-fill", "heroicons-solid")
+    val LABELS = mapOf("iconoir" to "Outline", "phosphor" to "Rounded", "material" to "Material", "lucide" to "Lucide", "tabler" to "Tabler", "bootstrap" to "Bootstrap", "heroicons" to "Hero",
+        "iconoir-solid" to "Solid", "phosphor-fill" to "Bubbly", "material-fill" to "Material solid", "tabler-fill" to "Tabler solid", "bootstrap-fill" to "Bootstrap solid", "heroicons-solid" to "Hero solid")
 
     private val sets = HashMap<String, IconSet?>()
     private val parsed = HashMap<String, Path?>()
@@ -51,7 +53,8 @@ object Icons {
     @Synchronized private fun path(ctx: Context, setId: String, name: String): Pair<IconSet, Path>? {
         val s = set(ctx, setId) ?: return null
         val d = s.paths[name] ?: return null
-        val p = parsed.getOrPut("$setId:$name") { runCatching { PathParser.createPathFromPathData(d) }.getOrNull() } ?: return null
+        // data that starts with `e:` was drawn with fill-rule evenodd (holes), the rest with the default winding rule
+        val p = parsed.getOrPut("$setId:$name") { runCatching { PathParser.createPathFromPathData(d.removePrefix("e:")).also { if (d.startsWith("e:")) it.fillType = Path.FillType.EVEN_ODD } }.getOrNull() } ?: return null
         return s to p
     }
 
