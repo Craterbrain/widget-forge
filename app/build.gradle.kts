@@ -30,4 +30,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation("com.android.tools.build:apksig:8.13.0")   // signs the icon pack on the phone (Apache-2.0, from the Android build tools)
 }

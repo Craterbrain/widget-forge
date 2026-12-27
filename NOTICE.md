@@ -11,6 +11,7 @@
 | Subject cut-out model | `engine/src/main/assets/models/isnet_quint8.onnx` | Apache-2.0, IS-Net (Qin et al., "Highly Accurate Dichotomous Image Segmentation", ECCV 2022), 8-bit ONNX conversion from onnx-community |
 | ONNX Runtime | Gradle dependency `onnxruntime-android` **1.22.0, kept on purpose**: 1.32 starts a telemetry client at launch | MIT |
 | Edge refinement | `engine/.../segment/Cutout.kt` | the guided filter of He, Sun and Tang (TPAMI 2013), written from the paper |
+| APK signer | Gradle dependency `com.android.tools.build:apksig` | Apache-2.0 (the Android build tools' own signing library; signs the icon pack on the phone) |
 | Emoji in designs | drawn by the phone's own emoji font | not bundled |
 
 The MIT, Apache and CC BY terms require these notices to ship with the app: the in-app **About and credits** screen (header, info button) lists all of them, built from the licence files in `assets/`.

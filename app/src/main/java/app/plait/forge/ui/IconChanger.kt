@@ -18,6 +18,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import app.plait.forge.Photos
 import app.plait.forge.IconWidgets
+import app.plait.forge.IconPack
+import app.plait.forge.IconPackStatus
+import android.content.Intent
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -116,6 +119,7 @@ fun IconChangerScreen() {
     var placing by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf(emptyList<Placed>()) }
     var asWidgets by remember { mutableStateOf(false) }
+    var packSheet by remember { mutableStateOf(false) }
 
     val addPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -136,6 +140,7 @@ fun IconChangerScreen() {
     // the system asks about each icon in turn; when the person comes back, ask about the next
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() }
 
+    if (packSheet) IconPackSheet(entries.toList(), style) { packSheet = false }
     editing?.let { e -> EditIconSheet(e, style, onDismiss = { editing = null }, onRemove = { entries.remove(e); editing = null }, onBind = { binding = e }) }
     binding?.let { e -> AppPickerSheet({ binding = null }) { pkg -> e.pkg = pkg; e.label = e.label.ifBlank { apps.firstOrNull { it.pkg == pkg }?.label ?: "" }; e.checked = true; binding = null } }
     if (placing) PlaceIconsSheet(entries.count { it.checked && it.pkg.isNotEmpty() }, onDismiss = { placing = false }) { widgets ->
@@ -199,7 +204,8 @@ fun IconChangerScreen() {
         Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
             PlaitBottomStrip {
                 val n = entries.count { it.checked && it.pkg.isNotEmpty() }
-                PlaitFilledButton({ placing = true }, Modifier.weight(1f), enabled = n > 0 && queue.isEmpty()) {
+                PlaitTonalButton({ packSheet = true }, Modifier.weight(1f)) { Text("Icon pack") }
+                PlaitFilledButton({ placing = true }, Modifier.weight(1.4f), enabled = n > 0 && queue.isEmpty()) {
                     Text(if (queue.isNotEmpty()) "Adding… ${queue.size} left" else "Set $n icon${if (n == 1) "" else "s"}")
                 }
             }
@@ -232,6 +238,59 @@ private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () ->
         }
         PlaitTonalButton(onBind, Modifier.fillMaxWidth()) { Text(if (e.pkg.isEmpty()) "Choose the app it opens" else "Change the app it opens") }
         PlaitTextButton("Remove this icon from the list", onRemove, Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * The whole set at once, for launchers that apply icon packs: every app's icon (as paired above) goes into one pack that Android installs, and the launcher
+ * re-themes everything from it. No badge and no prompt per icon; the stock Pixel launcher cannot use packs, Nova, Lawnchair, Niagara and Smart Launcher can.
+ */
+@Composable
+private fun IconPackSheet(entries: List<IconEntry>, style: IconMaker.Style, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val installed = tick >= 0 && IconPack.installed(ctx)
+    val allowed = tick >= 0 && IconPack.mayInstall(ctx)
+    val msg = tick.let { IconPackStatus.message }
+    PlaitScrollSheet(onDismiss, "Icon pack for your launcher") {
+        Text("Some launchers (Nova, Lawnchair, Niagara, Smart Launcher, Action) can use an icon pack: one install, and every icon on your phone changes at once, with no badges and no prompt for each. The Pixel launcher can't.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("The pack holds the pictures you paired (${entries.count { it.pkg.isNotEmpty() }} apps) in the style you chose. Apps you add later get the same tile shape.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!allowed) {
+            Text("Android needs you to allow Widget Forge to install this one pack first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            PlaitTonalButton({ ctx.startActivity(IconPack.allowIntent(ctx)) }, Modifier.fillMaxWidth()) { Text("Allow installing the icon pack") }
+        }
+        PlaitFilledButton({
+            busy = true; IconPackStatus.message = null
+            scope.launch {
+                val ok = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val comps = IconPack.launchables(ctx)
+                        val items = entries.filter { it.pkg.isNotEmpty() }.flatMap { e ->
+                            val b = renderEntry(ctx, e, style, 192) ?: return@flatMap emptyList()
+                            comps[e.pkg].orEmpty().map { IconPack.Item(it, b) }
+                        }.take(IconPack.SLOTS)
+                        val shape = app.plait.forge.engine.render.CanvasRenderer.shapePath(style.shape, android.graphics.RectF(8f, 8f, 184f, 184f), 48f)
+                        fun fill(color: Int) = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawPath(shape, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }) }
+                        val dir = java.io.File(ctx.cacheDir, "iconpack").apply { mkdirs() }
+                        val raw = java.io.File(dir, "raw.apk"); val signed = java.io.File(dir, "pack.apk")
+                        IconPack.assemble(ctx, items, fill(style.tile), fill(android.graphics.Color.WHITE), 0.62f, raw)
+                        IconPack.sign(raw, signed); signed
+                    }.onFailure { android.util.Log.e("IconPack", "build failed", it) }.getOrNull()
+                }
+                busy = false
+                if (ok != null) IconPack.install(ctx, ok) else Toast.makeText(ctx, "Couldn't build the icon pack", Toast.LENGTH_LONG).show()
+            }
+        }, Modifier.fillMaxWidth(), enabled = !busy && allowed) { Text(if (busy) "Building…" else if (installed) "Update the icon pack" else "Build and install the icon pack") }
+        if (msg != null) Text(msg, style = MaterialTheme.typography.bodySmall)
+        if (installed) {
+            Text("Installed. Now tell your launcher to use it:", style = MaterialTheme.typography.titleSmall)
+            Text("• Nova: Settings → Look & feel → Icon style → Icon theme.\n• Lawnchair: Home settings → General → Icon pack.\n• Niagara: Settings → Icons → Icon pack.\n• Smart Launcher: Settings → Theme → Icon pack.\nIf you change your icons here, tap Update, and your launcher will refresh them.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PlaitTonalButton({ runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, Modifier.fillMaxWidth()) { Text("Open home app settings") }
+        }
     }
 }
 
