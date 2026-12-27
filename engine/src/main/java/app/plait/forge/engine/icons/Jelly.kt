@@ -152,7 +152,7 @@ object Jelly {
         val raw = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         if (glyphMask != null) Canvas(raw).drawBitmap(glyphMask, null, RectF((n - g) / 2, (n - g) / 2, (n + g) / 2, (n + g) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
         else if (!Icons.draw(ctx, Canvas(raw), glyph, n / 2f, n / 2f, g, Color.WHITE, weight * 1.9f)) { raw.recycle(); return null }
-        val wob = wobble(raw, glyph.hashCode()); raw.recycle()
+        val wob = raw
         val soft = blurred(wob, n * 0.03f)
         val body = thresh(soft, 0.5f); val rim = thresh(soft, 0.2f)
         val heavy = blurred(wob, n * 0.055f)
@@ -200,24 +200,6 @@ object Jelly {
         }
         body.recycle(); rim.recycle(); core.recycle(); inner.recycle()
         return out
-    }
-
-    /** A little wobble: the picture pushed about by slow waves, so the edge is slightly uneven like poured jelly. Same waves for the same icon. */
-    private fun wobble(src: Bitmap, seed: Int): Bitmap {
-        val w = src.width; val h = src.height
-        val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
-        val r = java.util.Random(seed.toLong())
-        val amp = w * 0.011f
-        val fx = 2.2f + r.nextFloat() * 1.6f; val fy = 2.2f + r.nextFloat() * 1.6f
-        val p1 = r.nextFloat() * 6.28f; val p2 = r.nextFloat() * 6.28f; val p3 = r.nextFloat() * 6.28f; val p4 = r.nextFloat() * 6.28f
-        val out = IntArray(w * h)
-        for (y in 0 until h) for (x in 0 until w) {
-            val u = x / w.toFloat() * 6.2832f; val v = y / h.toFloat() * 6.2832f
-            val dx = amp * (Math.sin((fx * v + p1).toDouble()) + 0.5 * Math.sin((fx * 2.3f * u + p2).toDouble())).toFloat()
-            val dy = amp * (Math.sin((fy * u + p3).toDouble()) + 0.5 * Math.sin((fy * 2.1f * v + p4).toDouble())).toFloat()
-            out[y * w + x] = px[(y + dy.toInt()).coerceIn(0, h - 1) * w + (x + dx.toInt()).coerceIn(0, w - 1)]
-        }
-        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }
 
     private fun hueShift(c: Int, deg: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[0] = (h[0] + deg + 360f) % 360f; return Color.HSVToColor(h) }

@@ -24,12 +24,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
+import app.plait.forge.engine.icons.Icons
 import app.plait.forge.engine.icons.Jelly
+import app.plait.forge.engine.icons.JellyPack
 import app.plait.forge.engine.spec.ShapeKind
 import app.plait.forge.engine.theme.Monet
 import app.plait.forge.engine.theme.ThemeSettings
 import app.plait.forge.engine.theme.Theming
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -55,6 +58,8 @@ fun JellyMakerSheet(seed: Int?, onDismiss: () -> Unit) {
 
     if (pickGlyph) IconPickerSheet({ pickGlyph = false }) { if (!it.startsWith("app:")) glyph = it; pickGlyph = false }
     if (pickApp) AppPickerSheet({ pickApp = false }) { pkg = it; pickApp = false }
+    var pack by remember { mutableStateOf(false) }
+    if (pack) { JellyPackSheet(tones) { pack = false }; return }
     PlaitSheet(onDismiss, "Jelly icon") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), "Preview", Modifier.fillMaxSize()) } }
@@ -70,6 +75,7 @@ fun JellyMakerSheet(seed: Int?, onDismiss: () -> Unit) {
             PlaitTonalButton({ pickGlyph = true }, Modifier.fillMaxWidth()) { Text("Choose the glyph") }
             PlaitTonalButton({ pickApp = true }, Modifier.fillMaxWidth()) { Text(label?.let { "Opens: $it" } ?: "Choose the app it opens") }
             PlaitFilledButton({ bmp?.let { b -> if (pin(ctx, pkg!!, b, label ?: pkg!!, glyph)) onDismiss() } }, Modifier.fillMaxWidth(), enabled = pkg != null && bmp != null) { Text("Add to home screen") }
+            PlaitTextButton("Export a whole icon set as jelly…", { pack = true }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -81,4 +87,48 @@ private fun pin(ctx: Context, pkg: String, bmp: Bitmap, label: String, glyph: St
     val info = ShortcutInfo.Builder(ctx, "forge-jelly-$pkg-${glyph.hashCode()}").setShortLabel(label).setIcon(GIcon.createWithBitmap(bmp)).setIntent(launch.setAction(android.content.Intent.ACTION_MAIN)).build()
     sm.requestPinShortcut(info, null)
     return true
+}
+
+/** Turn a whole glyph set into jelly PNGs and share the zip. */
+@Composable
+private fun JellyPackSheet(tones: app.plait.forge.engine.theme.Tones, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var set by remember { mutableStateOf("phosphor-fill") }
+    var mode by remember { mutableIntStateOf(3) } // 0..2 one accent, 3 mixed
+    var done by remember { mutableIntStateOf(0) }
+    var total by remember { mutableIntStateOf(0) }
+    var running by remember { mutableStateOf(false) }
+    var cancel by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val count = remember(set) { JellyPack.count(ctx, set) }
+    PlaitSheet({ cancel = true; onDismiss() }, "Jelly icon set") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text("Every glyph in a set, made as jelly PNGs in your colours, in one zip you can share.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icons.SET_IDS.forEach { id -> PlaitFilterChip(Icons.LABELS[id] ?: id, set == id, { if (!running) set = id }) }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(Monet.A1, Monet.A2, Monet.A3).forEachIndexed { i, f ->
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(Color(tones.at(f, 66f))).clickable { if (!running) mode = i }, contentAlignment = Alignment.Center) { if (mode == i) Text("✓", color = Color.White) }
+                }
+                PlaitFilterChip("Mixed", mode == 3, { if (!running) mode = 3 })
+            }
+            PlaitFilledButton({
+                running = true; cancel = false; done = 0; total = count
+                val colors = if (mode == 3) listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) } else listOf(tones.at(listOf(Monet.A1, Monet.A2, Monet.A3)[mode], 66f))
+                scope.launch {
+                    val dir = java.io.File(ctx.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                    val f = java.io.File(dir, "jelly-$set.zip")
+                    withContext(Dispatchers.Default) { JellyPack.export(ctx, set, colors, 256, f, { d, t -> done = d; total = t }, { !cancel }) }
+                    running = false
+                    if (f.exists()) runCatching {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", f)
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/zip").putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        ctx.startActivity(android.content.Intent.createChooser(send, "Share jelly icons").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }.onFailure { Toast.makeText(ctx, "That couldn't be shared", Toast.LENGTH_LONG).show() }
+                }
+            }, Modifier.fillMaxWidth(), enabled = !running && count > 0) { Text(if (running) "Making $done of $total…" else "Make $count icons") }
+            if (running) PlaitTonalButton({ cancel = true }, Modifier.fillMaxWidth()) { Text("Stop") }
+        }
+    }
 }
