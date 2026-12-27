@@ -43,6 +43,7 @@ fun DataNeedsCards(t: Template) {
             Need.STEPS -> StepsData.allowed(ctx) && StepsData.available(ctx)
             Need.WEATHER -> WeatherData.place(ctx) != null
             Need.MUSIC -> NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+            Need.YOUTUBE -> true
         }
         PlaitCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -53,11 +54,12 @@ fun DataNeedsCards(t: Template) {
                 Text("This " + n.why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (n == Need.STEPS && !StepsData.available(ctx)) Text("This phone has no step sensor, so the count will stay at zero.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 if (n == Need.WEATHER && on) Text("City: " + WeatherData.place(ctx)?.name, style = MaterialTheme.typography.bodyMedium)
-                PlaitTonalButton({
+                if (n != Need.YOUTUBE) PlaitTonalButton({
                     when (n) {
                         Need.CALENDAR -> cal.launch(Manifest.permission.READ_CALENDAR)
                         Need.STEPS -> steps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                         Need.WEATHER -> weather = true
+                        Need.YOUTUBE -> {}
                         Need.MUSIC -> ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                             .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, android.content.ComponentName(ctx, MusicListener::class.java).flattenToString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }

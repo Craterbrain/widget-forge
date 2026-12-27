@@ -565,6 +565,27 @@ add("voice_vinyl", "Voice record", "Voice", "small", [
     ell(.5, .5, .92, .92, "#16161a", shadow=.02), *[ell(.5, .5, d, d, "#00000000", stroke="#22ffffff", strokeWidth=.003) for d in (.82, .72, .62)],
     ell(.5, .5, .38, .38, "@accent"), icon("material-fill:play_arrow", .5, .5, .24, "#ffffff"), text("{who}", .5, .5, .05, "#00000000"), tapall()], VOICE, radius=.5)
 
+YT = [dict(id="link", type="text", label="YouTube link (a video, or a channel to show its newest)", default="")]
+def ytplay(x, y, d=.2):  # a red play badge
+    return [rect(x, y, round(d / 1.0, 4), round(d * .72, 4), "#ff0033", .3, shadow=.01), shape("rtriangle", x, y, d * .3, d * .3, "#ffffff", rotate=45)]
+add("yt_small", "YouTube", "YouTube", "small", [
+    image("sys_youtube_thumb", .5, .5, 1, 1, radius=.1), rect(.5, .5, 1, 1, "#26000000", 0),
+    rect(.5, .86, 1, .34, dict(colors=["#00000000", "#cc000000"], angle=90), 0),
+    icon("material-fill:play_arrow", .5, .38, .3, "#ffffff", shadow=.01),
+    text("{yt_title}", .5, .87, .085, "#ffffff", "quicksand_bold"), rect(.5, .5, 1, 1, "#00000000", 0, tap="url:{yt_url}")], YT, radius=.24)
+add("yt_wide", "YouTube, wide", "YouTube", "medium", [
+    image("sys_youtube_thumb", .5, .5, 1, 1, radius=.1), rect(.5, .5, 1, 1, "#26000000", 0),
+    rect(.5, .8, 1, .46, dict(colors=["#00000000", "#d9000000"], angle=90), 0),
+    ell(.5, .38, .1, .22, "#ff0033", shadow=.01), icon("material-fill:play_arrow", .5, .38, .2, "#ffffff"),
+    text("{yt_title_wide}", .05, .8, .15, "#ffffff", "quicksand_bold", align="left"), text("{yt_channel}", .05, .93, .085, "#ffd0da", "quicksand", align="left"),
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="url:{yt_url}")], YT, radius=.2)
+add("yt_card", "YouTube card", "YouTube", "large", [
+    rect(.5, .5, 1, 1, "@card", 0), image("sys_youtube_thumb", .5, .27, .92, .5, radius=.06),
+    ell(.5, .27, .17, .17, "#ff0033", shadow=.01), icon("material-fill:play_arrow", .5, .27, .12, "#ffffff"),
+    text("{yt_title}", .5, .63, .075, "@oncard", "quicksand_bold"), text("{yt_channel}", .5, .78, .055, "@accent", "quicksand_bold"),
+    rect(.5, .91, .5, .1, "#ff0033", .5), text("Watch", .5, .91, .05, "#ffffff", "quicksand_bold"),
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="url:{yt_url}")], YT, radius=.14)
+
 GIFP = [dict(id="gif", type="image", label="Your GIF")]
 add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.26, frames=8)
 add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .9, .15, .2, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.22, frames=8)

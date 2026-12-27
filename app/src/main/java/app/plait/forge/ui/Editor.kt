@@ -159,7 +159,7 @@ private fun Scaffold2(top: @Composable () -> Unit, bottom: @Composable () -> Uni
 private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit: (Int, (Layer) -> Layer) -> Unit) {
     val ctx = LocalContext.current
     val vars = remember(t.params) { Vars.collect(ctx, t.params, emptyMap(), sample = true) }
-    val input = remember(vars) { RenderInput(vars, mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg")) }
+    val input = remember(vars) { RenderInput(vars, mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg", "sys_youtube_thumb" to "asset:wallpapers/mint_ajilden_blossom.jpg")) }
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val accent = MaterialTheme.colorScheme.primary
     val slop = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }

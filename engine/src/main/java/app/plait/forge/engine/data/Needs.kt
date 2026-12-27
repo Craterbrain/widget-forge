@@ -11,7 +11,8 @@ enum class Need(val label: String, val why: String, val prefixes: List<String>) 
     CALENDAR("Calendar", "shows your next events. They never leave your phone.", listOf("event")),
     WEATHER("Weather", "shows the weather for the city you pick. Only the city's coordinates are sent, to Open-Meteo, a free service with no account.", listOf("temp", "weather", "hi", "lo", "city", "feels")),
     MUSIC("Music", "shows what is playing. Needs notification access so Android will tell us the song; nothing is read from your notifications.", listOf("music", "play_icon")),
-    STEPS("Steps", "counts your steps today using the phone's step sensor. Needs permission to see your physical activity.", listOf("steps"));
+    STEPS("Steps", "counts your steps today using the phone's step sensor. Needs permission to see your physical activity.", listOf("steps")),
+    YOUTUBE("YouTube", "asks YouTube for the title and picture of the link you paste. Only the video or channel id in that link is sent; no account, nothing about you.", listOf("yt"));
 
     companion object {
         private val NAME = Regex("\\{(\\w+)\\}")

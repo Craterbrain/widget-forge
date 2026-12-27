@@ -34,7 +34,7 @@ fun TemplatePreview(t: Template, values: Map<String, String>, modifier: Modifier
         // A new key keeps the old value until we replace it, so always look again.
         value = cache.get(key) ?: withContext(Dispatchers.Default) {
             val h = (widthPx / t.aspect()).toInt()
-            CanvasRenderer.render(ctx, t, RenderInput(Vars.collect(ctx, t.params, values, sample = true), photos + ("sys_music_art" to "asset:wallpapers/met_436534.jpg")), widthPx, h, nativeClocks = false).also { cache.put(key, it) }
+            CanvasRenderer.render(ctx, t, RenderInput(Vars.collect(ctx, t.params, values, sample = true), photos + mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg", "sys_youtube_thumb" to "asset:wallpapers/mint_ajilden_blossom.jpg")), widthPx, h, nativeClocks = false).also { cache.put(key, it) }
         }
     }
     // A design with no background (an imported KWGT widget) is made for a wallpaper: show it on a dark one.

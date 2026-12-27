@@ -61,6 +61,7 @@ object Widgets {
         val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap().toMutableMap()
         // the cover of whatever is playing is not something a person picks: the music listener keeps it as a file
         MusicState.artFile(ctx).takeIf { it.isFile }?.let { photos["sys_music_art"] = it.path }
+        i.values["link"]?.let { l -> app.plait.forge.engine.data.YouTubeData.thumb(ctx, l) }?.let { photos["sys_youtube_thumb"] = it }
         return RenderInput(Vars.collect(ctx, t.params, i.values, needs = Need.of(t)), photos)
     }
 
@@ -155,6 +156,11 @@ object DataRefresh {
         val needs = Widgets.needs(ctx)
         if (Need.WEATHER in needs && WeatherData.isStale(ctx)) WeatherData.refresh(ctx)
         if (Need.STEPS in needs) StepsData.refresh(ctx)
+        if (Need.YOUTUBE in needs) {
+            val store = WidgetStore(ctx); val lib = Library(ctx)
+            Widgets.ids(ctx).mapNotNull { id -> store.get(id)?.takeIf { i -> Widgets.templateOf(ctx, lib, i)?.let { Need.YOUTUBE in Need.of(it) } == true } }
+                .mapNotNull { it.values["link"] }.distinct().filter { app.plait.forge.engine.data.YouTubeData.isStale(ctx, it) }.forEach { app.plait.forge.engine.data.YouTubeData.refresh(ctx, it) }
+        }
     }
 
     /** The same, in the background, then redraw: for the moment a widget is added or a city chosen. */

@@ -22,13 +22,14 @@ object Vars {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
         val base = builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
-        if (sample) return base + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE
+        if (sample) return base + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE + YouTubeData.SAMPLE
         val now = System.currentTimeMillis()
         var m = base
         if (Need.CALENDAR in needs) m = m + CalendarData.vars(CalendarData.upcoming(ctx, now), now)
         if (Need.WEATHER in needs) m = m + WeatherData.vars(WeatherData.cached(ctx), WeatherData.place(ctx)?.name.orEmpty(), with(WeatherData) { ctx.fahrenheit })
         if (Need.MUSIC in needs) m = m + MusicState.vars(ctx)
         if (Need.STEPS in needs) m = m + StepsData.vars(ctx)
+        if (Need.YOUTUBE in needs) m = m + YouTubeData.vars(ctx, values["link"])
         return m
     }
 
