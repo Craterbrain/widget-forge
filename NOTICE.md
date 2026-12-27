@@ -8,8 +8,9 @@
 | Fonts (14 faces) | `engine/src/main/res/font`, `assets/fonts/LICENSES.json` | SIL OFL 1.1, from https://fontsource.org |
 | Wallpapers (12 artworks) | `engine/src/main/assets/wallpapers`, `CREDITS.json` | CC0, The Metropolitan Museum of Art Open Access |
 | Photographs (12) | `engine/src/main/assets/wallpapers/mint_*.jpg`, `CREDITS.json` | CC0 (11) and CC BY 4.0 (Maldives, Alessandro Caproni), by the photographers named in Linux Mint's `Credits` files; see `WALLPAPERS.md` |
-| Subject cut-out model | `engine/src/main/assets/models/deeplab_v3.tflite` | Apache-2.0, DeepLab v3 as published with Google's MediaPipe models |
-| TensorFlow Lite runtime | Gradle dependency `org.tensorflow:tensorflow-lite` | Apache-2.0 |
+| Subject cut-out model | `engine/src/main/assets/models/isnet_quint8.onnx` | Apache-2.0, IS-Net (Qin et al., "Highly Accurate Dichotomous Image Segmentation", ECCV 2022), 8-bit ONNX conversion from onnx-community |
+| ONNX Runtime | Gradle dependency `onnxruntime-android` **1.22.0, kept on purpose**: 1.32 starts a telemetry client at launch | MIT |
+| Edge refinement | `engine/.../segment/Cutout.kt` | the guided filter of He, Sun and Tang (TPAMI 2013), written from the paper |
 | Emoji in designs | drawn by the phone's own emoji font | not bundled |
 
 The MIT, Apache and CC BY terms require these notices to ship with the app: the in-app **About and credits** screen (header, info button) lists all of them, built from the licence files in `assets/`.

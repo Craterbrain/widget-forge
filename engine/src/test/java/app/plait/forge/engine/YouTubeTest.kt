@@ -57,15 +57,25 @@ class LutTest {
 }
 
 class CutoutTest {
-    @Test fun backgroundIsNotForeground() {
-        // two pixels, three classes: first is clearly class 0 (background), second clearly class 2
-        val fg = app.plait.forge.engine.segment.Cutout.foreground(floatArrayOf(9f, 0f, 0f, 0f, 0f, 9f), 3)
-        assertTrue(fg[0] < 0.01f); assertTrue(fg[1] > 0.99f)
+    private val c = app.plait.forge.engine.segment.Cutout
+    @Test fun normalizeStretchesToZeroOne() {
+        val n = c.normalize(floatArrayOf(0.2f, 0.4f, 0.6f)); assertEquals(0f, n[0], 1e-6f); assertEquals(1f, n[2], 1e-6f); assertEquals(0.5f, n[1], 1e-6f)
     }
-    @Test fun sharpenIsAMonotoneSCurve() {
-        val c = app.plait.forge.engine.segment.Cutout
-        assertEquals(0f, c.sharpen(0.1f), 0f); assertEquals(1f, c.sharpen(0.9f), 0f)
-        assertTrue(c.sharpen(0.25f) < c.sharpen(0.3f))
+    @Test fun boxMeanOfAConstantIsThatConstant() {
+        val a = FloatArray(30 * 20) { 0.7f }; c.box(a, 30, 20, 3).forEach { assertEquals(0.7f, it, 1e-4f) }
+    }
+    @Test fun guidedFilterSnapsAFuzzyEdgeToTheGuide() {
+        // a guide with a hard step at x = 20, and a blurry mask whose step is off to one side and soft
+        val w = 40; val h = 8
+        val g = FloatArray(w * h) { if (it % w < 20) 0.1f else 0.9f }
+        val p = FloatArray(w * h) { val x = it % w; (((x - 23) / 8f) + 0.5f).coerceIn(0f, 1f) }
+        val q = c.guidedFilter(g, p, w, h, 4, 1e-4f)
+        assertTrue("left of the guide's edge stays background", q[3 * w + 17] < 0.2f)
+        assertTrue("just right of the guide's edge is pulled towards subject (was ${p[3 * w + 21]}, now ${q[3 * w + 21]})", q[3 * w + 21] > p[3 * w + 21] + 0.15f)
+    }
+    @Test fun smoothstepIsClampedAndMonotone() {
+        assertEquals(0f, c.smoothstep(0.1f, 0.9f, 0f), 0f); assertEquals(1f, c.smoothstep(0.1f, 0.9f, 1f), 0f)
+        assertTrue(c.smoothstep(0.1f, 0.9f, 0.4f) < c.smoothstep(0.1f, 0.9f, 0.6f))
     }
 }
 
