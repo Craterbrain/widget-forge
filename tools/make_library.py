@@ -9,15 +9,15 @@ for f in glob.glob(OUT + "/*.json"): os.remove(f)
 
 ROLES = ["bg1", "bg2", "ink", "accent", "card", "oncard"]
 WAYS = {
-    "Strawberry": "#ffe3ec #ffc2d6 #7a1d3f #ff4f86 #fff7fa #7a1d3f",
-    "Lavender":   "#ece3ff #cbb6ff #4b2a8a #8b5cf6 #faf7ff #4b2a8a",
-    "Butter":     "#fff7d1 #ffe58f #6b4200 #ff9f1c #fffdf2 #6b4200",
-    "Matcha":     "#e8f1dd #bfd8a8 #2f4a2a #5c9a3c #f8fbf3 #2f4a2a",
-    "Peach":      "#ffe5d6 #ffb8a0 #7a2e1d #ff6b4a #fff6f1 #7a2e1d",
-    "Sky":        "#e1f1ff #b3d9ff #1d3f7a #3b82f6 #f6fbff #1d3f7a",
+    "Strawberry": "#ffe3ec #ffc2d6 #7a1d3f #dc286a #fff7fa #7a1d3f",
+    "Lavender":   "#ece3ff #cbb6ff #4b2a8a #7946df #faf7ff #4b2a8a",
+    "Butter":     "#fff7d1 #ffe58f #6b4200 #c46900 #fffdf2 #6b4200",
+    "Matcha":     "#e8f1dd #bfd8a8 #2f4a2a #448020 #f8fbf3 #2f4a2a",
+    "Peach":      "#ffe5d6 #ffb8a0 #7a2e1d #cb3916 #fff6f1 #7a2e1d",
+    "Sky":        "#e1f1ff #b3d9ff #1d3f7a #2a71e4 #f6fbff #1d3f7a",
     "Cherry":     "#8a1230 #4a0816 #ffe9ee #ff8aa5 #a31b3e #ffe9ee",
     "Midnight":   "#2a1f5c #0f0b26 #efe9ff #c4a8ff #3b2f7a #efe9ff",
-    "Y2K":        "#ff9de0 #a98bff #2a0a4a #00e5ff #ffffff #2a0a4a",
+    "Y2K":        "#ff9de0 #a98bff #2a0a4a #0a2fd6 #ffffff #2a0a4a",
     "Noir":       "#202024 #0b0b0c #ffffff #ff5fa2 #2e2e34 #ffffff",
 }
 COLORWAYS = {n: dict(zip(ROLES, v.split())) for n, v in WAYS.items()}

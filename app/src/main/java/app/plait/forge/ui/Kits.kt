@@ -61,7 +61,9 @@ class KitWidget(val template: String, val colorway: String?, val x: Float, val y
  * A theme kit: a wallpaper, widgets placed on a screen, and an icon style that were made to go together, so a whole home screen is one tap.
  * (`assets/kits.json`, written by `tools/make_kits.py`.)
  */
-class Kit(val id: String, val name: String, val styles: List<String>, val wallpaper: String?, val gradient: List<Int>, val accent: Int, val icons: String, val widgets: List<KitWidget>, val rows: List<Float>)
+class Kit(val id: String, val name: String, val styles: List<String>, val wallpaper: String?, val gradient: List<Int>, val accent: Int, val icons: String, val widgets: List<KitWidget>, val rows: List<Float>,
+          /** A soft fade behind the icon area (colour, 0..1 strength) so icons stay readable on a busy or mid-tone wallpaper; null for none. */
+          val scrim: Pair<Int, Float>? = null)
 
 object Kits {
     val STYLES = listOf("All", "Cute", "Minimal", "Y2K", "Neutral", "Neon", "Dark")
@@ -79,7 +81,8 @@ object Kits {
                     KitWidget(x.getString("t").let { if (it.contains(":")) it else "b:$it" }, if (x.isNull("cw")) null else x.optString("cw").ifBlank { null }, x.getDouble("x").toFloat(), x.getDouble("y").toFloat(), x.getDouble("w").toFloat(),
                         x.optJSONObject("v")?.let { v -> v.keys().asSequence().associateWith { k -> v.getString(k) } }.orEmpty())
                 } } },
-                o.getJSONArray("rows").let { r -> (0 until r.length()).map { r.getDouble(it).toFloat() } })
+                o.getJSONArray("rows").let { r -> (0 until r.length()).map { r.getDouble(it).toFloat() } },
+                o.optJSONObject("scrim")?.let { android.graphics.Color.parseColor(it.getString("color")) to it.getDouble("alpha").toFloat() })
         }
     }.getOrDefault(emptyList()).also { cache = it }
 
@@ -109,6 +112,10 @@ object Kits {
         } else if (k.gradient.size >= 2) {
             Canvas(bmp).drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { shader = LinearGradient(0f, 0f, w * 0.4f, h.toFloat(), k.gradient.toIntArray(), null, Shader.TileMode.CLAMP) })
         } else return false
+        k.scrim?.let { (c, a) ->
+            Canvas(bmp).drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { shader = LinearGradient(0f, h * .42f, 0f, h * .62f, android.graphics.Color.argb(0, android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)), android.graphics.Color.argb((a * 255).toInt(), android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)), Shader.TileMode.CLAMP) })
+            Canvas(bmp).drawRect(0f, h * .62f, w.toFloat(), h.toFloat(), Paint().apply { color = android.graphics.Color.argb((a * 255).toInt(), android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)) })
+        }
         WallpaperManager.getInstance(ctx).setBitmap(bmp, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
         true
     }.getOrDefault(false)
@@ -127,6 +134,7 @@ fun KitPhone(kit: Kit, lib: Library, modifier: Modifier = Modifier, corner: Int 
             val bmp by produceState<Bitmap?>(null, kit.wallpaper) { value = withContext(Dispatchers.IO) { Assets.photo(kit.wallpaper, 700, ctx) } }
             bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         } else Box(Modifier.fillMaxSize().background(Brush.linearGradient(kit.gradient.map { Color(it) })))
+        kit.scrim?.let { (c, a) -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, .62f to Color(c).copy(alpha = a), 1f to Color(c).copy(alpha = a)))) }
         kit.widgets.forEach { w ->
             val t = remember(w.template, w.colorway, themeVersion) { lib.get(w.template)?.let { Theming.apply(ctx, it, w.colorway) } }
             if (t != null) Box(Modifier.offset(x = pw * (w.x - w.w / 2), y = ph * w.y).width(pw * w.w)) {
@@ -148,8 +156,8 @@ private fun KitIcon(glyph: String, kit: Kit, modifier: Modifier) {
             when (kit.icons) {
                 "tile" -> Jelly.bitmap(ctx, "phosphor-fill:$glyph", kit.accent, 120, JellyStyle(true, Backdrop.JELLY, ShapeKind.RECT))
                 "outline" -> Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888).also { b ->
-                    val c = Canvas(b); c.drawCircle(60f, 60f, 56f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF })
-                    Icons.draw(ctx, c, "phosphor:$glyph", 60f, 60f, 62f, kit.accent, 1f)
+                    val c = Canvas(b); c.drawCircle(60f, 60f, 56f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x8CFFFFFF.toInt() }) // the plate the contrast check assumed: 55% white
+                    Icons.draw(ctx, c, "phosphor-fill:$glyph", 60f, 60f, 64f, kit.accent, 1f)
                 }
                 else -> Jelly.bitmap(ctx, "phosphor-fill:$glyph", kit.accent, 120)
             }

@@ -18,7 +18,7 @@
   "bg1": "#fff7d1",
   "bg2": "#ffe58f",
   "ink": "#6b4200",
-  "accent": "#ff9f1c",
+  "accent": "#c46900",
   "card": "#fffdf2",
   "oncard": "#6b4200"
  },
@@ -27,7 +27,7 @@
    "bg1": "#ffe3ec",
    "bg2": "#ffc2d6",
    "ink": "#7a1d3f",
-   "accent": "#ff4f86",
+   "accent": "#dc286a",
    "card": "#fff7fa",
    "oncard": "#7a1d3f"
   },
@@ -35,7 +35,7 @@
    "bg1": "#ece3ff",
    "bg2": "#cbb6ff",
    "ink": "#4b2a8a",
-   "accent": "#8b5cf6",
+   "accent": "#7946df",
    "card": "#faf7ff",
    "oncard": "#4b2a8a"
   },
@@ -43,7 +43,7 @@
    "bg1": "#fff7d1",
    "bg2": "#ffe58f",
    "ink": "#6b4200",
-   "accent": "#ff9f1c",
+   "accent": "#c46900",
    "card": "#fffdf2",
    "oncard": "#6b4200"
   },
@@ -51,7 +51,7 @@
    "bg1": "#e8f1dd",
    "bg2": "#bfd8a8",
    "ink": "#2f4a2a",
-   "accent": "#5c9a3c",
+   "accent": "#448020",
    "card": "#f8fbf3",
    "oncard": "#2f4a2a"
   },
@@ -59,7 +59,7 @@
    "bg1": "#ffe5d6",
    "bg2": "#ffb8a0",
    "ink": "#7a2e1d",
-   "accent": "#ff6b4a",
+   "accent": "#cb3916",
    "card": "#fff6f1",
    "oncard": "#7a2e1d"
   },
@@ -67,7 +67,7 @@
    "bg1": "#e1f1ff",
    "bg2": "#b3d9ff",
    "ink": "#1d3f7a",
-   "accent": "#3b82f6",
+   "accent": "#2a71e4",
    "card": "#f6fbff",
    "oncard": "#1d3f7a"
   },
@@ -91,7 +91,7 @@
    "bg1": "#ff9de0",
    "bg2": "#a98bff",
    "ink": "#2a0a4a",
-   "accent": "#00e5ff",
+   "accent": "#0a2fd6",
    "card": "#ffffff",
    "oncard": "#2a0a4a"
   },

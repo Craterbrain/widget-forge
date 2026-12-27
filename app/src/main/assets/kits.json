@@ -6,7 +6,6 @@
    "Cute",
    "Minimal"
   ],
-  "accent": "#ff6b9a",
   "icons": "jelly",
   "widgets": [
    {
@@ -38,7 +37,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/mint_ajilden_blossom.jpg"
+  "wallpaper": "asset:wallpapers/mint_ajilden_blossom.jpg",
+  "harmony": "split",
+  "accent": "#9b0f1b",
+  "worst": 3.28
  },
  {
   "id": "cottage_morning",
@@ -47,7 +49,6 @@
    "Cute",
    "Neutral"
   ],
-  "accent": "#d9902f",
   "icons": "tile",
   "widgets": [
    {
@@ -79,7 +80,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/mint_sradford_didley.jpg"
+  "wallpaper": "asset:wallpapers/mint_sradford_didley.jpg",
+  "harmony": "analogous",
+  "accent": "#90291e",
+  "worst": 3.61
  },
  {
   "id": "y2k_glam",
@@ -88,7 +92,6 @@
    "Y2K",
    "Neon"
   ],
-  "accent": "#00e5ff",
   "icons": "jelly",
   "widgets": [
    {
@@ -124,7 +127,14 @@
    "#ff9de0",
    "#a98bff",
    "#4a1fa8"
-  ]
+  ],
+  "harmony": "complement",
+  "accent": "#c1e319",
+  "worst": 3.14,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.18
+  }
  },
  {
   "id": "midnight_soft",
@@ -133,7 +143,6 @@
    "Dark",
    "Cute"
   ],
-  "accent": "#c4a8ff",
   "icons": "jelly",
   "widgets": [
    {
@@ -165,7 +174,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/met_55076.jpg"
+  "wallpaper": "asset:wallpapers/met_55076.jpg",
+  "harmony": "complement",
+  "accent": "#3e45a3",
+  "worst": 6.86
  },
  {
   "id": "lavender_haze",
@@ -174,7 +186,6 @@
    "Cute",
    "Minimal"
   ],
-  "accent": "#8b5cf6",
   "icons": "jelly",
   "widgets": [
    {
@@ -210,7 +221,14 @@
    "#ece3ff",
    "#cbb6ff",
    "#a98bff"
-  ]
+  ],
+  "harmony": "analogous",
+  "accent": "#8e007d",
+  "worst": 3.08,
+  "scrim": {
+   "color": "#ffffff",
+   "alpha": 0.18
+  }
  },
  {
   "id": "matcha_minimal",
@@ -219,7 +237,6 @@
    "Minimal",
    "Neutral"
   ],
-  "accent": "#5c9a3c",
   "icons": "outline",
   "widgets": [
    {
@@ -255,7 +272,10 @@
    "#f3f7ec",
    "#d9e8c8",
    "#bfd8a8"
-  ]
+  ],
+  "harmony": "analogous",
+  "accent": "#206133",
+  "worst": 6.37
  },
  {
   "id": "neon_night",
@@ -264,7 +284,6 @@
    "Neon",
    "Dark"
   ],
-  "accent": "#ff5fa2",
   "icons": "jelly",
   "widgets": [
    {
@@ -300,7 +319,10 @@
    "#1a0b2e",
    "#0b0b0c",
    "#2a0a4a"
-  ]
+  ],
+  "harmony": "complement",
+  "accent": "#a4da00",
+  "worst": 11.23
  },
  {
   "id": "strawberry_milk",
@@ -309,7 +331,6 @@
    "Cute",
    "Y2K"
   ],
-  "accent": "#ff4f86",
   "icons": "jelly",
   "widgets": [
    {
@@ -353,7 +374,10 @@
    "#ffe3ec",
    "#ffc2d6",
    "#ff9fbc"
-  ]
+  ],
+  "harmony": "analogous",
+  "accent": "#990062",
+  "worst": 3.66
  },
  {
   "id": "ocean_day",
@@ -362,7 +386,6 @@
    "Minimal",
    "Neutral"
   ],
-  "accent": "#3b82f6",
   "icons": "tile",
   "widgets": [
    {
@@ -394,7 +417,14 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/mint_skunze_beach.jpg"
+  "wallpaper": "asset:wallpapers/mint_skunze_beach.jpg",
+  "harmony": "complement",
+  "accent": "#ff8a8d",
+  "worst": 2.07,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.18
+  }
  },
  {
   "id": "coquette_bow",
@@ -403,7 +433,6 @@
    "Cute",
    "Neutral"
   ],
-  "accent": "#ff4f86",
   "icons": "jelly",
   "widgets": [
    {
@@ -434,7 +463,14 @@
   "rows": [
    0.72
   ],
-  "wallpaper": "asset:wallpapers/met_436534.jpg"
+  "wallpaper": "asset:wallpapers/met_436534.jpg",
+  "harmony": "split",
+  "accent": "#ffd9e5",
+  "worst": 3.09,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.3
+  }
  },
  {
   "id": "alpine_calm",
@@ -443,7 +479,6 @@
    "Minimal",
    "Neutral"
   ],
-  "accent": "#6b7fa8",
   "icons": "outline",
   "widgets": [
    {
@@ -468,7 +503,10 @@
    0.52,
    0.68
   ],
-  "wallpaper": "asset:wallpapers/mint_jchavez_twin_peaks.jpg"
+  "wallpaper": "asset:wallpapers/mint_jchavez_twin_peaks.jpg",
+  "harmony": "analogous",
+  "accent": "#73466a",
+  "worst": 3.39
  },
  {
   "id": "golden_hour",
@@ -477,7 +515,6 @@
    "Neutral",
    "Y2K"
   ],
-  "accent": "#ffb703",
   "icons": "jelly",
   "widgets": [
    {
@@ -509,7 +546,10 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/mint_jvasek_xmas_bokeh.jpg"
+  "wallpaper": "asset:wallpapers/mint_jvasek_xmas_bokeh.jpg",
+  "harmony": "contrast",
+  "accent": "#e7c100",
+  "worst": 3.31
  },
  {
   "id": "wisteria_dream",
@@ -518,7 +558,6 @@
    "Cute",
    "Neutral"
   ],
-  "accent": "#8b5cf6",
   "icons": "jelly",
   "widgets": [
    {
@@ -550,7 +589,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/met_40347.jpg"
+  "wallpaper": "asset:wallpapers/met_40347.jpg",
+  "harmony": "complement",
+  "accent": "#5c389f",
+  "worst": 4.97
  },
  {
   "id": "peony_pink",
@@ -559,7 +601,6 @@
    "Cute",
    "Y2K"
   ],
-  "accent": "#ff4f86",
   "icons": "jelly",
   "widgets": [
    {
@@ -591,7 +632,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/met_436961.jpg"
+  "wallpaper": "asset:wallpapers/met_436961.jpg",
+  "harmony": "contrast",
+  "accent": "#ffd8ee",
+  "worst": 3.21
  },
  {
   "id": "butterfly_garden",
@@ -600,7 +644,6 @@
    "Cute",
    "Neutral"
   ],
-  "accent": "#5c9a3c",
   "icons": "tile",
   "widgets": [
    {
@@ -632,7 +675,10 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/met_912008.jpg"
+  "wallpaper": "asset:wallpapers/met_912008.jpg",
+  "harmony": "split",
+  "accent": "#6c338f",
+  "worst": 4.4
  },
  {
   "id": "foggy_morning",
@@ -641,7 +687,6 @@
    "Minimal",
    "Neutral"
   ],
-  "accent": "#6b7fa8",
   "icons": "outline",
   "widgets": [
    {
@@ -673,7 +718,10 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/mint_dzawila_fog.jpg"
+  "wallpaper": "asset:wallpapers/mint_dzawila_fog.jpg",
+  "harmony": "analogous",
+  "accent": "#294c22",
+  "worst": 3.36
  },
  {
   "id": "snowy_tree",
@@ -682,7 +730,6 @@
    "Minimal",
    "Dark"
   ],
-  "accent": "#3b82f6",
   "icons": "outline",
   "widgets": [
    {
@@ -714,7 +761,10 @@
    0.55,
    0.72
   ],
-  "wallpaper": "asset:wallpapers/mint_ldpiccolo_berthoud_pass.jpg"
+  "wallpaper": "asset:wallpapers/mint_ldpiccolo_berthoud_pass.jpg",
+  "harmony": "complement",
+  "accent": "#145786",
+  "worst": 5.72
  },
  {
   "id": "summer_sky",
@@ -723,7 +773,6 @@
    "Cute",
    "Neutral"
   ],
-  "accent": "#3b82f6",
   "icons": "jelly",
   "widgets": [
    {
@@ -755,7 +804,14 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/mint_sschooler_sky.jpg"
+  "wallpaper": "asset:wallpapers/mint_sschooler_sky.jpg",
+  "harmony": "complement",
+  "accent": "#ffd6b5",
+  "worst": 3.05,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.42
+  }
  },
  {
   "id": "sunset_sea",
@@ -764,7 +820,6 @@
    "Neutral",
    "Cute"
   ],
-  "accent": "#ff6b4a",
   "icons": "jelly",
   "widgets": [
    {
@@ -796,7 +851,14 @@
    0.54,
    0.7
   ],
-  "wallpaper": "asset:wallpapers/mint_aruban_pitsunda.jpg"
+  "wallpaper": "asset:wallpapers/mint_aruban_pitsunda.jpg",
+  "harmony": "complement",
+  "accent": "#ffddca",
+  "worst": 3.15,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.3
+  }
  },
  {
   "id": "bubblegum_arcade",
@@ -805,7 +867,6 @@
    "Y2K",
    "Neon"
   ],
-  "accent": "#ff5fa2",
   "icons": "jelly",
   "widgets": [
    {
@@ -841,7 +902,14 @@
    "#00e5ff",
    "#a98bff",
    "#ff9de0"
-  ]
+  ],
+  "harmony": "analogous",
+  "accent": "#8e008a",
+  "worst": 3.0,
+  "scrim": {
+   "color": "#ffffff",
+   "alpha": 0.3
+  }
  },
  {
   "id": "cyber_lilac",
@@ -850,7 +918,6 @@
    "Neon",
    "Dark"
   ],
-  "accent": "#c4a8ff",
   "icons": "jelly",
   "widgets": [
    {
@@ -886,7 +953,10 @@
    "#12002b",
    "#3a0ca3",
    "#7209b7"
-  ]
+  ],
+  "harmony": "triad",
+  "accent": "#00e1e2",
+  "worst": 6.24
  },
  {
   "id": "butter_cream",
@@ -895,7 +965,6 @@
    "Minimal",
    "Neutral"
   ],
-  "accent": "#ff9f1c",
   "icons": "tile",
   "widgets": [
    {
@@ -931,7 +1000,10 @@
    "#fffdf2",
    "#fff0c2",
    "#ffe58f"
-  ]
+  ],
+  "harmony": "complement",
+  "accent": "#374b99",
+  "worst": 8.57
  },
  {
   "id": "noir_rose",
@@ -940,7 +1012,6 @@
    "Dark",
    "Neutral"
   ],
-  "accent": "#ff5fa2",
   "icons": "outline",
   "widgets": [
    {
@@ -976,7 +1047,10 @@
    "#2e2e34",
    "#202024",
    "#0b0b0c"
-  ]
+  ],
+  "harmony": "contrast",
+  "accent": "#840047",
+  "worst": 3.4
  },
  {
   "id": "mint_tea",
@@ -985,7 +1059,6 @@
    "Minimal",
    "Cute"
   ],
-  "accent": "#3a9e7c",
   "icons": "tile",
   "widgets": [
    {
@@ -1021,6 +1094,9 @@
    "#f3f7ec",
    "#c9e6d6",
    "#a8d8c8"
-  ]
+  ],
+  "harmony": "complement",
+  "accent": "#872465",
+  "worst": 4.3
  }
 ]
