@@ -45,7 +45,7 @@ object TemplateJson {
         val t = Template(
             id, name, o.optString("category", "Mine"), size, fill(o.opt("bg"), "#202020"), f(o, "radius", 0.16f),
             layers, palette, colorways, params, font, if (o.has("designAspect")) f(o, "designAspect").takeIf { it > 0f } else null,
-            recolor = o.optString("recolor").ifBlank { null }, animFrames = o.optInt("frames"),
+            recolor = o.optString("recolor").ifBlank { null }, animFrames = o.optInt("frames"), animateWhen = o.optString("animateWhen"),
         )
         (listOf(t.bg.inks()) + layers.map { it.inks() }).flatten().filter { !it.startsWith("@") && parseColor(it) == null }
             .distinct().forEach { problems += "bad color '$it'" }
@@ -131,6 +131,7 @@ object TemplateJson {
         t.designAspect?.let { o.put("designAspect", it) }
         t.recolor?.let { o.put("recolor", it) }
         if (t.animFrames > 1) o.put("frames", t.animFrames)
+        if (t.animateWhen.isNotEmpty()) o.put("animateWhen", t.animateWhen)
         if (t.palette.isNotEmpty()) o.put("palette", JSONObject().also { p -> t.palette.forEach { (k, v) -> p.put(k, hex(v)) } })
         if (t.colorways.isNotEmpty()) o.put("colorways", JSONObject().also { cw ->
             t.colorways.forEach { (n, m) -> cw.put(n, JSONObject().also { p -> m.forEach { (k, v) -> p.put(k, hex(v)) } }) }

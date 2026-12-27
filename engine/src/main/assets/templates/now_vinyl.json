@@ -152,7 +152,8 @@
    "y": 0.5,
    "w": 0.4,
    "h": 0.4,
-   "shape": "ellipse"
+   "shape": "ellipse",
+   "motion": "spin:1"
   },
   {
    "type": "ellipse",
@@ -178,6 +179,16 @@
    }
   },
   {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 1,
+   "h": 1,
+   "fill": "#00000000",
+   "radius": 0,
+   "tap": "{music_open}"
+  },
+  {
    "type": "icon",
    "icon": "material-fill:{play_icon}",
    "x": 0.5,
@@ -187,5 +198,7 @@
    "tap": "media:play_pause",
    "alpha": 0.9
   }
- ]
+ ],
+ "frames": 10,
+ "animateWhen": "music_playing"
 }

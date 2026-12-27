@@ -168,7 +168,18 @@
    "y": 0.52,
    "w": 0.34,
    "h": 0.34,
-   "shape": "ellipse"
+   "shape": "ellipse",
+   "motion": "spin:1"
+  },
+  {
+   "type": "image",
+   "param": "sys_music_art",
+   "x": 0.46,
+   "y": 0.52,
+   "w": 0.34,
+   "h": 0.34,
+   "shape": "ellipse",
+   "motion": "spin:1"
   },
   {
    "type": "ellipse",
@@ -220,6 +231,18 @@
    "w": 0.1,
    "h": 0.1,
    "fill": "#cfcfd6"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 1,
+   "h": 1,
+   "fill": "#00000000",
+   "radius": 0,
+   "tap": "{music_open}"
   }
- ]
+ ],
+ "frames": 10,
+ "animateWhen": "music_playing"
 }

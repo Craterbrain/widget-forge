@@ -152,6 +152,8 @@ data class Template(
     val recolor: String? = null,
     /** An animated widget: the picture is drawn as [animFrames] frames that loop (see the layers' `motion`). 0 for a still. */
     val animFrames: Int = 0,
+    /** Animate only while this variable is `1` (a record that spins only while music plays); empty to always animate. */
+    val animateWhen: String = "",
 ) {
     /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */
     val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { it.isNative(this) }
@@ -160,6 +162,9 @@ data class Template(
 
     /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
     val animated: Boolean get() = animFrames > 1 && layers.any { it.motion.isNotEmpty() }
+
+    /** Whether the widget should be moving right now, given the current variable values. */
+    fun animatingNow(vars: Map<String, String>): Boolean = animated && (animateWhen.isEmpty() || vars[animateWhen] == "1")
 
     val ticksEveryMinute: Boolean get() = bitmapClocks.any { MINUTE_FIELDS.containsMatchIn(it.format) } || layers.any { it is Layer.Shape && it.spin.isNotEmpty() }
 

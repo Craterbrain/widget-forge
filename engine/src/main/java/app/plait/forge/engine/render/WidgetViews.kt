@@ -38,7 +38,7 @@ object WidgetViews {
 
     fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
         // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory
-        val use = if (t.animated) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
+        val use = if (t.animatingNow(input.vars)) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
         val views = use.associateWith { one(ctx, t, input, it, onTap) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
@@ -51,9 +51,13 @@ object WidgetViews {
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
         val rv = RemoteViews(ctx.packageName, R.layout.forge_widget)
-        if (t.animated) {
+        // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
+        rv.removeAllViews(R.id.forge_flip)
+        if (t.animatingNow(input.vars)) {
             val n = t.animFrames.coerceIn(2, MAX_FRAMES)
-            val fscale = scale * Math.sqrt(minOf(1.0, 0.8 / n)).toFloat() // all the frames together stay under the budget the single picture had
+            // all the frames together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
+            val dp2 = size.width * size.height
+            val fscale = minOf(scale, Math.sqrt(2_400_000.0 / n / dp2).toFloat())
             for (i in 0 until n) {
                 val frame = CanvasRenderer.render(ctx, t, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), (size.width * fscale).toInt(), (size.height * fscale).toInt(), nativeClocks = true)
                 val f = RemoteViews(ctx.packageName, R.layout.forge_frame)
@@ -64,6 +68,7 @@ object WidgetViews {
         } else {
             val bmp = CanvasRenderer.render(ctx, t, input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
             rv.setImageViewBitmap(R.id.forge_art, bmp)
+            rv.setViewVisibility(R.id.forge_flip, View.GONE); rv.setViewVisibility(R.id.forge_art, View.VISIBLE)
         }
         if (onTap != null) rv.setOnClickPendingIntent(R.id.forge_root, onTap)
         placeTaps(ctx, t, rv, size, input.vars)

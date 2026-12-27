@@ -52,7 +52,7 @@ class MusicListener : NotificationListenerService() {
         if (c == null || md == null) { MusicState.clear(this) }
         else {
             val title = md.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(); val artist = (md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()
-            MusicState.save(this, title, artist, c.playbackState?.state == PlaybackState.STATE_PLAYING)
+            MusicState.save(this, title, artist, c.playbackState?.state == PlaybackState.STATE_PLAYING, c.packageName)
             val art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
             val f = MusicState.artFile(this)
             if (art != null) runCatching {

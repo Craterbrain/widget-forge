@@ -263,6 +263,7 @@ object CanvasRenderer {
             c.drawPath(path, sp)
         }
         val file = if (l.src.startsWith("asset:")) l.src else if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else if (l.motion == "frames") PhotoChoice.frame(input.photos[l.param], input.phase) else PhotoChoice.pick(input.photos[l.param], l.cycleMin, input.now.timeInMillis)
+        if (file == null && l.param.startsWith("sys_") && l.src.isEmpty()) return // nothing playing: no cover, so whatever lies under shows
         val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64), ctx)
         c.save(); c.clipPath(path)
         if (bmp != null) {
