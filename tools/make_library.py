@@ -620,6 +620,110 @@ add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, r
 add("gif_heart", "GIF heart", "Animated", "small", [image("gif", .5, .5, .94, .94, shape="heart", motion="frames"), rect(.5, .46, .42, .17, "#80000000", .5), clock("h:mm", .5, .46, .12, "#ffffff", "fredoka")], GIFP, radius=.26, frames=8)
 add("gif_arch", "GIF arch", "Animated", "small", [image("gif", .5, .46, .8, .84, shape="arch", border="#ffffff", borderWidth=.02, motion="frames"), clock("d MMM", .5, .95, .08, "@accent", "quicksand_bold")], GIFP, radius=.26, frames=8)
 
+# ---------------- Cutesy & girly (2026-12 pass: coquette, gingham, bows, cherries, kawaii, ballet, scrapbook) ----------------
+def gingham(n=6, a=.16, color="@accent"):
+    """a gingham check: translucent stripes both ways, so the crossings are darker"""
+    s = round(1 / n, 4)
+    return [*[rect(round((i + .5) * s, 4), .5, s / 2 * 1.0, 1, color, 0, alpha=a) for i in range(0, n, 2)],
+            *[rect(.5, round((i + .5) * s, 4), 1, s / 2 * 1.0, color, 0, alpha=a) for i in range(0, n, 2)]]
+def pearls(y, n=9, d=.07, x0=.1, x1=.9, a=.95):
+    return [ell(round(x0 + (x1 - x0) * i / (n - 1), 3), y, d, round(d * 2.27, 3), "#ffffff", alpha=a, stroke="#33000000", strokeWidth=.003) for i in range(n)]
+def washi(x, y, w, rot, color="@accent"):
+    return rect(x, y, w, .1, color, .0, alpha=.6, rotate=rot)
+SPARK = lambda *pts: [text(t, x, y, s, c) for t, x, y, s, c in pts]
+
+add("gingham_time", "Gingham", "Clocks", "small", [
+    *gingham(6, .2), rect(.5, .5, .66, .56, "@card", .2, shadow=.015, alpha=.96),
+    clock("h:mm", .5, .46, .22, "@oncard", "fredoka"), clock("EEE d", .5, .66, .09, "@accent", "quicksand_bold"),
+    text("🍒", .17, .17, .14, rotate=-15), text("🍒", .84, .84, .12, rotate=12)], radius=.26)
+add("bow_time", "Bow", "Clocks", "medium", [
+    text("🎀", .17, .5, .62, rotate=-8), clock("h:mm", .64, .44, .44, "@ink", "pacifico"),
+    clock("EEEE, MMM d", .64, .8, .11, "@accent", "quicksand_bold"), text("♡", .92, .18, .09, "@accent")], radius=.24)
+add("cherry_date", "Cherry date", "Dates", "small", [
+    text("🍒", .3, .2, .2, rotate=-10), text("🍒", .72, .17, .17, rotate=10),
+    clock("d", .5, .56, .42, "@ink", "shrikhand"), clock("EEE · MMM", .5, .86, .09, "@accent", "quicksand_bold")], base="Cherry", radius=.26)
+add("butterfly_clock", "Butterflies", "Clocks", "small", [
+    text("🦋", .2, .2, .17, rotate=-20), text("🦋", .82, .82, .14, rotate=15), text("✧", .84, .2, .09, "@accent"), text("✦", .15, .85, .08, "@accent"),
+    clock("h:mm", .5, .48, .26, "@ink", "playfair_italic"), clock("EEEE", .5, .72, .09, "@accent", "quicksand_bold")], base="Lavender", radius=.26)
+add("milk_carton", "Strawberry milk", "Clocks", "small", [
+    rect(.5, .5, .62, .84, "@card", .08, shadow=.02), rect(.5, .2, .62, .2, "@accent", .0),
+    text("🍓", .5, .5, .2), text("milk", .5, .2, .1, "#ffffff", "fredoka"),
+    clock("h:mm", .5, .72, .15, "@oncard", "quicksand_bold"), clock("EEE d", .5, .88, .065, "@accent", "quicksand_bold")], radius=.24)
+add("diary_lock", "Dear diary", "Notes", "small", [
+    rect(.5, .5, .84, .86, "@card", .06, shadow=.02), rect(.15, .5, .06, .86, "@accent", .0),
+    text("dear diary,", .55, .2, .11, "@accent", "pacifico"), clock("EEEE", .55, .45, .12, "@oncard", "caveat"), clock("MMMM d", .55, .62, .1, "@oncard", "caveat"),
+    text("🔒", .8, .84, .13), text("♡", .3, .84, .09, "@accent")], radius=.18)
+add("love_letter", "Love letter", "Notes", "medium", [
+    text("💌", .13, .5, .55, rotate=-10), text("{note}", .6, .45, .17, "@ink", "caveat"),
+    text("xoxo", .6, .84, .12, "@accent", "pacifico"), text("✧", .92, .2, .1, "@accent"), text("♡", .3, .88, .09, "@accent")],
+    [dict(id="note", type="text", label="Your note", default="thinking of you\nall day")], radius=.24)
+add("ballet_time", "Ballet", "Clocks", "medium", [
+    *pearls(.14, 11, .035, .08, .92), *pearls(.88, 11, .035, .08, .92),
+    clock("h:mm", .5, .45, .4, "@ink", "cormorant_italic"), clock("EEEE d MMMM", .5, .77, .09, "@accent", "quicksand_bold"), text("🩰", .88, .5, .17)], base="Peach", radius=.24)
+add("pearl_date", "Pearl date", "Dates", "medium", [
+    *pearls(.17, 9, .05, .14, .86), clock("EEEE", .5, .47, .15, "@accent", "quicksand_bold"),
+    clock("d MMMM", .5, .74, .3, "@ink", "playfair_italic")], base="Butter", radius=.24)
+add("daisy_battery", "Daisy battery", "Battery", "small", [
+    *[ell(round(.5 + .27 * math.cos(math.radians(a)), 3), round(.5 + .27 * math.sin(math.radians(a)), 3), .24, .24, "#ffffff", shadow=.008) for a in range(0, 360, 45)],
+    ell(.5, .5, .42, .42, "#ffcf3f", shadow=.01), text("{battery_pct}", .5, .5, .13, "#7a4a00", "fredoka")], base="Sky", radius=.3)
+add("rainbow_cloud", "Rainbow cloud", "Clocks", "small", [
+    text("🌈", .5, .3, .38), text("☁️", .22, .45, .2), text("☁️", .8, .42, .17),
+    clock("h:mm", .5, .72, .2, "@ink", "fredoka"), clock("EEE d MMM", .5, .9, .07, "@accent", "quicksand_bold")], base="Sky", radius=.26)
+add("sticker_name", "Sticker name", "Notes", "medium", [
+    rect(.5, .5, .74, .62, "#ffffff", .5, shadow=.02, stroke="@accent", strokeWidth=.012, rotate=-4),
+    text("{name}", .5, .5, .38, "@accent", "shrikhand", rotate=-4),
+    text("⭐", .1, .2, .16, rotate=-15), text("💖", .9, .78, .17, rotate=12), text("✨", .88, .2, .12), text("✨", .12, .8, .1)],
+    [dict(id="name", type="text", label="Name", default="Mia")], radius=.24)
+add("washi_note", "Washi note", "Notes", "small", [
+    rect(.5, .54, .8, .78, "#ffffff", .03, shadow=.02, rotate=2), *[rect(.5, round(.36 + i * .14, 3), .62, .004, "@accent", 0, alpha=.4, rotate=2) for i in range(4)],
+    washi(.5, .12, .46, -4), text("{note}", .5, .56, .12, "@oncard", "caveat", rotate=2)],
+    [dict(id="note", type="text", label="Note", default="don't forget\nyour water 💧")], radius=.16)
+add("scrapbook", "Scrapbook", "Photos", "medium", [
+    *polaroid("photo", .3, .52, -5, .42, .84), washi(.3, .08, .2, -8), washi(.72, .88, .22, 6, "@bg2"),
+    text("{caption}", .7, .35, .15, "@ink", "caveat", rotate=3), clock("MMM d", .7, .58, .13, "@accent", "quicksand_bold"),
+    text("💖", .9, .15, .15, rotate=10), text("✨", .58, .8, .11), text("🌷", .88, .72, .15, rotate=-10)],
+    [dict(id="photo", type="image", label="Photo"), dict(id="caption", type="text", label="Caption", default="best day ever")], radius=.2)
+add("kitty_bow", "Kitty", "Clocks", "small", [
+    text("🐱", .5, .3, .36), text("🎀", .67, .13, .14, rotate=20),
+    clock("h:mm", .5, .68, .2, "@ink", "quicksand_bold"), clock("EEE d", .5, .88, .075, "@accent", "quicksand_bold")], radius=.26)
+add("star_wish", "Make a wish", "Clocks", "small", [
+    text("⭐", .5, .3, .34), *SPARK(("✦", .2, .18, .1, "@accent"), ("✧", .82, .22, .09, "@accent"), ("✦", .8, .85, .08, "@accent")),
+    text("make a wish", .5, .56, .09, "@accent", "pacifico"), clock("h:mm", .5, .78, .2, "@ink", "fredoka")], base="Butter", radius=.26)
+add("lip_gloss", "Lip gloss", "Dates", "medium", [
+    text("💄", .15, .5, .5, rotate=15), clock("EEEE", .6, .3, .14, "@accent", "quicksand_bold"),
+    clock("d MMMM", .6, .62, .26, "@ink", "pacifico"), text("♡", .92, .2, .1, "@accent"), text("✧", .9, .86, .09, "@accent")], base="Cherry", radius=.24)
+add("sparkle_weather", "Sparkle weather", "Data", "small", [
+    icon("material-fill:{weather_icon}", .5, .3, .34, "@accent"), text("{temp}°", .5, .62, .26, "@ink", "pacifico"),
+    text("{weather_text}", .5, .83, .08, "@accent", "quicksand_bold"), *SPARK(("✧", .17, .15, .1, "@accent"), ("✦", .86, .2, .08, "@accent"), ("✧", .84, .62, .07, "@card"))], base="Lavender", radius=.26)
+add("bunny_steps", "Bunny steps", "Data", "small", [
+    ring(.5, .5, .8, "steps_pct", "@accent", .09), text("🐰", .5, .3, .2), text("{steps}", .5, .56, .16, "@ink", "fredoka"), text("hops", .5, .73, .08, "@accent", "quicksand_bold")], base="Peach", radius=.3)
+add("angel_time", "Angel", "Clocks", "small", [
+    ell(.5, .15, .34, .09, "#00000000", stroke="#ffd34d", strokeWidth=.025), text("👼", .5, .36, .3),
+    clock("h:mm", .5, .7, .2, "@ink", "cormorant_italic"), clock("EEE d MMM", .5, .88, .07, "@accent", "quicksand_bold"), text("✧", .16, .5, .1, "@accent"), text("✧", .85, .56, .09, "@accent")], base="Sky", radius=.26)
+add("pink_planner", "Planner", "Notes", "large", [
+    rect(.5, .5, .9, .9, "@card", .06, shadow=.012), rect(.5, .17, .9, .2, "@accent", 0),
+    clock("EEEE", .5, .12, .045, "#ffffff", "quicksand_bold"), clock("MMMM d", .5, .22, .07, "#ffffff", "pacifico"),
+    *[x for i in range(5) for x in (ell(.14, round(.4 + i * .115, 3), .045, .045, "#00000000", stroke="@accent", strokeWidth=.004),
+                                    rect(.54, round(.44 + i * .115, 3), .72, .004, "@accent", 0, alpha=.35),
+                                    text("{i%d}" % (i + 1), .21, round(.4 + i * .115, 3), .07, "@oncard", "caveat", align="left"))],
+    text("🌷", .86, .93, .06)],
+    [dict(id="i%d" % (i + 1), type="text", label="Thing %d" % (i + 1), default=d) for i, d in enumerate(["gym", "lunch w bestie", "study for quiz", "skincare ✨", "read"])], radius=.1)
+add("mushroom_time", "Cottage", "Clocks", "small", [
+    text("🍄", .5, .3, .34), text("🌼", .16, .82, .12), text("🌿", .84, .84, .12), text("🐌", .8, .4, .09),
+    clock("h:mm", .5, .66, .2, "@ink", "playfair_italic"), clock("EEE d MMM", .5, .86, .07, "@accent", "quicksand_bold")], base="Matcha", radius=.26)
+add("cloud_battery", "Cloud battery", "Battery", "small", [
+    text("☁️", .5, .5, .8), text("{battery_pct}", .5, .52, .16, "@ink", "fredoka"), text("💗", .78, .22, .1), text("✨", .2, .22, .09)], base="Sky", radius=.26)
+add("photo_bow", "Bow frame", "Photos", "small", [
+    shape("scallop", .5, .5, .94, .94, "@accent", shadow=.02), image("photo", .5, .5, .76, .76, shape="ellipse", border="#ffffff", borderWidth=.02),
+    text("🎀", .8, .16, .22, rotate=20)], [dict(id="photo", type="image", label="Photo")], radius=.3)
+add("candy_countdown", "Candy countdown", "Countdown", "small", [
+    text("🍭", .5, .22, .22, rotate=-10), text("{candy_days}", .5, .55, .34, "@ink", "shrikhand"), text("days until {what}", .5, .84, .085, "@accent", "quicksand_bold"), text("✧", .84, .2, .09, "@accent")],
+    [dict(id="what", type="text", label="What's coming", default="my bday"), dict(id="candy", type="date", label="Date", default="+30")], radius=.26)
+add("ribbon_photo", "Ribbon photo", "Photos", "medium", [
+    image("photo", .5, .5, 1, 1), rect(.5, .5, 1, 1, "#22ffb3d1", 0),
+    rect(.5, .5, .1, 1.1, "@accent", 0, alpha=.9, rotate=0), rect(.5, .5, 1.1, .16, "@accent", 0, alpha=.9, rotate=0), text("🎀", .5, .5, .5),
+    clock("h:mm", .83, .22, .22, "#ffffff", "fredoka", shadow=.01)], [dict(id="photo", type="image", label="Photo")], radius=.22)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

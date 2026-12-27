@@ -89,3 +89,6 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - Providers declare min/max resize sizes (`app/src/main/res/xml/*_provider.xml`).
 - Remote Compose root uses `SCALE_FIT`, so a resized spinning record scales, not stretches.
 - Debug harness: `DebugSheet` (debug builds) renders every template at 6 sizes; `tools/sheet.py` makes contact sheets. Run `adb shell am start -n app.plait.forge/.DebugSheet [-e only a,b]`, pull `files/sheet` with `run-as`.
+
+## Cutesy pass (2026-12-27)
+26 new designs (library now 149): gingham, bow, cherries, butterflies, strawberry milk, dear diary, love letter, ballet pearls, daisy, rainbow, sticker name, washi note, scrapbook, kitty, wish star, lip gloss, sparkle weather, bunny steps, angel, planner, cottage mushroom, cloud battery, bow frame, candy countdown, ribbon photo. Source: `tools/make_library.py`, section "Cutesy & girly". Inspired by Widget Club's girly/kawaii/Y2K/coquette galleries (themes only, no assets copied).
