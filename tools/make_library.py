@@ -543,6 +543,28 @@ add("love_rain", "Love rain", "Animated", "small", [
     *[text("💗", x, .5, s_, motion=f"fall:1@{o}") for x, s_, o in ((.15, .1, 0), (.38, .13, .4), (.62, .09, .7), (.85, .12, .2))],
     clock("h:mm", .5, .5, .26, "@ink", "playfair_bold"), text("♡", .5, .72, .09, "@accent", motion="pulse:1.5")], radius=.26, frames=8)
 
+VOICE = [dict(id="clip", type="audio", label="Voice clip"), dict(id="who", type="text", label="Name", default="Mom")]
+def tapall(): return rect(.5, .5, 1, 1, "#00000000", 0, tap="sound:{clip}")
+add("voice_bubble", "Voice bubble", "Voice", "small", [
+    ell(.5, .45, .62, .62, "@accent", alpha=.9, shadow=.02), icon("material-fill:play_arrow", .5, .45, .4, "#ffffff"),
+    text("{who}", .5, .86, .1, "@ink", "fredoka"), tapall()], VOICE, radius=.26)
+add("voice_wave", "Voice wave", "Voice", "medium", [
+    rect(.5, .5, .94, .8, "@card", .3, shadow=.012),
+    ell(.17, .5, .3, .68, "@accent"), icon("material-fill:play_arrow", .17, .5, .4, "#ffffff"),
+    *[rect(round(.34 + i * .042, 3), .5, .02, h, "@accent", .5, alpha=.85) for i, h in enumerate((.16, .3, .5, .36, .62, .44, .26, .54, .38, .2, .46, .3, .14, .28, .18))],
+    text("{who}", .66, .22, .13, "@oncard", "fredoka"), text("tap to listen", .66, .8, .08, "@accent", "quicksand_bold"), tapall()], VOICE, radius=.22)
+add("voice_photo", "Voice photo", "Voice", "medium", [
+    image("photo", .5, .5, 1, 1, radius=.2), rect(.5, .5, 1, 1, "#33000000", .2),
+    ell(.5, .5, .3, .68, "#d9ffffff"), icon("material-fill:play_arrow", .5, .5, .4, "@accent"),
+    text("{who}", .5, .88, .12, "#ffffff", "fredoka", shadow=.012), tapall()],
+    [dict(id="photo", type="image", label="Photo")] + VOICE, radius=.2)
+add("voice_heart", "Voice heart", "Voice", "small", [
+    shape("heart", .5, .48, .8, .8, "@accent", shadow=.02), icon("material-fill:play_arrow", .5, .45, .3, "#ffffff"),
+    text("{who}", .5, .91, .09, "@ink", "pacifico"), tapall()], VOICE, radius=.26)
+add("voice_vinyl", "Voice record", "Voice", "small", [
+    ell(.5, .5, .92, .92, "#16161a", shadow=.02), *[ell(.5, .5, d, d, "#00000000", stroke="#22ffffff", strokeWidth=.003) for d in (.82, .72, .62)],
+    ell(.5, .5, .38, .38, "@accent"), icon("material-fill:play_arrow", .5, .5, .24, "#ffffff"), text("{who}", .5, .5, .05, "#00000000"), tapall()], VOICE, radius=.5)
+
 GIFP = [dict(id="gif", type="image", label="Your GIF")]
 add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.26, frames=8)
 add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .9, .15, .2, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.22, frames=8)

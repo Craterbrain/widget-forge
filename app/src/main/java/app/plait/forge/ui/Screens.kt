@@ -200,7 +200,7 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Community")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Voice", "Community")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -339,6 +339,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                             }
                         }
                     }
+                    ParamType.AUDIO -> VoiceClipCard(p, values)
                     ParamType.GALLERY -> PlaitCard(Modifier.fillMaxWidth(), onClick = { picking = p.id; pickMany.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {

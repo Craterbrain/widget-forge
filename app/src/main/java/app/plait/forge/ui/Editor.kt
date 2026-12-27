@@ -107,6 +107,8 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                         val l = t.layers[i] as Layer.Image
                         change(t.copy(params = t.params.map { if (it.id == l.param) it.copy(type = if (on) ParamType.GALLERY else ParamType.IMAGE, label = if (on) "Photos" else "Photo") else it },
                             layers = t.layers.toMutableList().also { it[i] = l.copy(cycleMin = if (on) 60 else 0) }))
+                    }, addAudioParam = {
+                        if (t.params.none { it.id == "clip" }) change(t.copy(params = t.params + Param("clip", ParamType.AUDIO, "Voice clip")))
                     }, addTextParam = { i ->
                         val l = t.layers[i] as Layer.Text
                         val id = nextParamId(t, "text")

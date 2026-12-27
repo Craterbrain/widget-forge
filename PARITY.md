@@ -19,7 +19,7 @@ The comparison is from the catalogue and the 27 previews inside the APK, not fro
 | aquarium, animate | `fish_tank`, `fish_tank_wide`, `fish_night`, `lily_pond`, `heartbeat`, `star_sky`, `balloons`, `petals`, `spinning_sun`, `love_rain` (category Animated) | **added 2026-12-27**: 8 frames looped by a ViewFlipper in the widget, layer `motion` (bob, sway, swim, rise, fall, pulse, twinkle, spin); verified looping on the emulator home screen |
 | gif | `gif_square`, `gif_wide`, `gif_heart`, `gif_arch`: pick a GIF, it is cut into 8 frames (`Photos.importGif`, `Movie`) and looped | **added 2026-12-27**, verified looping on the emulator; 8 frames, long side 480 px |
 | youtube | none | gap: network thumbnails, low value |
-| audio | none | gap: unclear what it is without running the app |
+| audio (voice widget: tap to play a recording or clip) | `voice_bubble/wave/photo/heart/record` (category Voice); tap action `sound:` on any layer (Editor: When tapped > Play a sound); record up to 30 s or choose a file | **added 2026-12-27**; widget tap verified on the emulator (starts a short foreground service, plays, stops itself; a second tap stops it); recording itself untested (no mic on the emulator) |
 | icon widget | icon layers, dock/quick-grid designs, tap actions on every layer | exceeds |
 | video live wallpaper, Live Memo island, subject cutout, LUT camera | Walls tab (stills) | gap, separate products |
 

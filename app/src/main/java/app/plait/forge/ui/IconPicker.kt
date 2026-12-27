@@ -118,7 +118,7 @@ fun AppPickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) =
 
 /** What tapping the icon does on the home screen. */
 @Composable
-fun TapEditor(spec: String, onChange: (String) -> Unit) {
+fun TapEditor(spec: String, onSound: () -> Unit = {}, onChange: (String) -> Unit) {
     var app by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("When tapped: " + TapActions.label(spec), style = MaterialTheme.typography.labelLarge)
@@ -129,12 +129,14 @@ fun TapEditor(spec: String, onChange: (String) -> Unit) {
             PlaitFilterChip("Call a number", spec.startsWith("tel:"), { onChange("tel:+") })
             PlaitFilterChip("Message a number", spec.startsWith("sms:"), { onChange("sms:+") })
             PlaitFilterChip("A website", spec.startsWith("url:"), { onChange("url:https://") })
+            PlaitFilterChip("Play a sound", spec.startsWith("sound:"), { onChange("sound:{clip}"); onSound() })
         }
         if (spec.startsWith("tel:") || spec.startsWith("sms:")) {
             val kind = spec.substringBefore(':')
             PlaitTextField(spec.drop(4), { onChange("$kind:$it") }, "Phone number", error = if (TapActions.valid(spec)) null else "Digits, + and spaces only")
         }
         if (spec.startsWith("url:")) PlaitTextField(spec.drop(4), { onChange("url:$it") }, "Link", error = if (TapActions.valid(spec)) null else "Starts with https://")
+        if (spec.startsWith("sound:")) Text("You record or choose the clip when you add the widget.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (spec.startsWith("app:")) Text(spec.drop(4), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (app) AppPickerSheet({ app = false }) { onChange("app:$it"); app = false }

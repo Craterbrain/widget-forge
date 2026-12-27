@@ -57,5 +57,5 @@ object Photos {
     }.getOrNull()
 
     /** Remove the photos an instance owns. Called when its widget is deleted. */
-    fun deleteFor(i: Instance) = i.values.values.flatMap { it.split("|") }.filter { it.contains("/photos/") }.forEach { File(it).delete() }
+    fun deleteFor(i: Instance) = i.values.values.flatMap { it.split("|") }.filter { it.contains("/photos/") || it.contains("/sounds/") }.forEach { File(it).delete() }
 }

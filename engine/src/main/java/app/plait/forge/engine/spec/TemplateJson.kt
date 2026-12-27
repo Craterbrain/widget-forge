@@ -26,7 +26,7 @@ object TemplateJson {
             for (i in 0 until (pa?.length() ?: 0)) {
                 val p = pa!!.optJSONObject(i) ?: continue
                 val type = runCatching { ParamType.valueOf(p.optString("type").uppercase()) }.getOrNull()
-                if (type == null || p.optString("id").isBlank()) { problems += "param $i: needs id and type text|date|image|gallery"; continue }
+                if (type == null || p.optString("id").isBlank()) { problems += "param $i: needs id and type text|date|image|gallery|audio"; continue }
                 add(Param(p.getString("id"), type, p.optString("label", p.getString("id")), p.optString("default")))
             }
         }

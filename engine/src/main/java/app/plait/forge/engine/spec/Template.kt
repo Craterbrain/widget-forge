@@ -126,7 +126,7 @@ sealed interface Layer {
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
-enum class ParamType { TEXT, DATE, IMAGE, GALLERY }
+enum class ParamType { TEXT, DATE, IMAGE, GALLERY, AUDIO }
 
 /**
  * Something the person fills in when they add the widget: a name, a date, a photo.

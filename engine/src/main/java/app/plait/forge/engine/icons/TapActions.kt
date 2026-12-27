@@ -10,7 +10,7 @@ import android.provider.Settings
 
 /**
  * What tapping an icon on a widget does. A spec is one string so it lives in the template JSON:
- * `app:<package>`, `tel:<number>`, `sms:<number>`, `url:<https link>`, or `act:<name>` for the built-in ones in [ACTIONS].
+ * `app:<package>`, `tel:<number>`, `sms:<number>`, `url:<https link>`, `sound:<path>` (plays a clip kept in the app, see [SoundService]), or `act:<name>` for the built-in ones in [ACTIONS].
  */
 object TapActions {
     class Action(val id: String, val label: String)
@@ -31,6 +31,7 @@ object TapActions {
         spec.startsWith("media:") -> "Music: " + spec.drop(6).replace('_', ' ')
         spec.startsWith("tel:") -> "Call " + spec.drop(4)
         spec.startsWith("sms:") -> "Message " + spec.drop(4)
+        spec.startsWith("sound:") -> "Play a sound"
         spec.startsWith("url:") -> "Open " + spec.drop(4).removePrefix("https://").removePrefix("http://").take(28)
         else -> spec
     }
@@ -42,6 +43,7 @@ object TapActions {
         spec.startsWith("app:") -> spec.length > 4
         // a {name} stands for a number the person types when adding the widget
         spec.startsWith("tel:") || spec.startsWith("sms:") -> spec.drop(4).replace(Regex("\\{\\w+\\}"), "").let { r -> r.isNotEmpty() && r.all { it.isDigit() || it in "+*#-() " } || spec.drop(4).matches(Regex("\\{\\w+\\}")) } && spec.length > 4
+        spec.startsWith("sound:") -> spec.length > 6 && !spec.contains("..")
         spec.startsWith("url:") -> spec.drop(4).startsWith("https://") || spec.drop(4).startsWith("http://")
         else -> false
     }
@@ -77,6 +79,7 @@ object TapActions {
     fun pending(ctx: Context, spec: String): PendingIntent? {
         if (spec.startsWith("media:") && valid(spec))
             return PendingIntent.getBroadcast(ctx, spec.hashCode(), Intent(ctx, MediaKeyReceiver::class.java).putExtra("key", spec.drop(6)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (spec.startsWith("sound:") && valid(spec)) return SoundService.pending(ctx, spec.drop(6))
         return pendingActivity(ctx, spec)
     }
 

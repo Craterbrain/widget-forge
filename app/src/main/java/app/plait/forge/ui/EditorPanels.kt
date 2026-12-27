@@ -115,7 +115,7 @@ fun AlignRow(current: Align, onPick: (Align) -> Unit) =
 
 /** The controls for the selected layer. [edit] replaces layer [index] with what the lambda returns, merging fast changes into one undo step. */
 @Composable
-fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit, changeIcon: () -> Unit = {}, addFont: () -> Unit = {}, setGallery: (Int, Boolean) -> Unit = { _, _ -> }) {
+fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit, changeIcon: () -> Unit = {}, addFont: () -> Unit = {}, setGallery: (Int, Boolean) -> Unit = { _, _ -> }, addAudioParam: () -> Unit = {}) {
     val l = t.layers.getOrNull(index)
     if (l == null) { Text("Tap something on the widget to edit it, or add a layer.", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -238,7 +238,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Image).copy(rotate = v) } }) { "${it.toInt()}°" }
             }
         }
-        if (l !is Layer.Ticks) TapEditor(l.tap) { spec -> edit("tap") { it.withTap(spec) } }
+        if (l !is Layer.Ticks) TapEditor(l.tap, onSound = addAudioParam) { spec -> edit("tap") { it.withTap(spec) } }
     }
 }
 

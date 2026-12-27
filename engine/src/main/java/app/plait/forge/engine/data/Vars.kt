@@ -48,7 +48,7 @@ object Vars {
         for (p in params) {
             val v = values[p.id] ?: p.default
             when (p.type) {
-                ParamType.TEXT -> put(p.id, v)
+                ParamType.TEXT, ParamType.AUDIO -> put(p.id, v)
                 ParamType.DATE -> {
                     val d = parseDate(v, today)
                     val until = if (d == null) 0 else ChronoUnit.DAYS.between(today, d).toInt()
