@@ -28,11 +28,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private class Wall(val key: String, val title: String, val credit: String, val license: String)
+private class Wall(val source: String, val title: String, val credit: String, val license: String, val key: String = source)
 
 private fun walls(ctx: android.content.Context): List<Wall> {
     val j = runCatching { JSONObject(ctx.assets.open("wallpapers/CREDITS.json").bufferedReader().use { it.readText() }) }.getOrNull() ?: return emptyList()
-    return j.keys().asSequence().map { k -> j.getJSONObject(k).let { Wall(k, it.optString("title"), it.optString("artist"), it.optString("license")) } }
+    return j.keys().asSequence().map { k -> j.getJSONObject(k).let { Wall("asset:wallpapers/$k.jpg", it.optString("title"), it.optString("artist"), it.optString("license"), k) } }
         .sortedWith(compareBy({ !it.key.startsWith("mint_") }, { it.title })).toList() // the photographs first
 }
 
@@ -42,10 +42,14 @@ fun WallpapersScreen() {
     val ctx = LocalContext.current
     val all = remember { walls(ctx) }
     var open by remember { mutableStateOf<Wall?>(null) }
+    var searching by remember { mutableStateOf(false) }
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            PlaitTonalButton({ searching = true }, Modifier.fillMaxWidth()) { Text("Search Unsplash for more") }
+        }
         items(all, key = { it.key }) { w ->
-            val bmp by produceState<Bitmap?>(null, w.key) { value = withContext(Dispatchers.IO) { Assets.photo("asset:wallpapers/${w.key}.jpg", 500, ctx) } }
+            val bmp by produceState<Bitmap?>(null, w.key) { value = withContext(Dispatchers.IO) { Assets.photo(w.source, 500, ctx) } }
             Column(Modifier.clip(MaterialTheme.shapes.large).clickable { open = w }) {
                 Box(Modifier.fillMaxWidth().aspectRatio(0.62f).clip(MaterialTheme.shapes.large)) {
                     bmp?.let { Image(it.asImageBitmap(), w.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -55,6 +59,9 @@ fun WallpapersScreen() {
         }
     }
     open?.let { WallpaperSheet(it, onDismiss = { open = null }) }
+    if (searching) UnsplashSheet({ searching = false }, multi = false, orientation = "portrait", saveFolder = "walls") { picks ->
+        picks.firstOrNull()?.let { open = Wall(it.path, "Unsplash photo", it.credit, "Unsplash License") }
+    }
 }
 
 @Composable
@@ -64,7 +71,7 @@ private fun WallpaperSheet(w: Wall, onDismiss: () -> Unit) {
     var pos by remember { mutableFloatStateOf(0.5f) }
     val dm = ctx.resources.displayMetrics
     val ratio = dm.widthPixels.toFloat() / dm.heightPixels
-    val bmp by produceState<Bitmap?>(null, w.key) { value = withContext(Dispatchers.IO) { Assets.photo("asset:wallpapers/${w.key}.jpg", 2400, ctx) } }
+    val bmp by produceState<Bitmap?>(null, w.key) { value = withContext(Dispatchers.IO) { Assets.photo(w.source, 2400, ctx) } }
     PlaitScrollSheet(onDismiss, w.title) {
         Text("${w.credit}  ·  ${w.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.fillMaxWidth(0.5f).aspectRatio(ratio).align(Alignment.CenterHorizontally).clip(MaterialTheme.shapes.large)) {

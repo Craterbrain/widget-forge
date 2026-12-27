@@ -59,6 +59,7 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
   buttons use media keys and need no permission; not verifiable on the emulator (no player). *Steps*: the phone's step counter with a daily baseline (ACTIVITY_RECOGNITION); the emulator has no sensor.
   Gallery previews use sample values so a design is judged before anything is allowed. INTERNET is used only for weather and catalogs.
 - **M5 Share (done 2026-12-27).** `.forge` pack (design + its fonts and pictures, never your photos): Share button on every design (FileProvider + chooser), open/share-to-us import, size and
+- **Unsplash search (done 2026-12-26).** Photo params and the Walls tab can search Unsplash (own Access Key, entered once, stored on the device, sent only to Unsplash). Safe-content filter on, photographer credit + link with UTM kept, download tracked when a photo is used. Tested against `tools/fake_unsplash.py`; live Unsplash untested. Shipping widely needs production approval and a key proxy.
   path limits. **Community catalog**: any folder with an `index.json` and `.forge` packs (`tools/make_catalog.py`); the app lists it, downloads a pack and checks its SHA-256 and size first.
   Verified end to end against a local server. Integrity, not authenticity: packs are not signed, so only add catalogs you trust. Not done: signed packs, previews in the catalog list, search.
 - **M6 Extras.** Generated + Met CC0 wallpapers (`WALLPAPERS.md`), themed shortcuts, video wallpaper.

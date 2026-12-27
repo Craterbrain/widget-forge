@@ -276,18 +276,19 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     val t = remember(t0, colorway, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t0, colorway) }
     var picking by remember { mutableStateOf<String?>(null) }
     var dateFor by remember { mutableStateOf<Param?>(null) }
+    var searching by remember { mutableStateOf<Param?>(null) }
     val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
         val target = picking; picking = null
         if (uris.isNotEmpty() && target != null) scope.launch {
             val paths = withContext(Dispatchers.IO) { uris.mapNotNull { Photos.import(ctx, it) } }
-            if (paths.isNotEmpty()) values[target] = paths.joinToString("|") else Toast.makeText(ctx, "Those photos couldn't be opened", Toast.LENGTH_SHORT).show()
+            if (paths.isNotEmpty()) { values[target] = paths.joinToString("|"); values.remove(target + "_credit"); values.remove(target + "_creditUrl") } else Toast.makeText(ctx, "Those photos couldn't be opened", Toast.LENGTH_SHORT).show()
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val target = picking; picking = null
         if (uri != null && target != null) scope.launch {
             val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri) }
-            if (path != null) values[target] = path else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
+            if (path != null) { values[target] = path; values.remove(target + "_credit"); values.remove(target + "_creditUrl") } else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
         }
     }
     Scaffold(
@@ -359,8 +360,22 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                     }
                 }
             }
+            t0.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.forEach { p ->
+                PlaitTonalButton({ searching = p }, Modifier.fillMaxWidth()) { Text("Search Unsplash for “${p.label}”") }
+                values[p.id + "_credit"]?.let { credit ->
+                    val handler = androidx.compose.ui.platform.LocalUriHandler.current
+                    Text(credit, Modifier.clickable { values[p.id + "_creditUrl"]?.let { u -> handler.openUri(u) } }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
             DataNeedsCards(t0)
             Spacer(Modifier.height(8.dp))
+        }
+    }
+    searching?.let { p ->
+        UnsplashSheet({ searching = null }, multi = p.type == ParamType.GALLERY, orientation = if (t0.size == WidgetSize.MEDIUM) "landscape" else "squarish") { picks ->
+            values[p.id] = picks.joinToString("|") { it.path }
+            values[p.id + "_credit"] = picks.map { it.credit }.distinct().joinToString(" · ")
+            values[p.id + "_creditUrl"] = picks.first().authorUrl
         }
     }
     dateFor?.let { p ->

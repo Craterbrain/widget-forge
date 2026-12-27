@@ -51,6 +51,7 @@ private fun sections(ctx: android.content.Context): List<Section> {
     out += Section("How it is made", "Open building blocks with no tracking and no ads.", listOf(
         Credit("Jetpack Compose and Material 3", "Google", "Apache-2.0", "https://developer.android.com/jetpack/compose"),
         Credit("OKLab colour maths", "Björn Ottosson", "Public domain / MIT", "https://bottosson.github.io/posts/oklab/"),
+        Credit("Photos you search for", "Unsplash and its photographers; each photo shows its photographer's name", "Unsplash License", "https://unsplash.com/license"),
         Credit("KWGT file format notes", "The unofficial KWGT docs", "MIT", "https://github.com/GAMEA9G/unofficial-kwgt-docs"),
     ))
     return out
