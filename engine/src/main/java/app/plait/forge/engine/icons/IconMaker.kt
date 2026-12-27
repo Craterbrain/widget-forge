@@ -86,6 +86,14 @@ object IconMaker {
     /** A catalogue glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
     fun renderGlyph(ctx: Context, glyph: String, style: Style, size: Int = 288, pick: Int = 0): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        if (glyph.startsWith("emoji:")) {
+            // a colour emoji keeps its own colours, set on the style's tile (a jelly tile for the jelly look)
+            if (style.look == Look.JELLY) Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), style.jelly[pick % style.jelly.size],
+                style.finish.copy(glossyGlyph = false, background = if (style.finish.background == Backdrop.NONE) Backdrop.JELLY else style.finish.background, shape = style.shape))
+            else c.drawPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (style.look == Look.BOLD) style.boldTile else style.tile })
+            Icons.draw(ctx, c, glyph, size / 2f, size / 2f, size * .62f * style.scale, -1)
+            return bmp
+        }
         if (style.look == Look.JELLY) { Jelly.draw(ctx, c, glyph, size / 2f, size / 2f, size.toFloat(), style.jelly[pick % style.jelly.size], style.finish.copy(shape = style.shape)); return bmp }
         val bold = style.look == Look.BOLD
         val shape = CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f)

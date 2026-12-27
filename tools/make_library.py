@@ -808,6 +808,30 @@ add("notes_app", "Notes app", "Notes", "medium", [
     text("{note}", .1, .56, .13, "#5b4a00", "caveat", align="left")],
     [dict(id="note", type="text", label="Note", default="things to do:\nbuy glitter gel pens ✨\ncall mia")], radius=.2)
 
+
+# ---------------- Stickers (Fluent Emoji with a die-cut edge) ----------------
+def stk(slug, x, y, size, rot=0, **k): return icon("emoji:" + slug, x, y, size, "@ink", style="sticker", rotate=rot, **k)
+add("sticker_time", "Sticker time", "Stickers", "small", [
+    stk("sparkles", .2, .2, .22, -10), stk("red-heart", .82, .18, .2, 12), stk("cherry-blossom", .84, .82, .22, 15), clock("h:mm", .5, .52, .26, "@ink", "shrikhand"), clock("EEE d MMM", .5, .76, .085, "@accent", "quicksand_bold")], radius=.26)
+add("sticker_board", "Sticker board", "Stickers", "medium", [
+    stk("butterfly", .1, .3, .36, -12), stk("strawberry", .9, .72, .36, 12), stk("rainbow", .9, .22, .3, 8), stk("star", .14, .84, .26, -8),
+    clock("h:mm", .5, .46, .46, "@ink", "pacifico"), clock("EEEE d MMMM", .5, .8, .11, "@accent", "quicksand_bold")], radius=.24)
+add("sticker_bow", "Bow sticker", "Stickers", "small", [
+    stk("ribbon", .5, .4, .5, -6), text("{words}", .5, .8, .13, "@ink", "pacifico"), stk("sparkles", .82, .16, .18, 10)],
+    [dict(id="words", type="text", label="Words", default="so cute")], radius=.26)
+add("sticker_kitty", "Kitty sticker", "Stickers", "small", [
+    stk("cat-face", .5, .36, .5, 4), stk("red-heart", .8, .14, .2, 14), clock("h:mm", .5, .78, .2, "@ink", "fredoka"), clock("EEE d", .5, .93, .07, "@accent", "quicksand_bold")], radius=.26)
+add("sticker_sweet", "Sweet stickers", "Stickers", "medium", [
+    stk("cupcake", .1, .52, .4, -10), stk("ice-cream", .3, .18, .24, 8), stk("candy", .92, .2, .24, 14), stk("cherries", .92, .8, .26, -8),
+    clock("EEEE", .53, .3, .1, "@accent", "quicksand_bold"), clock("d MMMM", .53, .64, .17, "@ink", "shrikhand")], radius=.24)
+add("sticker_moon", "Moon sticker", "Stickers", "small", [
+    stk("crescent-moon", .5, .34, .46, -8), stk("sparkles", .18, .2, .2), stk("star", .84, .26, .18, 12), clock("h:mm", .5, .74, .22, "@ink", "cormorant_italic"), clock("EEE d MMM", .5, .92, .07, "@accent", "quicksand_bold")], base="Midnight", fill=bg(160, "@bg1", "@bg2"), radius=.26)
+add("sticker_unicorn", "Unicorn", "Stickers", "small", [
+    stk("unicorn", .5, .4, .54, 5), stk("rainbow", .2, .15, .22, -12), stk("sparkles", .84, .2, .2), clock("h:mm", .5, .82, .17, "@ink", "pacifico")], base="Lavender", radius=.26)
+add("sticker_planner", "Sticker note", "Stickers", "small", [
+    rect(.5, .54, .8, .78, "#ffffff", .03, shadow=.02, rotate=-2), text("{note}", .5, .56, .12, "@oncard", "caveat", rotate=-2), stk("ribbon", .2, .16, .26, -18), stk("sparkles", .84, .84, .2)],
+    [dict(id="note", type="text", label="Note", default="you're\nglowing ✨")], radius=.16)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

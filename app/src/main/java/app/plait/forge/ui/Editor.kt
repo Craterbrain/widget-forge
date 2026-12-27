@@ -114,7 +114,7 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                         val id = nextParamId(t, "text")
                         change(t.copy(params = t.params + Param(id, ParamType.TEXT, "Words", l.text), layers = t.layers.toMutableList().also { it[i] = l.copy(text = "{$id}") }))
                     })
-                    1 -> AddPanel(t, { l, ex -> addLayer(l, ex) }, onIcon = { picking = -1 })
+                    1 -> AddPanel(t, { l, ex -> addLayer(l, ex) }, onIcon = { picking = -1 }, onSticker = { picking = -2 })
                     2 -> LayersPanel(t, sel, { sel = it; tab = 0 }, ::change) { sel = it }
                     3 -> DesignPanel(t, ::change)
                 }
@@ -122,9 +122,10 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
         }
     }
     picking?.let { target ->
-        IconPickerSheet({ picking = null }) { id ->
+        IconPickerSheet({ picking = null }, startTab = if (target == -2) "emoji" else null) { id ->
             val app = id.startsWith("app:")
-            if (target < 0) addLayer(Layer.Icon(id, .5f, .5f, .24f, "@ink", tap = if (app) id else ""))
+            if (target == -2) addLayer(Layer.Icon(id, .5f, .5f, .26f, "@ink", style = "sticker"))
+            else if (target < 0) addLayer(Layer.Icon(id, .5f, .5f, .24f, "@ink", tap = if (app) id else ""))
             else editLayer(target, "icon") { (it as Layer.Icon).copy(icon = id, tap = if (app && it.tap.isEmpty()) id else it.tap) }
             picking = null
         }
@@ -208,7 +209,7 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
 private fun Color.toArgb() = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
 @Composable
-private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, onIcon: () -> Unit) {
+private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, onIcon: () -> Unit, onSticker: () -> Unit = {}) {
     val none: (Template) -> Template = { it }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -218,6 +219,7 @@ private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, 
             PlaitLabelTile("Shape", PlaitIcon.Category, { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Circle", PlaitIcon.FiberManualRecord, { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Icon", PlaitIcon.Spark, onIcon, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Sticker", PlaitIcon.Favorite, onSticker, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Ticks", PlaitIcon.Timelapse, { add(Layer.Ticks(.5f, .5f, .8f, 12, .012f, .05f, "@ink"), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Hand", PlaitIcon.Timer, { add(Layer.Shape(ShapeKind.RECT, .5f, .36f, .03f, .28f, .5f, Fill.Solid("@ink"), spin = "minute", pivotX = .5f, pivotY = .5f), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Heart", PlaitIcon.Favorite, { add(Layer.Shape(ShapeKind.HEART, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent")), none) }, width = 40.dp, height = 40.dp)

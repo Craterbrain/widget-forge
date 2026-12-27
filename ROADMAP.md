@@ -104,3 +104,8 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - Icon changer: "Mix & match" sheet (pick shapes, looks, colours; Shuffle deals them across the ticked or all icons; "in order" option; reset). Each icon can also override look, shape and colour in its own edit sheet (`IconEntry.look/shape/color`, `styleOf(e)` in `IconChanger.kt`). Icon pack and shortcuts use each icon's own style.
 - Debug: `am start -n app.plait.forge/.DebugSheet --ez icons true` draws a motif row per icon set into files/sheet/icons.png.
 - Fluent UI System Icons (MIT, Microsoft) added as "Fluent" and "Fluent solid" (15 sets). Fluent *Emoji* (multi-colour art) is not in; it would need a coloured-SVG path, a separate feature.
+
+## Emoji and stickers (2026-12-27)
+- Fluent Emoji (MIT), 748 in 3D style, bundled as 160 px WebP (`engine/src/main/assets/emoji`, `tools/make_emoji.py`, ~3.3 MB). Icon id `emoji:<slug>`, drawn by `Icons.draw` as a coloured bitmap (layer colour ignored). Picker has an "Emoji" tab (searchable by words) and "All styles" includes them. In the icon changer an emoji sits on the style's tile (jelly tile for the jelly look).
+- Stickers: Icon layer with `style: "sticker"` draws any icon (emoji best) with a white die-cut edge and soft shadow (`icons/Stickers.kt`). Editor: Add > Sticker opens the emoji picker; "Sticker edge" switch on any icon layer. 8 sticker designs in the library (182 total).
+- Other Fluent emoji styles (Flat/Color SVG, High Contrast) not bundled: they need a coloured-SVG renderer.

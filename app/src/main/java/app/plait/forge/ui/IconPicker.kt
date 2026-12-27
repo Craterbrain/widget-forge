@@ -58,13 +58,14 @@ fun IconGlyph(icon: String, color: Color, modifier: Modifier = Modifier, weight:
 
 /** Pick an icon: six styles with a search box, or one of the phone's apps. */
 @Composable
-fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, onPick: (String) -> Unit) {
+fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, startTab: String? = null, onPick: (String) -> Unit) {
     val ctx = LocalContext.current
-    var tab by remember { mutableStateOf(initialSet ?: "iconoir") }
+    var tab by remember { mutableStateOf(initialSet ?: startTab ?: "iconoir") }
     var query by remember { mutableStateOf("") }
     PlaitSheet(onDismiss, "Choose an icon") {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (initialSet == null) PlaitFilterChip("All styles", tab == "all", { tab = "all" })
+            if (initialSet == null) PlaitFilterChip("Emoji", tab == Icons.EMOJI, { tab = Icons.EMOJI })
             Icons.SET_IDS.forEach { id -> PlaitFilterChip(Icons.LABELS[id] ?: id, tab == id, { tab = id }) }
             if (initialSet == null) PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
         }
@@ -76,12 +77,14 @@ fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, onPick: (
                     val q = query.trim().lowercase().replace(' ', '-')
                     if (tab == "all") {
                         // mix and match: the same word from every style side by side, so one set can use a heart from here and a camera from there
-                        if (q.isEmpty()) emptyList() else Icons.SET_IDS.flatMap { id ->
-                            Icons.set(ctx, id)?.names.orEmpty().filter { it.replace('_', '-').contains(q) }.sortedBy { it.length }.take(40).map { "$id:$it" }
+                        if (q.isEmpty()) emptyList() else (Icons.SET_IDS + Icons.EMOJI).flatMap { id ->
+                            Icons.set(ctx, id)?.let { st -> st.names.filter { it.replace('_', '-').contains(q) || (id == Icons.EMOJI && st.paths[it]?.contains(q.replace('-', ' '), true) == true) } }.orEmpty().sortedBy { it.length }.take(40).map { "$id:$it" }
                         }.sortedBy { Icons.split(it).second.length }.take(420)
                     } else {
-                    val all = Icons.set(ctx, tab)?.names.orEmpty()
-                    if (q.isEmpty()) {
+                    val st = Icons.set(ctx, tab); val all = st?.names.orEmpty()
+                    if (tab == Icons.EMOJI) {
+                        if (q.isEmpty()) all else all.filter { it.contains(q) || st?.paths?.get(it)?.contains(q.replace('-', ' '), true) == true }.sortedBy { it.length }
+                    } else if (q.isEmpty()) {
                         // the everyday ones first, then the rest of the alphabet
                         val core = { n: String -> n.removeSuffix("-fill").removeSuffix("_fill").replace('_', '-') }
                         val rank = POPULAR.withIndex().associate { it.value to it.index }

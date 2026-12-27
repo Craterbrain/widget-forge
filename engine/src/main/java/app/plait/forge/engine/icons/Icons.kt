@@ -2,6 +2,7 @@ package app.plait.forge.engine.icons
 
 import android.content.Context
 import android.graphics.*
+import android.util.LruCache
 import androidx.core.graphics.PathParser
 import org.json.JSONObject
 
@@ -23,7 +24,26 @@ object Icons {
     private val sets = HashMap<String, IconSet?>()
     private val parsed = HashMap<String, Path?>()
 
+    /** Colour emoji (Fluent Emoji, 3D style, `assets/emoji/<name>.webp`): an icon id `emoji:<name>`; the colour of the layer is ignored. */
+    const val EMOJI = "emoji"
+    private val emojiBitmaps = object : LruCache<String, Bitmap>(16 * 1024 * 1024) { override fun sizeOf(key: String, value: Bitmap) = value.byteCount }
+
+    private fun emojiSet(ctx: Context): IconSet? = runCatching {
+        val o = JSONObject(ctx.assets.open("emoji/index.json").bufferedReader().use { it.readText() })
+        val m = HashMap<String, String>(o.length() * 2)
+        // the "path" of an emoji is its words, so the picker can search them
+        o.keys().forEach { k -> m[k] = o.getJSONArray(k).let { a -> a.getString(0) + " " + a.getString(1) } }
+        IconSet(EMOJI, "Emoji", false, 0f, floatArrayOf(0f, 0f, 1f, 1f), m)
+    }.getOrNull()
+
+    private fun emoji(ctx: Context, name: String): Bitmap? {
+        emojiBitmaps.get(name)?.let { return it }
+        val b = runCatching { ctx.assets.open("emoji/$name.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return null
+        emojiBitmaps.put(name, b); return b
+    }
+
     @Synchronized fun set(ctx: Context, id: String): IconSet? = sets.getOrPut(id) {
+        if (id == EMOJI) return@getOrPut emojiSet(ctx)
         runCatching {
             val o = JSONObject(ctx.assets.open("icons/$id.json").bufferedReader().use { it.readText() })
             val vb = o.getJSONArray("vb"); val icons = o.getJSONObject("icons")
@@ -63,6 +83,12 @@ object Icons {
     /** Draws [icon] centred at ([cx], [cy]) in a square of [box] px, in [color]; [weight] scales an outline set's line. Returns false if it is not in the catalogue. */
     fun draw(ctx: Context, c: Canvas, icon: String, cx: Float, cy: Float, box: Float, color: Int, weight: Float = 1f): Boolean {
         val (setId, name) = split(icon)
+        if (setId == EMOJI) {
+            val b = emoji(ctx, name) ?: return false
+            val h = box / 2
+            c.drawBitmap(b, null, RectF(cx - h, cy - h, cx + h, cy + h), Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = color ushr 24 })
+            return true
+        }
         val (s, p) = path(ctx, setId, name) ?: return false
         val scale = box / maxOf(s.vb[2], s.vb[3])
         val m = Matrix().apply {
