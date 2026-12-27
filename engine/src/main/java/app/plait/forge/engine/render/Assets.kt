@@ -15,6 +15,7 @@ object Assets {
     @Synchronized fun typeface(ctx: Context, face: String, dir: String? = null): Typeface =
         faces.getOrPut(if (face.startsWith("file:")) "$dir/$face" else face) {
             if (face.startsWith("file:")) return@getOrPut runCatching { Typeface.createFromFile(File(dir, face.drop(5))) }.getOrDefault(Typeface.DEFAULT)
+            if (PhoneFonts.isPhone(face)) return@getOrPut PhoneFonts.typeface(face) ?: Typeface.DEFAULT
             Fonts.systemFamily(face)?.let { Typeface.create(it, Typeface.NORMAL) }
                 ?: runCatching { ctx.resources.getFont(FaceLayouts.font(face)) }.getOrDefault(Typeface.DEFAULT)
         }

@@ -96,7 +96,7 @@ fun FontRow(current: String, t: Template, onPick: (String) -> Unit, onAdd: () ->
             Box(Modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onAdd).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text("+ Add a font", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
-            (own.map { it to it.substringAfterLast('/').substringBeforeLast('.') } + Fonts.faces.map { it.id to it.label }).forEach { (id, label) ->
+            (own.map { it to it.substringAfterLast('/').substringBeforeLast('.') } + Fonts.faces.map { it.id to it.label } + app.plait.forge.engine.render.PhoneFonts.list().map { it.id to "Phone: " + it.label }).forEach { (id, label) ->
                 val sel = id == current
                 Box(
                     Modifier.clip(MaterialTheme.shapes.medium)

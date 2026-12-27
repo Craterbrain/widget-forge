@@ -30,7 +30,12 @@ class DebugSheet : Activity() {
             val lib = Library(this)
             for (t0 in lib.builtIn().filter { only == null || it.id.removePrefix("b:") in only.split(",") }) {
                 // forced phone font: every clock becomes a native TextClock, to check where those are placed
-                val t = if (native) t0.copy(layers = t0.layers.map { if (it is app.plait.forge.engine.spec.Layer.Clock) it.copy(font = "sys_sans") else it }) else t0
+                val forced = intent.getStringExtra("font")
+                val t1 = if (forced == null) t0 else t0.copy(layers = t0.layers.map { when (it) {
+                    is app.plait.forge.engine.spec.Layer.Clock -> it.copy(font = forced)
+                    is app.plait.forge.engine.spec.Layer.Text -> it.copy(font = forced)
+                    else -> it } })
+                val t = if (native) t1.copy(layers = t1.layers.map { if (it is app.plait.forge.engine.spec.Layer.Clock) it.copy(font = "sys_sans") else it }) else t1
                 val sizes = when (t.size) {
                     WidgetSize.SMALL -> listOf(110 to 110, 160 to 160, 250 to 250, 250 to 110, 110 to 250, 70 to 70)
                     WidgetSize.MEDIUM -> listOf(250 to 110, 180 to 110, 320 to 110, 250 to 160, 160 to 250, 400 to 200)

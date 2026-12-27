@@ -23,8 +23,8 @@ object Fonts {
         Face("sys_serif", "Phone Serif", "serif"), Face("sys_mono", "Phone Mono", "monospace"),
     )
     private val byId = faces.associateBy { it.id }
-    /** `file:fonts/X.ttf` is a font that came inside an imported design. */
-    fun isKnown(id: String) = id in byId || id.startsWith("file:")
+    /** `file:fonts/X.ttf` is a font that came inside an imported design; `sys:Name.ttf` is a font file installed on the phone. */
+    fun isKnown(id: String) = id in byId || id.startsWith("file:") || id.startsWith("sys:")
     fun isSystem(id: String) = byId[id]?.system != null
     fun systemFamily(id: String): String? = byId[id]?.system
 }
