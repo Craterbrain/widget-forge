@@ -1,0 +1,44 @@
+{
+ "name": "Date card",
+ "size": "small",
+ "bg": "#f7f3ea",
+ "radius": 0.2,
+ "layers": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 1,
+   "h": 0.3,
+   "color": "#e5484d"
+  },
+  {
+   "type": "clock",
+   "format": "MMMM",
+   "x": 0.5,
+   "y": 0.15,
+   "size": 0.14,
+   "color": "#ffffff",
+   "bold": true
+  },
+  {
+   "type": "clock",
+   "format": "d",
+   "x": 0.5,
+   "y": 0.62,
+   "size": 0.42,
+   "color": "#222222",
+   "bold": true
+  },
+  {
+   "type": "clock",
+   "format": "EEEE",
+   "x": 0.5,
+   "y": 0.88,
+   "size": 0.1,
+   "color": "#777777",
+   "bold": false
+  }
+ ],
+ "schema": 1
+}

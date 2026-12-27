@@ -1,0 +1,28 @@
+{
+ "name": "Battery ring",
+ "size": "small",
+ "bg": "#10231a",
+ "radius": 0.2,
+ "layers": [
+  {
+   "type": "ring",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 0.75,
+   "h": 0.75,
+   "stroke": 0.1,
+   "color": "#4ade80",
+   "value": "battery"
+  },
+  {
+   "type": "text",
+   "text": "{battery_pct}",
+   "x": 0.5,
+   "y": 0.5,
+   "size": 0.2,
+   "bold": true,
+   "color": "#ffffff"
+  }
+ ],
+ "schema": 1
+}
