@@ -12,6 +12,7 @@
 | ONNX Runtime | Gradle dependency `onnxruntime-android` **1.22.0, kept on purpose**: 1.32 starts a telemetry client at launch | MIT |
 | Edge refinement | `engine/.../segment/Cutout.kt` | the guided filter of He, Sun and Tang (TPAMI 2013), written from the paper |
 | APK signer | Gradle dependency `com.android.tools.build:apksig` | Apache-2.0 (the Android build tools' own signing library; signs the icon pack on the phone) |
+| Pop-out sample cut-out | `engine/src/main/assets/samples/cutout.png` | public domain: NASA's photograph of Buzz Aldrin on the Moon (Apollo 11), cut out with the app's own model |
 | Emoji in designs | drawn by the phone's own emoji font | not bundled |
 
 The MIT, Apache and CC BY terms require these notices to ship with the app: the in-app **About and credits** screen (header, info button) lists all of them, built from the licence files in `assets/`.

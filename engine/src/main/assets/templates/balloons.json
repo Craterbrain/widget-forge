@@ -154,7 +154,7 @@
    "format": "EEE MMM",
    "x": 0.5,
    "y": 0.9,
-   "size": 0.07,
+   "size": 0.08,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"

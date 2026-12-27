@@ -3,7 +3,7 @@
     android:id="@+id/forge_root"
     android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/forge_art" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        android:scaleType="fitCenter" android:importantForAccessibility="no"/>
     <!-- animated designs: the frames loop here instead of the single picture (autoStart works in a widget; a flip interval cannot be set from code) -->
     <ViewFlipper android:id="@+id/forge_flip" android:layout_width="match_parent" android:layout_height="match_parent"
         android:autoStart="true" android:flipInterval="450" android:visibility="gone"/>

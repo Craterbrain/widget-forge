@@ -129,9 +129,9 @@
   {
    "type": "text",
    "text": "{steps}",
-   "x": 0.62,
+   "x": 0.44,
    "y": 0.38,
-   "size": 0.36,
+   "size": 0.32,
    "color": "@ink",
    "font": "playfair_bold",
    "align": "left"
@@ -139,9 +139,9 @@
   {
    "type": "text",
    "text": "of {steps_goal} steps today",
-   "x": 0.46,
+   "x": 0.44,
    "y": 0.78,
-   "size": 0.12,
+   "size": 0.11,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "left"

@@ -168,8 +168,8 @@
    "type": "text",
    "text": "{yt_title_wide}",
    "x": 0.05,
-   "y": 0.8,
-   "size": 0.15,
+   "y": 0.79,
+   "size": 0.095,
    "color": "#ffffff",
    "font": "quicksand_bold",
    "align": "left"

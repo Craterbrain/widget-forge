@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.compose.remote.core.RemoteContext
+import androidx.compose.remote.core.operations.RootContentBehavior
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression
 import androidx.compose.remote.creation.CreationDisplayInfo
 import androidx.compose.remote.creation.RemoteComposeWriterAndroid
@@ -60,6 +61,8 @@ object RemoteSpin {
         }
 
         val rc = WidgetsProfileWriterV6.createWriter(CreationDisplayInfo(w, h, dm.densityDpi), t.name, RcPlatformProfiles.WIDGETS_V6) as RemoteComposeWriterAndroid
+        // if the launcher shows the document in a box of another shape (mid-resize), scale it to fit and centre it: never stretch it
+        rc.setRootContentBehavior(RootContentBehavior.NONE, RootContentBehavior.ALIGNMENT_CENTER, RootContentBehavior.SIZING_SCALE, RootContentBehavior.SCALE_FIT)
         val taps = WidgetViews.tapTargets(ctx, t, size, input.vars)
         rc.root(RemoteComposeWriterInterface {
             // a box over everything holds the picture and, above it, one clickable box per place that does something (the layout's own click action,

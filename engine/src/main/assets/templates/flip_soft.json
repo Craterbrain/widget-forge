@@ -207,7 +207,7 @@
    "format": "EEE d",
    "x": 0.5,
    "y": 0.87,
-   "size": 0.075,
+   "size": 0.08,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"
@@ -217,7 +217,7 @@
    "format": "a",
    "x": 0.5,
    "y": 0.14,
-   "size": 0.07,
+   "size": 0.08,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"

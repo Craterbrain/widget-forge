@@ -140,7 +140,7 @@
    "text": "{city}",
    "x": 0.5,
    "y": 0.95,
-   "size": 0.055,
+   "size": 0.08,
    "color": "@ink",
    "font": "quicksand",
    "align": "center",

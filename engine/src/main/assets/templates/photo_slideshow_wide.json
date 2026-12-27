@@ -131,10 +131,8 @@
    "y": 0.78,
    "w": 0.3,
    "h": 0.22,
-   "fill": "#38ffffff",
-   "radius": 0.5,
-   "stroke": "#80ffffff",
-   "strokeWidth": 0.006
+   "fill": "#99000000",
+   "radius": 0.5
   },
   {
    "type": "clock",

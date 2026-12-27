@@ -3,6 +3,8 @@
     android:minWidth="250dp" android:minHeight="110dp"
     android:targetCellWidth="4" android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
+    android:minResizeWidth="180dp" android:minResizeHeight="70dp"
+    android:maxResizeWidth="400dp" android:maxResizeHeight="200dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/forge_widget"
     android:configure="app.plait.forge.ConfigActivity"

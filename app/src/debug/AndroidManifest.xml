@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- debug builds only: renders every widget at many sizes into files/sheet for review (tools/sheet.py) -->
+        <activity android:name=".DebugSheet" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    </application>
+</manifest>

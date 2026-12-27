@@ -133,8 +133,8 @@
    "type": "text",
    "text": "{mood_emoji}",
    "x": 0.5,
-   "y": 0.27,
-   "size": 0.22,
+   "y": 0.25,
+   "size": 0.2,
    "color": "@ink",
    "font": "quicksand",
    "align": "center"
@@ -143,8 +143,8 @@
    "type": "text",
    "text": "{mood}",
    "x": 0.5,
-   "y": 0.46,
-   "size": 0.07,
+   "y": 0.43,
+   "size": 0.085,
    "color": "@accent",
    "font": "pacifico",
    "align": "center"
@@ -154,7 +154,7 @@
    "text": "{fortune}",
    "x": 0.5,
    "y": 0.62,
-   "size": 0.042,
+   "size": 0.06,
    "color": "@oncard",
    "font": "playfair_italic",
    "align": "center"
@@ -163,8 +163,8 @@
    "type": "text",
    "text": "✦ {lucky_number} ✦",
    "x": 0.5,
-   "y": 0.83,
-   "size": 0.045,
+   "y": 0.82,
+   "size": 0.06,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"
@@ -174,7 +174,7 @@
    "text": "lucky {lucky_color}",
    "x": 0.5,
    "y": 0.9,
-   "size": 0.03,
+   "size": 0.042,
    "color": "@oncard",
    "font": "quicksand",
    "align": "center"

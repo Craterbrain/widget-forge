@@ -127,7 +127,7 @@
    "type": "clock",
    "format": "EEEE d MMM",
    "x": 0.5,
-   "y": 0.9,
+   "y": 0.86,
    "size": 0.1,
    "color": "@accent",
    "font": "quicksand_bold",
@@ -137,9 +137,9 @@
    "type": "image",
    "param": "who",
    "x": 0.5,
-   "y": 0.55,
+   "y": 0.5,
    "w": 0.45,
-   "h": 1.05,
+   "h": 0.95,
    "radius": 0,
    "fit": "contain"
   }

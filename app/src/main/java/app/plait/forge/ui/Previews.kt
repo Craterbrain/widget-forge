@@ -28,7 +28,7 @@ fun Template.aspect(): Float = designAspect ?: (size.defaultWidthDp.toFloat() / 
 @Composable
 fun TemplatePreview(t: Template, values: Map<String, String>, modifier: Modifier = Modifier, widthPx: Int = 720) {
     val ctx = LocalContext.current
-    val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> values[p.id]?.let { p.id to it } }.toMap()
+    val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> (values[p.id] ?: app.plait.forge.engine.render.SamplePhotos.assetFor(p.id))?.let { p.id to it } }.toMap()
     val key = "${t.id}|${t.palette.hashCode()}|${t.layers.hashCode()}|${t.bg.hashCode()}|${values.entries.sortedBy { it.key }}|$widthPx"
     val bmp by produceState(cache.get(key), key) {
         // A new key keeps the old value until we replace it, so always look again.

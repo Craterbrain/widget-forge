@@ -207,7 +207,7 @@
    "format": "EEE d MMM",
    "x": 0.5,
    "y": 0.87,
-   "size": 0.06,
+   "size": 0.08,
    "color": "@ink",
    "font": "unbounded",
    "align": "center",

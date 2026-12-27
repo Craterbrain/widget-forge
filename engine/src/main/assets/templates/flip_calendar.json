@@ -161,7 +161,7 @@
    "format": "EEEE",
    "x": 0.5,
    "y": 0.86,
-   "size": 0.075,
+   "size": 0.08,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"

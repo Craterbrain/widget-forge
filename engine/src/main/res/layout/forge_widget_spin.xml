@@ -3,7 +3,7 @@
     android:id="@+id/forge_root"
     android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/forge_art" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        android:scaleType="fitCenter" android:importantForAccessibility="no"/>
     <!-- the fast variant, for spinning things: many frames, a short interval and a cross-fade between them, so the steps blend into motion. Animated designs: the frames loop here instead of the single picture (autoStart works in a widget; a flip interval cannot be set from code) -->
     <ViewFlipper android:id="@+id/forge_flip" android:layout_width="match_parent" android:layout_height="match_parent"
         android:autoStart="true" android:flipInterval="110" android:inAnimation="@android:anim/fade_in" android:outAnimation="@android:anim/fade_out" android:visibility="gone"/>

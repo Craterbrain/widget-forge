@@ -222,7 +222,7 @@
    "format": "EEE d MMM",
    "x": 0.5,
    "y": 0.27,
-   "size": 0.055,
+   "size": 0.08,
    "color": "@accent",
    "font": "quicksand_bold",
    "align": "center"

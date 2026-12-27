@@ -170,7 +170,7 @@
    "text": "{lucky_color}",
    "x": 0.5,
    "y": 0.86,
-   "size": 0.075,
+   "size": 0.08,
    "color": "@ink",
    "font": "quicksand",
    "align": "center"

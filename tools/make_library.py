@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the bundled widget library (engine/src/main/assets/templates/*.json) from one source of truth,
 so every design shares the palette roles and the ten colourways. Run: python3 tools/make_library.py"""
-import json, os, glob
+import json, os, glob, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "engine/src/main/assets/templates")
 os.makedirs(OUT, exist_ok=True)
@@ -44,7 +44,17 @@ def polaroid(param, x, y, rot, w=0.5, h=0.58):
     return [rect(x, y, w, h, "#ffffff", .03, shadow=.02, rotate=rot), image(param, round(x + d * math.sin(a), 3), round(y - d * math.cos(a), 3), w - .08, h - .17, radius=.02, rotate=rot)]
 
 T = []
+MIN_TEXT_DP = 8.8   # nothing readable is smaller than this at the widget's normal size
+def floor_text(size, layers):
+    H = 250 if size == "large" else 110
+    for l in layers:
+        if l.get("type") in ("text", "clock") and l.get("color") != "#00000000":
+            t = l.get("text", l.get("format", "")) or ""
+            if re.search(r"[A-Za-z0-9]", t) and l.get("size", 1) * H < MIN_TEXT_DP: l["size"] = round(MIN_TEXT_DP / H, 4)
+    return layers
+
 def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None, base="Strawberry", frames=0, animate_when=""):
+    layers = floor_text(size, layers)
     # the design keeps its own shape (a 2x2 is a square, a 4x2 is wide) however the launcher's cell is proportioned
     T.append(dict(schema=1, id=id, name=name, category=cat, size=size, designAspect={"small": 1.0, "medium": round(250 / 110, 4), "large": 1.0}[size], radius=radius, bg=fill or bg(), font="quicksand",
                   palette=COLORWAYS[base], colorways=COLORWAYS, params=params or [], layers=layers, **({'frames': frames} if frames else {}), **({'animateWhen': animate_when} if animate_when else {})))
@@ -197,7 +207,7 @@ add("todo", "To-do", "Notes", "large", [
     rect(.5, .15, .9, .14, "@accent", .0),
     text("to do ♡", .5, .15, .07, "#ffffff", "pacifico"),
     *[rect(.5, .3 + i * .1, .78, .004, "@accent", .0, alpha=.35) for i in range(7)],
-    text("{items}", .13, .57, .062, "@oncard", "caveat", align="left")],
+    text("{items}", .13, .58, .085, "@oncard", "caveat", align="left")],
     [dict(id="items", type="text", label="Your list", default="finish essay\nbuy sparkly pens\ncall bestie\nskincare ✨\nplay music\nwater plants")], radius=0.1)
 
 # ---------------- Widget Club-style: photos, glass, shapes, themes ----------------
@@ -344,7 +354,7 @@ add("photo_flip", "Photo flip", "Photos", "small", [
     [dict(id="photos", type="gallery", label="Photos"), dict(id="caption", type="text", label="Caption", default="our year")], radius=.2)
 add("photo_slideshow_wide", "Slideshow", "Photos", "medium", [
     image("photos", .5, .5, .94, .9, radius=.14, border="@card", borderWidth=.012, shadow=.015, cycleMin=30),
-    glass(.22, .78, .3, .22, .5), clock("h:mm", .22, .78, .16, "#ffffff", "quicksand_bold")], [dict(id="photos", type="gallery", label="Photos")], radius=.2)
+    rect(.22, .78, .3, .22, "#99000000", .5), clock("h:mm", .22, .78, .16, "#ffffff", "quicksand_bold")], [dict(id="photos", type="gallery", label="Photos")], radius=.2)
 add("gradient_time", "Sunset time", "Clocks", "small", [
     clock("h:mm", .5, .44, .3, "@accent", "pacifico", color2="@ink"), clock("EEEE", .5, .72, .1, "@accent", "quicksand_bold"), text("✦", .85, .15, .09, "@accent")], radius=.25)
 add("gradient_name", "Gradient name", "Notes", "medium", [
@@ -384,9 +394,10 @@ add("weather_card", "Weather", "Data", "small", [
     icon("material-fill:{weather_icon}", .5, .3, .38, "@accent"), text("{temp}°", .5, .66, .24, "@ink", "fredoka"),
     text("{weather_text}", .5, .85, .08, "@accent", "quicksand_bold"), text("{city}", .5, .95, .055, "@ink", "quicksand", alpha=.7)], radius=.24)
 add("weather_wide", "Weather, wide", "Data", "medium", [
-    icon("material-fill:{weather_icon}", .2, .5, .6, "@accent"), text("{temp}°", .56, .44, .46, "@ink", "fredoka"),
-    text("{city}", .92, .22, .14, "@accent", "quicksand_bold", align="right"), text("{weather_text}", .92, .52, .13, "@ink", "quicksand", align="right"),
-    text("H {hi}°   L {lo}°", .92, .8, .12, "@ink", "quicksand_bold", align="right")], radius=.24)
+    icon("material-fill:{weather_icon}", .14, .5, .5, "@accent"), text("{temp}°", .27, .4, .38, "@ink", "fredoka", align="left"),
+    text("{weather_text}", .27, .82, .1, "@ink", "quicksand", align="left"),
+    text("{city}", .95, .25, .13, "@accent", "quicksand_bold", align="right"),
+    text("H {hi}°   L {lo}°", .95, .5, .1, "@ink", "quicksand_bold", align="right")], radius=.24)
 add("weather_blossom", "Weather over blossom", "Data", "small", [
     art("mint_ajilden_blossom"), rect(.5, .5, 1, 1, "#40000000", 0), glass(.5, .5, .8, .72, .2),
     icon("material-fill:{weather_icon}", .5, .3, .3, "#ffffff"), text("{temp}°", .5, .62, .2, "#ffffff", "fredoka"), text("{weather_text}", .5, .82, .08, "#ffffff", "quicksand_bold")], radius=.2)
@@ -406,7 +417,7 @@ add("steps_ring", "Steps", "Data", "small", [
     text("{steps}", .5, .52, .17, "@ink", "fredoka"), text("steps", .5, .7, .08, "@accent", "quicksand_bold")], radius=.24)
 add("steps_wide", "Steps, wide", "Data", "medium", [
     ring(.2, .5, .78, "steps_pct", "@accent", .1), text("{steps_pct}%", .2, .5, .17, "@ink", "fredoka"),
-    text("{steps}", .62, .38, .36, "@ink", "playfair_bold", align="left"), text("of {steps_goal} steps today", .46, .78, .12, "@accent", "quicksand_bold", align="left")], radius=.24)
+    text("{steps}", .44, .38, .32, "@ink", "playfair_bold", align="left"), text("of {steps_goal} steps today", .44, .78, .11, "@accent", "quicksand_bold", align="left")], radius=.24)
 
 # Record grooves, a spindle and a date ticket
 add("after_hours", "After hours", "Clocks", "medium", [
@@ -493,9 +504,9 @@ add("fortune_moon", "Moon fortune", "Notes", "small", [
 add("fortune_tarot", "Tarot card", "Notes", "large", [
     rect(.5, .5, .62, .94, "@card", .08, stroke="@accent", strokeWidth=.006, shadow=.015),
     rect(.5, .5, .56, .88, "#00000000", .06, stroke="@accent", strokeWidth=.003),
-    text("{mood_emoji}", .5, .27, .22), text("{mood}", .5, .46, .07, "@accent", "pacifico"),
-    text("{fortune}", .5, .62, .042, "@oncard", "playfair_italic"),
-    text("✦ {lucky_number} ✦", .5, .83, .045, "@accent", "quicksand_bold"), text("lucky {lucky_color}", .5, .9, .03, "@oncard", "quicksand")], radius=.1)
+    text("{mood_emoji}", .5, .25, .2), text("{mood}", .5, .43, .085, "@accent", "pacifico"),
+    text("{fortune}", .5, .62, .06, "@oncard", "playfair_italic"),
+    text("✦ {lucky_number} ✦", .5, .82, .06, "@accent", "quicksand_bold"), text("lucky {lucky_color}", .5, .9, .042, "@oncard", "quicksand")], radius=.1)
 
 add("reminder", "Reminder", "Notes", "medium", [
     rect(.5, .5, .94, .84, "@card", .2, shadow=.012), rect(.07, .5, .02, .5, "@accent", .5),
@@ -557,12 +568,12 @@ add("voice_bubble", "Voice bubble", "Voice", "small", [
 add("voice_wave", "Voice wave", "Voice", "medium", [
     rect(.5, .5, .94, .8, "@card", .3, shadow=.012),
     ell(.17, .5, .3, .68, "@accent"), icon("material-fill:play_arrow", .17, .5, .4, "#ffffff"),
-    *[rect(round(.34 + i * .042, 3), .5, .02, h, "@accent", .5, alpha=.85) for i, h in enumerate((.16, .3, .5, .36, .62, .44, .26, .54, .38, .2, .46, .3, .14, .28, .18))],
-    text("{who}", .66, .22, .13, "@oncard", "fredoka"), text("tap to listen", .66, .8, .08, "@accent", "quicksand_bold"), tapall()], VOICE, radius=.22)
+    *[rect(round(.34 + i * .042, 3), .6, .02, round(h * .55, 3), "@accent", .5, alpha=.85) for i, h in enumerate((.16, .3, .5, .36, .62, .44, .26, .54, .38, .2, .46, .3, .14, .28, .18))],
+    text("{who}", .66, .15, .11, "@oncard", "fredoka"), text("tap to listen", .66, .9, .085, "@accent", "quicksand_bold"), tapall()], VOICE, radius=.22)
 add("voice_photo", "Voice photo", "Voice", "medium", [
     image("photo", .5, .5, 1, 1, radius=.2), rect(.5, .5, 1, 1, "#33000000", .2),
-    ell(.5, .5, .3, .68, "#d9ffffff"), icon("material-fill:play_arrow", .5, .5, .4, "@accent"),
-    text("{who}", .5, .88, .12, "#ffffff", "fredoka", shadow=.012), tapall()],
+    ell(.5, .42, .24, .54, "#d9ffffff"), icon("material-fill:play_arrow", .5, .42, .36, "@accent"),
+    rect(.5, .88, .22, .2, "#66000000", .5), text("{who}", .5, .88, .12, "#ffffff", "fredoka", shadow=.012), tapall()],
     [dict(id="photo", type="image", label="Photo")] + VOICE, radius=.2)
 add("voice_heart", "Voice heart", "Voice", "small", [
     shape("heart", .5, .48, .8, .8, "@accent", shadow=.02), icon("material-fill:play_arrow", .5, .45, .3, "#ffffff"),
@@ -583,7 +594,7 @@ add("yt_wide", "YouTube, wide", "YouTube", "medium", [
     image("sys_youtube_thumb", .5, .5, 1, 1, radius=.1), rect(.5, .5, 1, 1, "#26000000", 0),
     rect(.5, .8, 1, .46, dict(colors=["#00000000", "#d9000000"], angle=90), 0),
     ell(.5, .38, .1, .22, "#ff0033", shadow=.01), icon("material-fill:play_arrow", .5, .38, .2, "#ffffff"),
-    text("{yt_title_wide}", .05, .8, .15, "#ffffff", "quicksand_bold", align="left"), text("{yt_channel}", .05, .93, .085, "#ffd0da", "quicksand", align="left"),
+    text("{yt_title_wide}", .05, .79, .095, "#ffffff", "quicksand_bold", align="left"), text("{yt_channel}", .05, .93, .085, "#ffd0da", "quicksand", align="left"),
     rect(.5, .5, 1, 1, "#00000000", 0, tap="url:{yt_url}")], YT, radius=.2)
 add("yt_card", "YouTube card", "YouTube", "large", [
     rect(.5, .5, 1, 1, "@card", 0), image("sys_youtube_thumb", .5, .27, .92, .5, radius=.06),
@@ -597,17 +608,17 @@ add("popout_name", "Pop-out name", "Photos", "small", [
     ell(.5, .62, .86, .86, "@accent", alpha=.35), text("{nm}", .5, .3, .3, "@ink", "shrikhand"),
     image("who", .5, .62, .86, .86, radius=0, fit="contain")], [dict(id="nm", type="text", label="Name", default="Mia")] + CUT, radius=.26)
 add("popout_time", "Pop-out time", "Photos", "medium", [
-    clock("h:mm", .5, .44, .62, "@ink", "unbounded", alpha=.9), clock("EEEE d MMM", .5, .9, .1, "@accent", "quicksand_bold"),
-    image("who", .5, .55, .45, 1.05, radius=0, fit="contain")], CUT, radius=.2)
+    clock("h:mm", .5, .44, .62, "@ink", "unbounded", alpha=.9), clock("EEEE d MMM", .5, .86, .1, "@accent", "quicksand_bold"),
+    image("who", .5, .5, .45, .95, radius=0, fit="contain")], CUT, radius=.2)
 add("popout_card", "Pop-out card", "Photos", "large", [
     rect(.5, .56, .9, .6, "@accent", .12, alpha=.85), text("{cap}", .5, .18, .13, "@ink", "pacifico"),
     image("who", .5, .55, .8, .9, radius=0, fit="contain"), clock("MMMM d", .5, .93, .06, "@accent", "quicksand_bold")], [dict(id="cap", type="text", label="Caption", default="main character")] + CUT, radius=.12)
 
 GIFP = [dict(id="gif", type="image", label="Your GIF")]
-add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.26, frames=8)
-add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .9, .15, .2, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.22, frames=8)
-add("gif_heart", "GIF heart", "Animated", "small", [image("gif", .5, .5, .94, .94, shape="heart", motion="frames"), clock("h:mm", .5, .5, .13, "#ffffff", "fredoka", shadow=.012)], GIFP, radius=.26, frames=8)
-add("gif_arch", "GIF arch", "Animated", "small", [image("gif", .5, .5, .8, .94, shape="arch", border="#ffffff", borderWidth=.02, motion="frames"), clock("d MMM", .5, .94, .07, "@accent", "quicksand_bold")], GIFP, radius=.26, frames=8)
+add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), rect(.5, .9, .36, .15, "#80000000", .5), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka")], GIFP, radius=.26, frames=8)
+add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), rect(.89, .17, .17, .28, "#80000000", .5), clock("h:mm", .89, .17, .2, "#ffffff", "fredoka")], GIFP, radius=.22, frames=8)
+add("gif_heart", "GIF heart", "Animated", "small", [image("gif", .5, .5, .94, .94, shape="heart", motion="frames"), rect(.5, .46, .42, .17, "#80000000", .5), clock("h:mm", .5, .46, .12, "#ffffff", "fredoka")], GIFP, radius=.26, frames=8)
+add("gif_arch", "GIF arch", "Animated", "small", [image("gif", .5, .46, .8, .84, shape="arch", border="#ffffff", borderWidth=.02, motion="frames"), clock("d MMM", .5, .95, .08, "@accent", "quicksand_bold")], GIFP, radius=.26, frames=8)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

@@ -155,6 +155,9 @@ data class Template(
     /** Animate only while this variable is `1` (a record that spins only while music plays); empty to always animate. */
     val animateWhen: String = "",
 ) {
+    /** The shape the design is drawn in: its own, or its size class's (a medium is wider than tall). A widget of another shape shows it centred at this shape, never stretched. */
+    val shapeAspect: Float get() = designAspect ?: (size.defaultWidthDp.toFloat() / size.defaultHeightDp)
+
     /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */
     val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { it.isNative(this) }
 

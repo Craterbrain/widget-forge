@@ -91,9 +91,9 @@ object WidgetViews {
     /** The places that do something when tapped, as boxes in dp over the whole widget (never smaller than a finger) with what they run. */
     fun tapTargets(ctx: Context, t: Template, size: SizeF, vars: Map<String, String>): List<Pair<android.graphics.RectF, PendingIntent>> {
         // the design may sit in a smaller box centred in the widget
-        val a = t.designAspect
-        val bw = if (a != null) minOf(size.width, size.height * a) else size.width
-        val bh = if (a != null) bw / a else size.height
+        val a = t.shapeAspect
+        val bw = minOf(size.width, size.height * a)
+        val bh = bw / a
         val ox = (size.width - bw) / 2; val oy = (size.height - bh) / 2
         val out = ArrayList<Pair<android.graphics.RectF, PendingIntent>>()
         for (l in t.layers) {
@@ -132,10 +132,15 @@ object WidgetViews {
 
     private fun place(ctx: Context, t: Template, rv: RemoteViews, id: Int, c: Layer.Clock, size: SizeF) {
         val dp = TypedValue.COMPLEX_UNIT_DIP
+        // the design sits in its own box, centred in the widget when the widget is another shape: the clock belongs to that box, like the picture does
+        val a = t.shapeAspect
+        val bw = minOf(size.width, size.height * a)
+        val bh = bw / a
+        val ox = (size.width - bw) / 2; val oy = (size.height - bh) / 2
         // Native text cannot shrink itself, so shrink it here: measure the widest text this pattern can show.
         val p = Paint().apply { typeface = Assets.typeface(ctx, c.font) }
-        val avail = CanvasRenderer.availableWidth(c.x, c.align, 1000) * size.width / 1000f
-        val textDp = CanvasRenderer.fitSize(p, widest(c.format, p), c.size * size.height, avail)
+        val avail = CanvasRenderer.availableWidth(c.x, c.align, 1000) * bw / 1000f
+        val textDp = CanvasRenderer.fitSize(p, widest(c.format, p), c.size * bh, avail)
         val slotH = textDp * 1.35f
         rv.setViewVisibility(id, View.VISIBLE)
         rv.setCharSequence(id, "setFormat12Hour", c.format)
@@ -143,8 +148,8 @@ object WidgetViews {
         rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, textDp)
         rv.setTextColor(id, withAlpha(t.color(c.color), c.alpha))
         rv.setViewLayoutHeight(id, slotH, dp)
-        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, c.y * size.height - slotH / 2, dp)
-        val x = c.x * size.width
+        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, oy + c.y * bh - slotH / 2, dp)
+        val x = ox + c.x * bw
         when (c.align) {
             Align.CENTER -> {
                 // A full-width slot centred on x: pad the side that x leans away from.

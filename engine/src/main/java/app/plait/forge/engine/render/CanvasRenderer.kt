@@ -21,20 +21,18 @@ object CanvasRenderer {
         return bmp
     }
 
-    /** The box the design occupies in a [w] x [h] canvas: all of it, or, for a design with its own shape, the largest centred box of that shape. */
+    /** The box the design occupies in a [w] x [h] canvas: the largest centred box of the design's shape. Never stretched, so a widget of another shape shows margins. */
     fun designBox(t: Template, w: Int, h: Int): RectF {
-        val a = t.designAspect ?: return RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val a = t.shapeAspect
         val bw = minOf(w.toFloat(), h * a); val bh = bw / a
         return RectF((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2)
     }
 
     fun draw(ctx: Context, c: Canvas, t: Template, input: RenderInput, w: Int, h: Int, nativeClocks: Boolean) {
-        if (t.designAspect != null) {
-            val b = designBox(t, w, h)
-            c.save(); c.translate(b.left, b.top)
-            drawDesign(ctx, c, t, input, b.width().toInt(), b.height().toInt(), nativeClocks)
-            c.restore()
-        } else drawDesign(ctx, c, t, input, w, h, nativeClocks)
+        val b = designBox(t, w, h)
+        c.save(); c.translate(b.left, b.top)
+        drawDesign(ctx, c, t, input, b.width().toInt(), b.height().toInt(), nativeClocks)
+        c.restore()
     }
 
     private fun drawDesign(ctx: Context, c: Canvas, t: Template, input: RenderInput, w: Int, h: Int, nativeClocks: Boolean) {
@@ -113,7 +111,8 @@ object CanvasRenderer {
 
     /** How wide text anchored at [x] can be before it leaves the canvas (4% margin). */
     fun availableWidth(x: Float, align: Align, w: Int): Float {
-        val frac = when (align) { Align.CENTER -> 2 * minOf(x, 1 - x); Align.LEFT -> 1 - x; Align.RIGHT -> x }
+        // keep a margin of 4% at the edge the text runs towards, so a long line stops short of the widget's edge instead of touching it
+        val frac = when (align) { Align.CENTER -> 2 * minOf(x, 1 - x) - 0.08f; Align.LEFT -> 1 - x - 0.04f; Align.RIGHT -> x - 0.04f }
         return (frac.coerceAtLeast(0.05f) * w).coerceAtMost(w * 0.96f)
     }
 

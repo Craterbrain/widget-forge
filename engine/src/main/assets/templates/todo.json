@@ -216,8 +216,8 @@
    "type": "text",
    "text": "{items}",
    "x": 0.13,
-   "y": 0.57,
-   "size": 0.062,
+   "y": 0.58,
+   "size": 0.085,
    "color": "@oncard",
    "font": "caveat",
    "align": "left"

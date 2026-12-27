@@ -82,3 +82,10 @@ Photo-first designs, glass cards over photos, polaroid stacks, heart/arch/flower
 ## Known gaps today
 Pinned widgets on the emulator launcher drop on every app update (reinstall, re-pin: `tools/emu-pin.sh`). No widget-picker previews. Photo widgets untested with a real photo.
 Imported-design previews can be very tall. Designs scale to the widget's *height*, so an odd launcher cell shape (a very tall 2x2) stretches their spacing.
+
+## Polish pass (2026-12-27)
+- Designs always letterbox to their own shape (`Template.shapeAspect`), never stretch; stale pictures use `fitCenter`; native clocks sit inside the design box.
+- Text keeps a 4% edge margin and a floor of 8.8 dp (`tools/make_library.py` `floor_text`).
+- Providers declare min/max resize sizes (`app/src/main/res/xml/*_provider.xml`).
+- Remote Compose root uses `SCALE_FIT`, so a resized spinning record scales, not stretches.
+- Debug harness: `DebugSheet` (debug builds) renders every template at 6 sizes; `tools/sheet.py` makes contact sheets. Run `adb shell am start -n app.plait.forge/.DebugSheet [-e only a,b]`, pull `files/sheet` with `run-as`.

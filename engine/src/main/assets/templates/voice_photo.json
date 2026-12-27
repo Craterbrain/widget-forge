@@ -144,19 +144,28 @@
   {
    "type": "ellipse",
    "x": 0.5,
-   "y": 0.5,
-   "w": 0.3,
-   "h": 0.68,
+   "y": 0.42,
+   "w": 0.24,
+   "h": 0.54,
    "fill": "#d9ffffff"
   },
   {
    "type": "icon",
    "icon": "material-fill:play_arrow",
    "x": 0.5,
-   "y": 0.5,
-   "size": 0.4,
+   "y": 0.42,
+   "size": 0.36,
    "color": "@accent",
    "tap": ""
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.88,
+   "w": 0.22,
+   "h": 0.2,
+   "fill": "#66000000",
+   "radius": 0.5
   },
   {
    "type": "text",

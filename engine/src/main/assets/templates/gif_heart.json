@@ -123,15 +123,23 @@
    "motion": "frames"
   },
   {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.46,
+   "w": 0.42,
+   "h": 0.17,
+   "fill": "#80000000",
+   "radius": 0.5
+  },
+  {
    "type": "clock",
    "format": "h:mm",
    "x": 0.5,
-   "y": 0.5,
-   "size": 0.13,
+   "y": 0.46,
+   "size": 0.12,
    "color": "#ffffff",
    "font": "fredoka",
-   "align": "center",
-   "shadow": 0.012
+   "align": "center"
   }
  ],
  "frames": 8
