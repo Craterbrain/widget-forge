@@ -193,6 +193,7 @@ object CanvasRenderer {
         val id = interpolate(l.icon, vars)
         val box = l.size * h
         val color = t.color(l.color).let { (it and 0x00FFFFFF) or ((((it ushr 24) * l.alpha).toInt()) shl 24) }
+        if (l.style == "jelly" && !id.startsWith("app:")) { app.plait.forge.engine.icons.Jelly.draw(ctx, c, id, l.x * w, l.y * h, box, t.color(l.color), alpha = l.alpha, weight = l.weight); return }
         if (id.startsWith("app:")) { Icons.drawApp(ctx, c, id.drop(4), l.x * w, l.y * h, box, (255 * l.alpha).toInt()); return }
         if (!Icons.draw(ctx, c, id, l.x * w, l.y * h, box, color, l.weight)) {
             // an icon the catalogue no longer has: a small outline square, so the gap is visible and findable

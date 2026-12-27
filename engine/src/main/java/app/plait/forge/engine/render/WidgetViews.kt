@@ -60,8 +60,8 @@ object WidgetViews {
         return rv
     }
 
-    private val TAPS = intArrayOf(R.id.tap0, R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5)
-    const val MAX_TAPS = 6
+    private val TAPS = intArrayOf(R.id.tap0, R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5, R.id.tap6, R.id.tap7)
+    const val MAX_TAPS = 8
 
     /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
     private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>) {
@@ -80,13 +80,18 @@ object WidgetViews {
                 is Layer.Icon -> (l.size * bh).coerceAtLeast(40f) to (l.size * bh).coerceAtLeast(40f) // never smaller than a finger
                 is Layer.Image -> maxOf(l.w * bw, 40f) to maxOf(l.h * bh, 40f)
                 is Layer.Shape -> maxOf(l.w * bw, 40f) to maxOf(l.h * bh, 40f)
-                else -> continue
+                else -> { // text, a clock, a ring...: the box it is drawn in (measured in dp as if the canvas were that big)
+                    val b = layerBounds(ctx, t, l, vars, bw.toInt().coerceAtLeast(1), bh.toInt().coerceAtLeast(1))
+                    maxOf(b.width(), 40f) to maxOf(b.height(), 40f)
+                }
             }
+            val b = if (l is Layer.Icon || l is Layer.Image || l is Layer.Shape) null else layerBounds(ctx, t, l, vars, bw.toInt().coerceAtLeast(1), bh.toInt().coerceAtLeast(1))
+            val mx = b?.centerX() ?: (l.x * bw); val my = b?.centerY() ?: (l.y * bh)
             val id = TAPS[n++]
             rv.setViewVisibility(id, View.VISIBLE)
             rv.setViewLayoutWidth(id, w, dp); rv.setViewLayoutHeight(id, h, dp)
-            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, ox + l.x * bw - w / 2, dp)
-            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, oy + l.y * bh - h / 2, dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, ox + mx - w / 2, dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, oy + my - h / 2, dp)
             rv.setOnClickPendingIntent(id, pi)
         }
     }

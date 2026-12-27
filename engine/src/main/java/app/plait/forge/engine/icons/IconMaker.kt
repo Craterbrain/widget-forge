@@ -14,9 +14,9 @@ import app.plait.forge.engine.spec.ShapeKind
  * layer when it has one, else from the silhouette of its foreground; [Look.BOLD] the same glyph in the tile's contrast colour on a strong tile.
  */
 object IconMaker {
-    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold") }
+    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold"), JELLY("Jelly") }
 
-    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int)
+    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int, val jelly: List<Int> = listOf(boldTile))
 
     val SHAPES = listOf(ShapeKind.RECT to "Rounded", ShapeKind.ELLIPSE to "Circle", ShapeKind.SCALLOP to "Flower", ShapeKind.HEXAGON to "Hexagon", ShapeKind.HEART to "Heart", ShapeKind.ARCH to "Arch")
 
@@ -34,6 +34,16 @@ object IconMaker {
                 p.color = style.tile; c.drawPath(shape, p)
                 draw(d, c, size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f, 1.18f)
                 c.restore()
+            }
+            Look.JELLY -> {
+                // each app gets one of the palette's colours, always the same one
+                val color = style.jelly[(pkg.hashCode() and 0x7fffffff) % style.jelly.size]
+                val mask = glyph(d, Color.WHITE, (size * 0.5f).toInt())?.let { Bitmap.createScaledBitmap(it, (size * 0.75f).toInt(), (size * 0.75f).toInt(), true) }
+                if (mask != null) Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape, glyphMask = mask)
+                else { // no glyph to lift out: the app's own icon on a jelly tile, smaller
+                    Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape)
+                    c.save(); c.clipPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f), size * 0.12f)); draw(d, c, size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f, 1f); c.restore()
+                }
             }
             Look.GLYPH, Look.BOLD -> {
                 val bold = style.look == Look.BOLD

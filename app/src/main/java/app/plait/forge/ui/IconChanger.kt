@@ -57,9 +57,11 @@ fun IconChangerScreen() {
     val dark = Monet.isDark(ctx)
     val style = remember(shape, look, seed, themeVersion, dark) {
         val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
-        IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, 98f))
+        IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, 98f), listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) })
     }
     var queue by remember { mutableStateOf(emptyList<String>()) }
+    var jellyMaker by remember { mutableStateOf(false) }
+    if (jellyMaker) JellyMakerSheet(seed) { jellyMaker = false }
 
     fun pinNext() {
         val pkg = queue.firstOrNull() ?: return
@@ -78,6 +80,7 @@ fun IconChangerScreen() {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconMaker.Look.entries.forEach { l -> PlaitFilterChip(l.label, look == l, { look = l }) }
             }
+            PlaitTonalButton({ jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlaitFilterChip("Monet", seed == null, { seed = null })
                 SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {

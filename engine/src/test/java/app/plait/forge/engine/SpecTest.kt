@@ -40,6 +40,22 @@ class SpecTest {
         assertEquals(t, t.withColorway("Nope")) // an unknown colourway changes nothing
     }
 
+    @Test fun everyLayerKeepsItsTapAndJellyThroughJson() {
+        val j = """{"schema":1,"name":"N","size":"small","category":"Icons","bg":"#000000","radius":0.2,"layers":[
+         {"type":"text","text":"Hi","x":0.5,"y":0.5,"size":0.2,"tap":"act:camera"},
+         {"type":"clock","format":"h:mm","x":0.5,"y":0.5,"size":0.2,"tap":"act:alarm"},
+         {"type":"ring","x":0.5,"y":0.5,"w":0.5,"h":0.5,"value":"battery","tap":"url:https://example.org"},
+         {"type":"ticks","x":0.5,"y":0.5,"size":0.5,"count":12,"tap":"tel:+15550100"},
+         {"type":"calendar","x":0.5,"y":0.5,"w":0.5,"h":0.5,"tap":"act:calendar"},
+         {"type":"image","param":"p","x":0.5,"y":0.5,"w":0.5,"h":0.5,"tap":"act:gallery"},
+         {"type":"icon","icon":"phosphor-fill:heart","x":0.5,"y":0.5,"size":0.4,"style":"jelly","tap":"act:camera"}]}"""
+        val t = parse(j).template!!
+        assertTrue(t.layers.all { it.tap.isNotEmpty() })
+        val again = parse(TemplateJson.toJson(t)).template!!
+        assertEquals(t.layers, again.layers)
+        assertEquals("jelly", (again.layers.last() as Layer.Icon).style)
+    }
+
     @Test fun roundTripsThroughJson() {
         val t = parse(full).template!!
         val again = parse(TemplateJson.toJson(t)).template!!

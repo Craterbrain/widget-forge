@@ -168,19 +168,18 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                     }
                 }
                 if (l.spin.isNotEmpty()) Text("Make it point up from the middle of the widget; it turns about the middle.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TapEditor(l.tap) { spec -> edit("tap") { (it as Layer.Shape).copy(tap = spec) } }
             }
             is Layer.Icon -> {
                 val isApp = l.icon.startsWith("app:")
                 PlaitTonalButton(changeIcon, Modifier.fillMaxWidth()) {
                     IconGlyph(l.icon, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Change icon")
                 }
+                if (!isApp) PlaitSwitchRow("Jelly", l.style == "jelly") { on -> edit("jelly") { (it as Layer.Icon).copy(style = if (on) "jelly" else "", color = if (on && it.color == "@ink") "@accent" else it.color) } }
                 SliderRow("Size", l.size, 0.05f..0.9f, { v -> edit("size") { (it as Layer.Icon).copy(size = v) } })
-                if (!isApp) ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
+                if (!isApp) ColorRow(if (l.style == "jelly") "Jelly colour" else "Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
                 if (l.icon.substringBefore(':') in setOf("iconoir")) SliderRow("Line weight", l.weight, 0.5f..2.5f, { v -> edit("weight") { (it as Layer.Icon).copy(weight = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Icon).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Icon).copy(alpha = v) } })
-                TapEditor(l.tap) { spec -> edit("tap") { (it as Layer.Icon).copy(tap = spec) } }
             }
             is Layer.Ticks -> {
                 Text("A ring of marks: clock ticks, or a meter that fills as the battery does.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -233,6 +232,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Image).copy(rotate = v) } }) { "${it.toInt()}°" }
             }
         }
+        if (l !is Layer.Ticks) TapEditor(l.tap) { spec -> edit("tap") { it.withTap(spec) } }
     }
 }
 

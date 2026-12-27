@@ -37,6 +37,7 @@ import app.plait.design.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.render.CanvasRenderer
 import app.plait.forge.engine.render.RenderInput
+import app.plait.forge.engine.render.layerBounds
 import app.plait.forge.engine.spec.*
 
 /**

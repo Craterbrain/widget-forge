@@ -40,6 +40,7 @@ sealed interface Layer {
         override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
         /** A second colour: the text fades from [color] at the top to this at the bottom. */
         val color2: Ink? = null,
+        override val tap: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A date or time pattern (`h:mm`, `EEE, MMM d`) shown by a native TextClock, so it ticks with no wakeups. Cannot rotate. */
@@ -50,6 +51,7 @@ sealed interface Layer {
         /** Show the time this many minutes from now (a clock for the next or previous minute); a native TextClock cannot, so it is drawn. */
         val shiftMin: Int = 0,
         val color2: Ink? = null,
+        override val tap: String = "",
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
@@ -71,7 +73,7 @@ sealed interface Layer {
     /** A ring of small marks (clock ticks, a battery meter): [count] marks of [w] x [h] canvas-height fractions around a circle of diameter [size]. [value] names a 0..100 variable that lights that share of them; empty lights all. */
     data class Ticks(
         override val x: Float, override val y: Float, val size: Float, val count: Int, val w: Float, val h: Float, val color: Ink,
-        val round: Boolean = false, val value: String = "", override val alpha: Float = 1f,
+        val round: Boolean = false, val value: String = "", override val alpha: Float = 1f, override val tap: String = "",
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
@@ -80,7 +82,7 @@ sealed interface Layer {
     /** A progress ring; `value` names a variable holding 0..100. */
     data class Ring(
         override val x: Float, override val y: Float, val w: Float, val h: Float,
-        val stroke: Float, val color: Ink, val value: String, override val alpha: Float = 1f,
+        val stroke: Float, val color: Ink, val value: String, override val alpha: Float = 1f, override val tap: String = "",
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
@@ -89,17 +91,19 @@ sealed interface Layer {
     /**
      * An icon from the bundled catalogue (`set:name`, e.g. `iconoir:heart`, `phosphor-fill:cat`, `material:alarm`), or `app:<package>` for an
      * installed app's own icon. [icon] may name a variable (`material:{battery_icon}`) so it changes with the phone. A square of [size] x the
-     * canvas height. [weight] scales the line of an outline set.
+     * canvas height. [weight] scales the line of an outline set. With [style] `jelly` the icon is a glossy candy tile in [color] with the glyph
+     * on it (see [app.plait.forge.engine.icons.Jelly]); [size] is then the tile.
      */
     data class Icon(
         val icon: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val weight: Float = 1f, override val rotate: Float = 0f, override val alpha: Float = 1f, override val tap: String = "",
+        val style: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A month grid for today's month: weekday initials, the days, and today in a bubble. [w] and [h] are the grid's size. */
     data class Calendar(
         override val x: Float, override val y: Float, val w: Float, val h: Float, val font: String, val color: Ink,
-        val accent: Ink, val onAccent: Ink, val weekdays: Boolean = true, override val alpha: Float = 1f,
+        val accent: Ink, val onAccent: Ink, val weekdays: Boolean = true, override val alpha: Float = 1f, override val tap: String = "",
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)

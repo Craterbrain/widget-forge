@@ -12,4 +12,6 @@
     <FrameLayout android:id="@+id/tap3" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
     <FrameLayout android:id="@+id/tap4" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
     <FrameLayout android:id="@+id/tap5" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+    <FrameLayout android:id="@+id/tap6" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+    <FrameLayout android:id="@+id/tap7" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
 </FrameLayout>
