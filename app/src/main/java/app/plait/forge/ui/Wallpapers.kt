@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -44,11 +45,16 @@ fun WallpapersScreen() {
     var open by remember { mutableStateOf<Wall?>(null) }
     var searching by remember { mutableStateOf(false) }
     var video by remember { mutableStateOf(false) }
+    var memo by remember { mutableStateOf(false) }
     if (video) VideoWallpaperSheet { video = false }
+    if (memo) LiveMemoSheet { memo = false }
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-            PlaitFilledButton({ video = true }, Modifier.fillMaxWidth()) { Text("Video wallpaper") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlaitFilledButton({ video = true }, Modifier.weight(1f)) { Text("Video wallpaper") }
+                PlaitFilledButton({ memo = true }, Modifier.weight(1f)) { Text("Live memo") }
+            }
         }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
             PlaitTonalButton({ searching = true }, Modifier.fillMaxWidth()) { Text("Search Unsplash for more") }
@@ -130,6 +136,34 @@ private fun VideoWallpaperSheet(onDismiss: () -> Unit) {
             PlaitSwitchRow("Play the video's sound", sound) { on -> sound = on; app.plait.forge.LiveWall.setSound(ctx, on) }
             PlaitFilledButton({ runCatching { ctx.startActivity(app.plait.forge.LiveWall.setIntent(ctx)) }.onFailure { Toast.makeText(ctx, "This phone can't set a live wallpaper from here", Toast.LENGTH_LONG).show() } }, Modifier.fillMaxWidth()) { Text("Set as wallpaper") }
             if (path != null) PlaitTextButton("Remove the video", { app.plait.forge.LiveWall.clear(ctx); path = null }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** A small note over the top of the screen, in every app, until you hide it. */
+@Composable
+private fun LiveMemoSheet(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var text by remember { mutableStateOf(app.plait.forge.LiveMemo.text(ctx)) }
+    var style by remember { mutableStateOf(app.plait.forge.LiveMemo.style(ctx)) }
+    var on by remember { mutableStateOf(app.plait.forge.LiveMemo.on(ctx)) }
+    var tick by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
+    val allowed = tick >= 0 && app.plait.forge.LiveMemo.canShow(ctx)
+    PlaitSheet(onDismiss, "Live memo") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text("A little pill at the top of your screen with a note for yourself, over every app. Tap it to read it all.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PlaitTextField(text, { text = it.take(app.plait.forge.LiveMemo.MAX); app.plait.forge.LiveMemo.save(ctx, text, style) }, "Your memo", singleLine = false, minLines = 2, maxLines = 4, help = "${text.length} / ${app.plait.forge.LiveMemo.MAX}")
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                app.plait.forge.LiveMemo.STYLES.forEach { (id, n) -> PlaitFilterChip(n, style == id, { style = id; app.plait.forge.LiveMemo.save(ctx, text, id) }) }
+            }
+            if (!allowed) {
+                Text("Android asks you to allow showing over other apps first. It is only used for this note.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PlaitTonalButton({ ctx.startActivity(app.plait.forge.LiveMemo.permissionIntent(ctx)) }, Modifier.fillMaxWidth()) { Text("Allow showing over other apps") }
+            }
+            PlaitSwitchRow("Show it now", on && allowed) { v ->
+                if (v) { app.plait.forge.LiveMemo.save(ctx, text, style); app.plait.forge.LiveMemo.show(ctx); on = app.plait.forge.LiveMemo.on(ctx) } else { app.plait.forge.LiveMemo.hide(ctx); on = false }
+            }
         }
     }
 }

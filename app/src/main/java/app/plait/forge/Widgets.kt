@@ -169,5 +169,5 @@ object DataRefresh {
 
 /** Widgets survive a reboot or an update of the app; the redraw alarm does not, so re-arm it. */
 class Rearm : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) { Widgets.updateAll(ctx); Redraw.schedule(ctx) }
+    override fun onReceive(ctx: Context, i: Intent) { Widgets.updateAll(ctx); Redraw.schedule(ctx); if (LiveMemo.on(ctx)) LiveMemo.show(ctx) }
 }
