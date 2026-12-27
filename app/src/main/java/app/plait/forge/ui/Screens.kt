@@ -34,6 +34,8 @@ import app.plait.design.*
 import app.plait.forge.*
 import app.plait.forge.engine.Library
 import app.plait.forge.engine.kwgt.KwgtImport
+import app.plait.forge.engine.pack.Pack
+import app.plait.forge.engine.icons.Icons
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
 import app.plait.forge.engine.theme.ColorSource
@@ -47,6 +49,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What an import brought in, whatever it was: a pack from a friend or a KWGT widget. */
+private class Imported(val name: String, val layers: Int, val notes: List<KwgtImport.Note>, val kind: String)
+
 private sealed interface Screen {
     data object Home : Screen
     data class Detail(val templateId: String, val start: Instance?) : Screen
@@ -59,7 +64,7 @@ private sealed interface Screen {
  * tapped a placed widget; then "Add to home screen" becomes "Use this" / "Save".
  */
 @Composable
-fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri: android.net.Uri? = null) {
+fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri: android.net.Uri? = null, onImportUsed: () -> Unit = {}) {
     val ctx = LocalContext.current
     val lib = remember { Library(ctx) }
     val store = remember { WidgetStore(ctx) }
@@ -70,20 +75,25 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
     }
     var mineVersion by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    var report by remember { mutableStateOf<KwgtImport.Result?>(null) }
+    var report by remember { mutableStateOf<Imported?>(null) }
     var reportId by remember { mutableStateOf<String?>(null) }
     fun doImport(uri: android.net.Uri) = scope.launch {
         val r = withContext(Dispatchers.IO) {
             runCatching {
                 val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-                KwgtImport.import(bytes).let { it to lib.saveImported(it) }
+                if (Pack.looksLikePack(bytes)) Pack.read(bytes).let { r ->
+                    Imported(r.template.name, r.template.layers.size, r.problems.map { KwgtImport.Note(KwgtImport.Level.APPROXIMATED, it) }, "pack") to lib.saveImported(r)
+                } else KwgtImport.import(bytes, hasIcon = { Icons.exists(ctx, it) }).let { r ->
+                    Imported(r.template.name, r.template.layers.size, r.notes, "KWGT widget") to lib.saveImported(r)
+                }
             }
         }
         r.onSuccess { (res, id) -> mineVersion++; report = res; reportId = id }
-            .onFailure { Toast.makeText(ctx, (it as? KwgtImport.Failure)?.message ?: "That file couldn't be imported", Toast.LENGTH_LONG).show() }
+            .onFailure { Toast.makeText(ctx, (it as? KwgtImport.Failure)?.message ?: (it as? Pack.Failure)?.message ?: "That file couldn't be imported", Toast.LENGTH_LONG).show() }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) doImport(uri) }
-    LaunchedEffect(importUri) { if (importUri != null) doImport(importUri) }
+    // a link to a file is used once: otherwise opening the app again (or turning the phone) would import it again
+    LaunchedEffect(importUri) { if (importUri != null) { doImport(importUri); onImportUsed() } }
 
     report?.let { r -> ImportReport(r) { report = null; reportId?.let { screen = Screen.Detail(it, null) } } }
     when (val s = screen) {
@@ -120,6 +130,20 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
     }
 }
 
+/** Share a design as a `.forge` pack: one file a friend can open with Widget Forge. Their own photos never go in it. */
+private fun sharePack(ctx: Context, t: Template) {
+    runCatching {
+        val dir = java.io.File(ctx.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val f = java.io.File(dir, Pack.fileName(t.name)); f.writeBytes(Pack.export(t))
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", f)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType(Pack.MIME).putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, t.name).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val chooser = android.content.Intent.createChooser(send, "Share “${t.name}”")
+        if (ctx !is android.app.Activity) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(chooser)
+    }.onFailure { Toast.makeText(ctx, "That design couldn't be shared", Toast.LENGTH_LONG).show() }
+}
+
 /** Where the app's and the widgets' colours come from: the wallpaper, or a colour of the person's own. */
 @Composable
 private fun ColourSettings(onDismiss: () -> Unit) {
@@ -150,10 +174,10 @@ private fun ColourSettings(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ImportReport(r: KwgtImport.Result, onOpen: () -> Unit) {
-    PlaitScrollSheet(onOpen, "Imported “${r.template.name}”") {
+private fun ImportReport(r: Imported, onOpen: () -> Unit) {
+    PlaitScrollSheet(onOpen, "Imported “${r.name}”") {
         val skipped = r.notes.filter { it.level == KwgtImport.Level.SKIPPED }
-        Text("${r.template.layers.size} layers came across." + if (skipped.isEmpty() && r.notes.isEmpty()) " Nothing was left out." else "", style = MaterialTheme.typography.bodyLarge)
+        Text("${r.layers} layers came across." + if (skipped.isEmpty() && r.notes.isEmpty()) " Nothing was left out." else "", style = MaterialTheme.typography.bodyLarge)
         if (r.notes.isNotEmpty()) {
             Text("What changed", style = MaterialTheme.typography.titleSmall)
             r.notes.forEach { n ->
@@ -245,6 +269,13 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     val t = remember(t0, colorway, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t0, colorway) }
     var picking by remember { mutableStateOf<String?>(null) }
     var dateFor by remember { mutableStateOf<Param?>(null) }
+    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(8)) { uris ->
+        val target = picking; picking = null
+        if (uris.isNotEmpty() && target != null) scope.launch {
+            val paths = withContext(Dispatchers.IO) { uris.mapNotNull { Photos.import(ctx, it) } }
+            if (paths.isNotEmpty()) values[target] = paths.joinToString("|") else Toast.makeText(ctx, "Those photos couldn't be opened", Toast.LENGTH_SHORT).show()
+        }
+    }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val target = picking; picking = null
         if (uri != null && target != null) scope.launch {
@@ -253,7 +284,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
         }
     }
     Scaffold(
-        topBar = { PlaitAppBar(t0.name, onBack = onBack) },
+        topBar = { PlaitAppBar(t0.name, onBack = onBack, actions = { PlaitIconButton(PlaitIcon.Share, "Share this design", { sharePack(ctx, t0) }) }) },
         bottomBar = {
             Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding()) {
                 PlaitBottomStrip {
@@ -298,6 +329,16 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                                 }
                                 PlaitIcon(PlaitIcon.Calendar, null)
                             }
+                        }
+                    }
+                    ParamType.GALLERY -> PlaitCard(Modifier.fillMaxWidth(), onClick = { picking = p.id; pickMany.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val n = values[p.id]?.split("|")?.count { it.isNotBlank() } ?: 0
+                                Text(if (n > 0) "$n photos, tap to change" else "Choose up to 8 photos", style = MaterialTheme.typography.titleMedium)
+                            }
+                            PlaitIcon(PlaitIcon.Image, null)
                         }
                     }
                     ParamType.IMAGE -> PlaitCard(Modifier.fillMaxWidth(), onClick = { picking = p.id; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {

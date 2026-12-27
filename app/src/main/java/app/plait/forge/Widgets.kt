@@ -54,7 +54,7 @@ object Widgets {
 
     fun inputFor(ctx: Context, t: Template, i: Instance) = RenderInput(
         Vars.collect(ctx, t.params, i.values),
-        t.params.filter { it.type == ParamType.IMAGE }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap(),
+        t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap(),
     )
 
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {

@@ -17,6 +17,8 @@ object Fonts {
         Face("dmserif", "DM Serif"), Face("cormorant_italic", "Cormorant Italic"),
         Face("pacifico", "Pacifico"), Face("sacramento", "Sacramento"), Face("greatvibes", "Great Vibes"), Face("caveat", "Caveat"),
         Face("shrikhand", "Shrikhand"), Face("unbounded", "Unbounded"),
+        Face("dancing", "Dancing Script"), Face("parisienne", "Parisienne"), Face("lobster", "Lobster"), Face("comfortaa", "Comfortaa"),
+        Face("baloo", "Baloo"), Face("poppins", "Poppins"), Face("poppins_bold", "Poppins Bold"), Face("abril", "Abril Fatface"),
         Face("sys_sans", "Phone", "sans-serif"), Face("sys_medium", "Phone Medium", "sans-serif-medium"),
         Face("sys_serif", "Phone Serif", "serif"), Face("sys_mono", "Phone Mono", "monospace"),
     )

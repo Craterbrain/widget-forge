@@ -52,8 +52,8 @@ object CanvasRenderer {
                 c.rotate(l.rotate + spin, px, py)
             }
             when (l) {
-                is Layer.Text -> text(ctx, c, p, t, interpolate(l.text, input.vars), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, l.shadow, w, h, null, l.caps, l.spacing)
-                is Layer.Clock -> if (!(nativeClocks && l.isNative(t))) text(ctx, c, p, t, Vars.clockText(ctx, l), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, 0f, w, h, null, l.caps, l.spacing)
+                is Layer.Text -> text(ctx, c, p, t, interpolate(l.text, input.vars), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, l.shadow, w, h, null, l.caps, l.spacing, l.color2)
+                is Layer.Clock -> if (!(nativeClocks && l.isNative(t))) text(ctx, c, p, t, Vars.clockText(ctx, l), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, 0f, w, h, null, l.caps, l.spacing, l.color2)
                 is Layer.Shape -> shape(c, p, t, l, w, h)
                 is Layer.Ring -> ring(c, p, t, l, input.vars, w, h)
                 is Layer.Calendar -> calendar(ctx, c, p, t, l, w, h)
@@ -88,7 +88,7 @@ object CanvasRenderer {
 
     private fun text(
         ctx: Context, c: Canvas, p: Paint, t: Template, s: String, x: Float, y: Float, size: Float, color: Ink,
-        font: String, align: Align, alpha: Float, shadow: Float, w: Int, h: Int, maxWidth: Float?, caps: Boolean = false, spacing: Float = 0f,
+        font: String, align: Align, alpha: Float, shadow: Float, w: Int, h: Int, maxWidth: Float?, caps: Boolean = false, spacing: Float = 0f, color2: Ink? = null,
     ) {
         val s = if (caps) s.uppercase() else s
         p.color = t.color(color); p.alpha = (p.alpha * alpha).toInt()
@@ -101,6 +101,10 @@ object CanvasRenderer {
         val fm = p.fontMetrics
         val lineH = (fm.descent - fm.ascent) * 0.92f
         val top = y * h - lineH * (lines.size - 1) / 2
+        if (color2 != null) { // fades from the first colour at the top of the text to the second at the bottom
+            val half = lineH * lines.size / 2
+            p.shader = LinearGradient(0f, y * h - half, 0f, y * h + half, t.color(color), t.color(color2), Shader.TileMode.CLAMP)
+        }
         lines.forEachIndexed { i, line -> c.drawText(line, x * w, top + i * lineH - (fm.ascent + fm.descent) / 2, p) }
     }
 
@@ -250,7 +254,7 @@ object CanvasRenderer {
             val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000) }
             c.drawPath(path, sp)
         }
-        val file = if (l.src.startsWith("asset:")) l.src else if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else input.photos[l.param]
+        val file = if (l.src.startsWith("asset:")) l.src else if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else PhotoChoice.pick(input.photos[l.param], l.cycleMin, input.now.timeInMillis)
         val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64), ctx)
         c.save(); c.clipPath(path)
         if (bmp != null) {

@@ -29,6 +29,14 @@ object FaceLayouts {
         "fredoka" -> R.font.fredoka
         "shrikhand" -> R.font.shrikhand
         "unbounded" -> R.font.unbounded
+        "dancing" -> R.font.dancing
+        "parisienne" -> R.font.parisienne
+        "lobster" -> R.font.lobster
+        "comfortaa" -> R.font.comfortaa
+        "baloo" -> R.font.baloo
+        "poppins" -> R.font.poppins
+        "poppins_bold" -> R.font.poppins_bold
+        "abril" -> R.font.abril
         else -> 0
     }
 

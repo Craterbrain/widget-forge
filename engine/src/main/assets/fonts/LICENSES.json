@@ -96,5 +96,61 @@
   "style": "normal",
   "license": "OFL-1.1",
   "source": "https://fontsource.org/fonts/unbounded"
+ },
+ "dancing": {
+  "family": "Dancing Script",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/dancing-script"
+ },
+ "parisienne": {
+  "family": "Parisienne",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/parisienne"
+ },
+ "lobster": {
+  "family": "Lobster",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/lobster"
+ },
+ "comfortaa": {
+  "family": "Comfortaa",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/comfortaa"
+ },
+ "baloo": {
+  "family": "Baloo 2",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/baloo-2"
+ },
+ "poppins": {
+  "family": "Poppins",
+  "weight": 500,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/poppins"
+ },
+ "poppins_bold": {
+  "family": "Poppins",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/poppins"
+ },
+ "abril": {
+  "family": "Abril Fatface",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/abril-fatface"
  }
 }

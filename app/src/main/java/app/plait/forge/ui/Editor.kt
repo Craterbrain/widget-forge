@@ -71,6 +71,8 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
         change(extra(t).let { it.copy(layers = it.layers + l) }); sel = t.layers.lastIndex; tab = 0
     }
 
+    val fontPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addFont(ctx, uri, t, ::change) }
+
     BackHandlerCompat { if (dirty) leaving = true else onClose() }
 
     Scaffold2(
@@ -99,7 +101,11 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                     .verticalScroll(rememberScrollState()).padding(16.dp),
             ) {
                 when (tab) {
-                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addTextParam = { i ->
+                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addFont = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }, setGallery = { i, on ->
+                        val l = t.layers[i] as Layer.Image
+                        change(t.copy(params = t.params.map { if (it.id == l.param) it.copy(type = if (on) ParamType.GALLERY else ParamType.IMAGE, label = if (on) "Photos" else "Photo") else it },
+                            layers = t.layers.toMutableList().also { it[i] = l.copy(cycleMin = if (on) 60 else 0) }))
+                    }, addTextParam = { i ->
                         val l = t.layers[i] as Layer.Text
                         val id = nextParamId(t, "text")
                         change(t.copy(params = t.params + Param(id, ParamType.TEXT, "Words", l.text), layers = t.layers.toMutableList().also { it[i] = l.copy(text = "{$id}") }))
@@ -122,6 +128,20 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
     if (leaving) PlaitDialog("Leave without saving?", "Leave", { leaving = false; onClose() }, { leaving = false }, dismiss = "Keep editing", destructive = true) {
         Text("Your changes to this design will be lost.")
     }
+}
+
+/** Bring a .ttf or .otf into the design: checked to be a real font, kept in the design's own folder (a scratch one until it is saved). */
+private fun addFont(ctx: android.content.Context, uri: android.net.Uri, t: Template, change: (Template, String) -> Unit) {
+    runCatching {
+        val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        require(bytes.size in 1000..6_000_000) { "size" }
+        val name = (ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "font.ttf")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_").let { if (it.endsWith(".ttf", true) || it.endsWith(".otf", true)) it else "$it.ttf" }
+        val dir = t.dir?.let { java.io.File(it) } ?: java.io.File(ctx.cacheDir, "editor-" + java.util.UUID.randomUUID().toString().take(8))
+        val f = java.io.File(dir, "fonts/$name").also { it.parentFile?.mkdirs(); it.writeBytes(bytes) }
+        android.graphics.fonts.Font.Builder(f).build() // throws if it is not a font
+        change(t.copy(dir = dir.path), "")
+    }.onFailure { android.widget.Toast.makeText(ctx, "That file isn't a font Widget Forge can use", android.widget.Toast.LENGTH_LONG).show() }
 }
 
 @Composable
@@ -200,6 +220,10 @@ private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, 
             PlaitLabelTile("Arch", PlaitIcon.CropSquare, { add(Layer.Shape(ShapeKind.ARCH, .5f, .5f, .4f, .6f, 0f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Flower", PlaitIcon.Spark, { add(Layer.Shape(ShapeKind.SCALLOP, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .6f), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Month", PlaitIcon.Today, { add(Layer.Calendar(.5f, .55f, .8f, .65f, "quicksand", "@ink", "@accent", "#ffffff"), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Slideshow", PlaitIcon.Slideshow, {
+                val id = nextParamId(t, "photos")
+                add(Layer.Image(id, .5f, .5f, .7f, .7f, ShapeKind.RECT, .1f, cycleMin = 60)) { it.copy(params = it.params + Param(id, ParamType.GALLERY, "Photos")) }
+            }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Photo", PlaitIcon.Image, {
                 val id = nextParamId(t, "photo")
                 add(Layer.Image(id, .5f, .5f, .6f, .6f, ShapeKind.RECT, .1f)) { it.copy(params = it.params + Param(id, ParamType.IMAGE, "Photo")) }

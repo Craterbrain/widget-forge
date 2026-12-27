@@ -335,6 +335,20 @@ add("art_wisteria_days", "Wisteria days", "Art", "small", [
     text("{ev}", .5, .22, .1, "#ffffff", "cormorant_italic"), text("{day_days}", .5, .52, .34, "#ffffff", "playfair"), text("days", .5, .78, .11, "#ffffff", "cormorant_italic")],
     [dict(id="ev", type="text", label="Counting down to", default="spring"), dict(id="day", type="date", label="Date", default="+90")], radius=.2)
 
+# ---------------- Slideshows and gradient type ----------------
+add("photo_flip", "Photo flip", "Photos", "small", [
+    rect(.5, .5, .86, .92, "#ffffff", .05, shadow=.02, rotate=-3),
+    image("photos", .5, .45, .76, .68, radius=.03, rotate=-3, cycleMin=60), text("{caption}", .5, .88, .09, "#444444", "caveat", rotate=-3), text("♡", .86, .12, .1, "@accent")],
+    [dict(id="photos", type="gallery", label="Photos"), dict(id="caption", type="text", label="Caption", default="our year")], radius=.2)
+add("photo_slideshow_wide", "Slideshow", "Photos", "medium", [
+    image("photos", .5, .5, .94, .9, radius=.14, border="@card", borderWidth=.012, shadow=.015, cycleMin=30),
+    glass(.22, .78, .3, .22, .5), clock("h:mm", .22, .78, .16, "#ffffff", "quicksand_bold")], [dict(id="photos", type="gallery", label="Photos")], radius=.2)
+add("gradient_time", "Sunset time", "Clocks", "small", [
+    clock("h:mm", .5, .44, .3, "@accent", "pacifico", color2="@ink"), clock("EEEE", .5, .72, .1, "@accent", "quicksand_bold"), text("✦", .85, .15, .09, "@accent")], radius=.25)
+add("gradient_name", "Gradient name", "Notes", "medium", [
+    text("{name}", .5, .5, .6, "@accent", "dancing", color2="@ink"), text("✧", .08, .25, .14, "@accent"), text("✦", .93, .78, .12, "@accent")],
+    [dict(id="name", type="text", label="Name", default="Mia")], radius=.22)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

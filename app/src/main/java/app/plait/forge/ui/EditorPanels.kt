@@ -84,21 +84,25 @@ fun ColorSheet(start: Int, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     }
 }
 
-/** Each font shown in itself, so choosing is by eye. */
+/** Each font shown in itself, so choosing is by eye; fonts the person added to this design come first, and "Add a font" brings in a .ttf or .otf. */
 @Composable
-fun FontRow(current: String, onPick: (String) -> Unit) {
+fun FontRow(current: String, t: Template, onPick: (String) -> Unit, onAdd: () -> Unit) {
     val ctx = LocalContext.current
+    val own = remember(t.dir, current) { java.io.File(t.dir ?: "", "fonts").listFiles { f -> f.name.endsWith(".ttf", true) || f.name.endsWith(".otf", true) }.orEmpty().map { "file:fonts/" + it.name } }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Font", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Fonts.faces.forEach { f ->
-                val sel = f.id == current
+            Box(Modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onAdd).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Text("+ Add a font", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+            (own.map { it to it.substringAfterLast('/').substringBeforeLast('.') } + Fonts.faces.map { it.id to it.label }).forEach { (id, label) ->
+                val sel = id == current
                 Box(
                     Modifier.clip(MaterialTheme.shapes.medium)
                         .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
                         .border(if (sel) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(0.dp, Color.Transparent), MaterialTheme.shapes.medium)
-                        .clickable { onPick(f.id) }.padding(horizontal = 14.dp, vertical = 10.dp),
-                ) { Text(f.label, style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, f.id)), fontSize = 18.sp), color = MaterialTheme.colorScheme.onSurface) }
+                        .clickable { onPick(id) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                ) { Text(label, style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, id, t.dir)), fontSize = 18.sp), color = MaterialTheme.colorScheme.onSurface) }
             }
         }
     }
@@ -110,7 +114,7 @@ fun AlignRow(current: Align, onPick: (Align) -> Unit) =
 
 /** The controls for the selected layer. [edit] replaces layer [index] with what the lambda returns, merging fast changes into one undo step. */
 @Composable
-fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit, changeIcon: () -> Unit = {}) {
+fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit, changeIcon: () -> Unit = {}, addFont: () -> Unit = {}, setGallery: (Int, Boolean) -> Unit = { _, _ -> }) {
     val l = t.layers.getOrNull(index)
     if (l == null) { Text("Tap something on the widget to edit it, or add a layer.", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,9 +124,11 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                     help = "Use {battery_pct}, {year_pct} or a name you ask for")
                 val param = Template.VARIABLE.matchEntire(l.text)?.groupValues?.get(1)?.let { id -> t.params.firstOrNull { it.id == id && it.type == ParamType.TEXT } }
                 PlaitSwitchRow("Ask when adding the widget", param != null) { on -> if (on) addTextParam(index) }
-                FontRow(l.font) { f -> edit("font") { (it as Layer.Text).copy(font = f) } }
+                FontRow(l.font, t, { f -> edit("font") { (it as Layer.Text).copy(font = f) } }, addFont)
                 SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Text).copy(size = v) } })
                 ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Text).copy(color = c) } }
+                PlaitSwitchRow("Fade to a second colour", l.color2 != null) { v -> edit("color2") { (it as Layer.Text).copy(color2 = if (v) "@accent" else null) } }
+                l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Text).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Text).copy(align = a) } }
                 SliderRow("Glow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Text).copy(shadow = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Text).copy(rotate = v) } }) { "${it.toInt()}°" }
@@ -135,9 +141,11 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 }
                 PlaitTextField(l.format, { v -> edit("format") { (it as Layer.Clock).copy(format = v, format24 = TemplateJson.derive24(v)) } }, "Pattern",
                     error = if (Vars.validFormat(l.format)) null else "Not a valid pattern", help = "h hour, mm minute, EEEE weekday, MMMM month, d day")
-                FontRow(l.font) { f -> edit("font") { (it as Layer.Clock).copy(font = f) } }
+                FontRow(l.font, t, { f -> edit("font") { (it as Layer.Clock).copy(font = f) } }, addFont)
                 SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Clock).copy(size = v) } })
                 ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Clock).copy(color = c) } }
+                PlaitSwitchRow("Fade to a second colour", l.color2 != null) { v -> edit("color2") { (it as Layer.Clock).copy(color2 = if (v) "@accent" else null) } }
+                l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Clock).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Clock).copy(align = a) } }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Clock).copy(alpha = v) } })
             }
@@ -186,7 +194,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
             }
             is Layer.Calendar -> {
                 Text("This month, with today in a bubble.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                FontRow(l.font) { f -> edit("font") { (it as Layer.Calendar).copy(font = f) } }
+                FontRow(l.font, t, { f -> edit("font") { (it as Layer.Calendar).copy(font = f) } }, addFont)
                 ColorRow("Numbers", l.color, t) { c -> edit("color") { (it as Layer.Calendar).copy(color = c) } }
                 ColorRow("Today", l.accent, t) { c -> edit("accent") { (it as Layer.Calendar).copy(accent = c) } }
                 ColorRow("Today's number", l.onAccent, t) { c -> edit("onAccent") { (it as Layer.Calendar).copy(onAccent = c) } }
@@ -207,6 +215,14 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
             }
             is Layer.Image -> {
                 Text("The photo is chosen when the widget is added.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                val gallery = t.params.firstOrNull { it.id == l.param }?.type == ParamType.GALLERY
+                PlaitSwitchRow("Slideshow of several photos", gallery) { v -> setGallery(index, v) }
+                if (gallery) {
+                    Text("Change photo every", style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to "Never", 15 to "15 min", 60 to "Hour", 360 to "6 hours", 1440 to "Day").forEach { (m, n) -> PlaitFilterChip(n, l.cycleMin == m, { edit("cycle") { (it as Layer.Image).copy(cycleMin = m) } }) }
+                    }
+                }
                 ShapeKindRow(l.kind) { k -> edit("kind") { (it as Layer.Image).copy(kind = k) } }
                 SliderRow("Width", l.w, 0.1f..1.5f, { v -> edit("w") { (it as Layer.Image).copy(w = v) } })
                 SliderRow("Height", l.h, 0.1f..1.5f, { v -> edit("h") { (it as Layer.Image).copy(h = v) } })

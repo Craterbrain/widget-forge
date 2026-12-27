@@ -38,6 +38,8 @@ sealed interface Layer {
         val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val font: String = DEFAULT_FONT, val align: Align = Align.CENTER, val shadow: Float = 0f,
         override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
+        /** A second colour: the text fades from [color] at the top to this at the bottom. */
+        val color2: Ink? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A date or time pattern (`h:mm`, `EEE, MMM d`) shown by a native TextClock, so it ticks with no wakeups. Cannot rotate. */
@@ -47,6 +49,7 @@ sealed interface Layer {
         val caps: Boolean = false, val spacing: Float = 0f,
         /** Show the time this many minutes from now (a clock for the next or previous minute); a native TextClock cannot, so it is drawn. */
         val shiftMin: Int = 0,
+        val color2: Ink? = null,
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
@@ -111,10 +114,12 @@ sealed interface Layer {
         val src: String = "", override val tap: String = "",
         /** Paint the picture one colour (an imported widget's "colorize"). */
         val tint: Ink? = null,
+        /** With several photos (a gallery parameter): show the next one every this many minutes; 0 keeps the first. */
+        val cycleMin: Int = 0,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
-enum class ParamType { TEXT, DATE, IMAGE }
+enum class ParamType { TEXT, DATE, IMAGE, GALLERY }
 
 /**
  * Something the person fills in when they add the widget: a name, a date, a photo.
@@ -147,7 +152,7 @@ data class Template(
 
     /** True when the bitmap shows something that changes: it must be redrawn on a schedule. */
     val needsRedraw: Boolean
-        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Shape && it.spin.isNotEmpty() } || layers.any { it is Layer.Ring || it is Layer.Calendar || (it is Layer.Icon && it.icon.contains('{')) || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
+        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Shape && it.spin.isNotEmpty() } || layers.any { it is Layer.Image && it.cycleMin > 0 } || layers.any { it is Layer.Ring || it is Layer.Calendar || (it is Layer.Icon && it.icon.contains('{')) || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
 
     /** Resolve an [Ink] to ARGB. An unknown role is hot magenta so a typo is visible, never invisible. */
     fun color(ink: Ink): Int = if (ink.startsWith("@")) palette[ink.drop(1)] ?: 0xFFFF00FF.toInt() else TemplateJson.parseColor(ink) ?: 0xFFFF00FF.toInt()
@@ -165,6 +170,6 @@ data class Template(
 }
 
 /** Native only when a TextClock can do everything the layer asks: a system face, plain case and spacing, and a design that fills the widget. */
-fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && shiftMin == 0 && t.designAspect == null
+fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && shiftMin == 0 && color2 == null && t.designAspect == null
 
 const val DEFAULT_FONT = "quicksand"

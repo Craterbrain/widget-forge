@@ -38,17 +38,31 @@ class Library(private val ctx: Context) {
     } else builtIn().firstOrNull { it.id == id }
 
     /** Saves an imported widget: its JSON plus the fonts and pictures that came with it, in a folder of its own. */
-    fun saveImported(r: app.plait.forge.engine.kwgt.KwgtImport.Result): String {
+    fun saveImported(r: app.plait.forge.engine.kwgt.KwgtImport.Result): String = saveWithFiles(r.template, r.files)
+
+    fun saveImported(r: app.plait.forge.engine.pack.Pack.Result): String = saveWithFiles(r.template.copy(category = "Mine"), r.files)
+
+    /** Writes [t] as a new design of the person's own with [files] (paths such as `fonts/x.ttf`) beside it. */
+    fun saveWithFiles(t: Template, files: Map<String, ByteArray>): String {
         val id = "u:" + UUID.randomUUID().toString().take(8)
         val folder = File(dir, id.drop(2))
-        r.files.forEach { (name, bytes) -> File(folder, name).also { it.parentFile?.mkdirs() }.writeBytes(bytes) }
-        File(dir, id.drop(2) + ".json").writeText(TemplateJson.toJson(r.template.copy(id = id)))
+        files.forEach { (name, bytes) -> File(folder, name).also { it.parentFile?.mkdirs() }.writeBytes(bytes) }
+        File(dir, id.drop(2) + ".json").writeText(TemplateJson.toJson(t.copy(id = id)))
         return id
+    }
+
+    /** Adds a file to the design's own folder (a font the person imported), creating the folder; returns its path inside it. */
+    fun addFile(id: String, path: String, bytes: ByteArray) {
+        require(id.startsWith("u:") && app.plait.forge.engine.pack.Pack.safe(path))
+        File(File(dir, id.drop(2)), path).also { it.parentFile?.mkdirs() }.writeBytes(bytes)
     }
 
     /** Writes [t] as a design of the person's own and returns its id. A built-in or unsaved template gets a new id. */
     fun save(t: Template): String {
         val id = if (t.id.startsWith("u:")) t.id else "u:" + UUID.randomUUID().toString().take(8)
+        // fonts and pictures that sit in another folder (a scratch folder while editing) move in with the design
+        val own = File(dir, id.drop(2))
+        t.dir?.let { src -> if (File(src).canonicalPath != own.canonicalPath) app.plait.forge.engine.pack.Pack.filesOf(t).forEach { f -> File(src, f).takeIf { it.isFile }?.copyTo(File(own, f).also { it.parentFile?.mkdirs() }, overwrite = true) } }
         File(dir, id.drop(2) + ".json").writeText(TemplateJson.toJson(t.copy(id = id, category = "Mine")))
         return id
     }

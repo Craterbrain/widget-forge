@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         // Opening the app is a good moment to bring every placed widget up to date (wallpaper colours, light/dark, a changed design).
         Widgets.updateAll(this)
         Thread { Widgets.publishPreviews(applicationContext) }.start()
-        setContent { ForgeRoot { ForgeApp(widgetId = id, configuring = false, onDone = { finish() }, importUri = importUri) } }
+        setContent { ForgeRoot { ForgeApp(widgetId = id, configuring = false, onDone = { finish() }, importUri = importUri, onImportUsed = { importUri = null; setIntent(Intent(this, MainActivity::class.java)) }) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -37,5 +37,6 @@ class MainActivity : ComponentActivity() {
 
     private fun takeImport(i: Intent) {
         if (i.action == Intent.ACTION_VIEW && i.data != null) importUri = i.data
+        if (i.action == Intent.ACTION_SEND) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.let { importUri = it }
     }
 }

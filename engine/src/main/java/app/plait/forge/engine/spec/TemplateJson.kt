@@ -26,7 +26,7 @@ object TemplateJson {
             for (i in 0 until (pa?.length() ?: 0)) {
                 val p = pa!!.optJSONObject(i) ?: continue
                 val type = runCatching { ParamType.valueOf(p.optString("type").uppercase()) }.getOrNull()
-                if (type == null || p.optString("id").isBlank()) { problems += "param $i: needs id and type text|date|image"; continue }
+                if (type == null || p.optString("id").isBlank()) { problems += "param $i: needs id and type text|date|image|gallery"; continue }
                 add(Param(p.getString("id"), type, p.optString("label", p.getString("id")), p.optString("default")))
             }
         }
@@ -40,7 +40,7 @@ object TemplateJson {
         }
         val perFont = layers.filterIsInstance<Layer.Clock>().filter { Fonts.isSystem(it.font) }.groupBy { it.font }
         perFont.forEach { (f, l) -> if (l.size > MAX_CLOCKS_PER_FONT) problems += "${l.size} clock layers in font '$f'; only the first $MAX_CLOCKS_PER_FONT show" }
-        val imageParams = params.filter { it.type == ParamType.IMAGE }.map { it.id }.toSet()
+        val imageParams = params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.map { it.id }.toSet()
         layers.filterIsInstance<Layer.Image>().filter { it.src.isEmpty() && it.param !in imageParams }.forEach { problems += "image layer uses unknown param '${it.param}'" }
         val t = Template(
             id, name, o.optString("category", "Mine"), size, fill(o.opt("bg"), "#202020"), f(o, "radius", 0.16f),
@@ -59,12 +59,12 @@ object TemplateJson {
             .let { if (Fonts.isKnown(it)) it else DEFAULT_FONT }
         return when (val type = l.optString("type")) {
             "text" -> Layer.Text(l.optString("text"), f(l, "x"), f(l, "y"), f(l, "size", 0.1f), l.optString("color", "#ffffff"),
-                face, align(l), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"))
+                face, align(l), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optString("color2").ifBlank { null })
             "clock" -> {
                 val fmt = l.optString("format")
                 if (fmt.isBlank()) problems += "layer $i: clock without format"
                 Layer.Clock(fmt, l.optString("format24").ifBlank { derive24(fmt) }, f(l, "x"), f(l, "y"), f(l, "size", 0.1f),
-                    l.optString("color", "#ffffff"), face, align(l), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optInt("shiftMin"))
+                    l.optString("color", "#ffffff"), face, align(l), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optInt("shiftMin"), l.optString("color2").ifBlank { null })
             }
             "icon" -> Layer.Icon(l.optString("icon"), f(l, "x"), f(l, "y"), f(l, "size", 0.2f), l.optString("color", "#ffffff"), f(l, "weight", 1f),
                 f(l, "rotate"), f(l, "alpha", 1f), l.optString("tap"))
@@ -81,7 +81,7 @@ object TemplateJson {
                 l.optString("value"), f(l, "alpha", 1f))
             "image" -> Layer.Image(l.optString("param"), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"),
                 shapeKind(l.optString("shape", "rect")), f(l, "radius"),
-                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null })
+                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"))
             else -> { problems += "layer $i: unknown type '$type'"; null }
         }
     }
@@ -150,15 +150,15 @@ object TemplateJson {
         fun common() { if (l.rotate != 0f) put("rotate", l.rotate); if (l.alpha != 1f) put("alpha", l.alpha) }
         put("x", l.x).put("y", l.y)
         when (l) {
-            is Layer.Text -> { put("type", "text").put("text", l.text).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.shadow != 0f) put("shadow", l.shadow); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); common() }
-            is Layer.Clock -> { put("type", "clock").put("format", l.format).put("format24", l.format24).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); if (l.shiftMin != 0) put("shiftMin", l.shiftMin); common() }
+            is Layer.Text -> { put("type", "text").put("text", l.text).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.shadow != 0f) put("shadow", l.shadow); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); l.color2?.let { put("color2", it) }; common() }
+            is Layer.Clock -> { put("type", "clock").put("format", l.format).put("format24", l.format24).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); if (l.shiftMin != 0) put("shiftMin", l.shiftMin); l.color2?.let { put("color2", it) }; common() }
             is Layer.Shape -> { put("type", l.kind.name.lowercase()).put("w", l.w).put("h", l.h).put("radius", l.radius).put("fill", fillJson(l.fill)); l.stroke?.let { put("stroke", it).put("strokeWidth", l.strokeWidth) }; if (l.shadow != 0f) put("shadow", l.shadow)
                 if (l.sweep != 360f) put("sweep", l.sweep); if (l.spin.isNotEmpty()) put("spin", l.spin); if (l.pivotX >= 0f) put("pivotX", l.pivotX).put("pivotY", l.pivotY); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
             is Layer.Ticks -> { put("type", "ticks").put("size", l.size).put("count", l.count).put("w", l.w).put("h", l.h).put("color", l.color); if (l.round) put("round", true); if (l.value.isNotEmpty()) put("value", l.value); common() }
             is Layer.Icon -> { put("type", "icon").put("icon", l.icon).put("size", l.size).put("color", l.color); if (l.weight != 1f) put("weight", l.weight); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
             is Layer.Calendar -> { put("type", "calendar").put("w", l.w).put("h", l.h).put("font", l.font).put("color", l.color).put("accent", l.accent).put("onAccent", l.onAccent).put("weekdays", l.weekdays); common() }
             is Layer.Ring -> { put("type", "ring").put("w", l.w).put("h", l.h).put("stroke", l.stroke).put("color", l.color).put("value", l.value); common() }
-            is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.tint?.let { put("tint", it) }; if (l.tap.isNotEmpty()) put("tap", l.tap); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); common() }
+            is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.tint?.let { put("tint", it) }; if (l.cycleMin != 0) put("cycleMin", l.cycleMin); if (l.tap.isNotEmpty()) put("tap", l.tap); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); common() }
         }
     }
 }
@@ -166,8 +166,8 @@ object TemplateJson {
 fun Fill.inks(): List<Ink> = when (this) { is Fill.Solid -> listOf(color); is Fill.Linear -> colors }
 
 fun Layer.inks(): List<Ink> = when (this) {
-    is Layer.Text -> listOf(color)
-    is Layer.Clock -> listOf(color)
+    is Layer.Text -> listOfNotNull(color, color2)
+    is Layer.Clock -> listOfNotNull(color, color2)
     is Layer.Shape -> fill.inks() + listOfNotNull(stroke)
     is Layer.Ring -> listOf(color)
     is Layer.Calendar -> listOf(color, accent, onAccent)

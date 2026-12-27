@@ -45,7 +45,7 @@ object Vars {
                     // a countdown ring that fills as the date nears: 0 a year out, 100 on the day
                     put("${p.id}_ring", "${((365 - until.coerceIn(0, 365)) * 100 / 365)}")
                 }
-                ParamType.IMAGE -> {}
+                ParamType.IMAGE, ParamType.GALLERY -> {}
             }
         }
     }

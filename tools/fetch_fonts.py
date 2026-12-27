@@ -23,6 +23,14 @@ FACES = {
     "fredoka": ("fredoka", 500, "normal"),
     "shrikhand": ("shrikhand", 400, "normal"),
     "unbounded": ("unbounded", 600, "normal"),
+    "dancing": ("dancing-script", 700, "normal"),
+    "parisienne": ("parisienne", 400, "normal"),
+    "lobster": ("lobster", 400, "normal"),
+    "comfortaa": ("comfortaa", 700, "normal"),
+    "baloo": ("baloo-2", 700, "normal"),
+    "poppins": ("poppins", 500, "normal"),
+    "poppins_bold": ("poppins", 700, "normal"),
+    "abril": ("abril-fatface", 400, "normal"),
 }
 out = os.path.join(ROOT, "engine/src/main/res/font"); os.makedirs(out, exist_ok=True)
 lic = {}
