@@ -1,0 +1,100 @@
+{
+ "playfair": {
+  "family": "Playfair Display",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/playfair-display"
+ },
+ "playfair_bold": {
+  "family": "Playfair Display",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/playfair-display"
+ },
+ "playfair_italic": {
+  "family": "Playfair Display",
+  "weight": 400,
+  "style": "italic",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/playfair-display"
+ },
+ "dmserif": {
+  "family": "DM Serif Display",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/dm-serif-display"
+ },
+ "cormorant_italic": {
+  "family": "Cormorant Garamond",
+  "weight": 500,
+  "style": "italic",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/cormorant-garamond"
+ },
+ "pacifico": {
+  "family": "Pacifico",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/pacifico"
+ },
+ "sacramento": {
+  "family": "Sacramento",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/sacramento"
+ },
+ "greatvibes": {
+  "family": "Great Vibes",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/great-vibes"
+ },
+ "caveat": {
+  "family": "Caveat",
+  "weight": 600,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/caveat"
+ },
+ "quicksand": {
+  "family": "Quicksand",
+  "weight": 500,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/quicksand"
+ },
+ "quicksand_bold": {
+  "family": "Quicksand",
+  "weight": 700,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/quicksand"
+ },
+ "fredoka": {
+  "family": "Fredoka",
+  "weight": 500,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/fredoka"
+ },
+ "shrikhand": {
+  "family": "Shrikhand",
+  "weight": 400,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/shrikhand"
+ },
+ "unbounded": {
+  "family": "Unbounded",
+  "weight": 600,
+  "style": "normal",
+  "license": "OFL-1.1",
+  "source": "https://fontsource.org/fonts/unbounded"
+ }
+}

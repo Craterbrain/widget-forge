@@ -8,9 +8,14 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import app.plait.forge.engine.Catalog
+import app.plait.forge.engine.Library
+import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
+import app.plait.forge.engine.spec.ParamType
+import app.plait.forge.engine.spec.Template
 import java.util.Calendar
 
 abstract class ForgeProvider : AppWidgetProvider() {
@@ -22,7 +27,11 @@ abstract class ForgeProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, newOptions: Bundle) =
         Widgets.update(ctx, mgr, id)
 
-    override fun onDeleted(ctx: Context, ids: IntArray) = WidgetStore(ctx).forget(ids)
+    override fun onDeleted(ctx: Context, ids: IntArray) {
+        val store = WidgetStore(ctx)
+        ids.forEach { id -> store.get(id)?.let { Photos.deleteFor(it) } }
+        store.forget(ids)
+    }
 }
 
 class SmallWidget : ForgeProvider()
@@ -37,13 +46,25 @@ object Widgets {
         return providers.flatMap { m.getAppWidgetIds(ComponentName(ctx, it)).toList() }
     }
 
+    /** The template a widget shows, with its colourway applied. */
+    fun templateOf(lib: Library, i: Instance): Template? = lib.get(i.template)?.withColorway(i.colorway)
+
+    fun inputFor(ctx: Context, t: Template, i: Instance) = RenderInput(
+        Vars.collect(ctx, t.params, i.values),
+        t.params.filter { it.type == ParamType.IMAGE }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap(),
+    )
+
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
         val store = WidgetStore(ctx)
         // A pinned widget may never see the config screen, so it claims the template chosen in the app.
-        val tid = store.templateOf(id) ?: store.takePending()?.also { store.assign(id, it) } ?: return
-        val t = Catalog.load(ctx, tid) ?: return
+        val inst = store.get(id) ?: store.takePending()?.also { store.put(id, it) } ?: return
+        val t = templateOf(Library(ctx), inst) ?: return
         val sizes = WidgetViews.sizesOf(mgr.getAppWidgetOptions(id), t)
-        mgr.updateAppWidget(id, WidgetViews.build(ctx, t, sizes))
+        val tap = PendingIntent.getActivity(
+            ctx, id, Intent(ctx, MainActivity::class.java).setData(Uri.parse("forge://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        mgr.updateAppWidget(id, WidgetViews.build(ctx, t, inputFor(ctx, t, inst), sizes, tap))
     }
 
     fun updateAll(ctx: Context) {
@@ -51,26 +72,37 @@ object Widgets {
         ids(ctx).forEach { update(ctx, m, it) }
     }
 
-    /** True when some placed widget has bitmap content that goes stale (a clock-only widget never does). */
-    fun anyNeedsRedraw(ctx: Context): Boolean {
-        val store = WidgetStore(ctx)
-        return ids(ctx).any { id -> store.templateOf(id)?.let { Catalog.load(ctx, it)?.needsRedraw } == true }
+    fun redrawNeed(ctx: Context): Need {
+        val store = WidgetStore(ctx); val lib = Library(ctx)
+        val ts = ids(ctx).mapNotNull { id -> store.get(id)?.let { templateOf(lib, it) } }
+        return when { ts.any { it.ticksEveryMinute } -> Need.MINUTE; ts.any { it.needsRedraw } -> Need.SLOW; else -> Need.NONE }
     }
 }
 
 /**
- * Redraws widgets whose bitmap shows data. Only while such a widget exists, and never more than every 15 minutes
- * (inexact, so the system can batch it), plus once just after midnight for anything built from the date.
+ * Redraws widgets whose picture shows something that changes. Only while such a widget exists:
+ * - every minute, on the minute, if a clock in a bundled font is drawn into the picture (exact alarm: a clock that is
+ *   late is a broken clock; this is what USE_EXACT_ALARM is for);
+ * - otherwise at most every 15 minutes (inexact, so the system can batch it) and once just after midnight.
  */
 class Redraw : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) { Widgets.updateAll(ctx); schedule(ctx) }
+    override fun onReceive(ctx: Context, i: Intent) {
+        Widgets.updateAll(ctx); schedule(ctx)
+    }
 
     companion object {
         fun schedule(ctx: Context) {
             val am = ctx.getSystemService(AlarmManager::class.java)
             val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, Redraw::class.java), PendingIntent.FLAG_IMMUTABLE)
-            if (!Widgets.anyNeedsRedraw(ctx)) { am.cancel(pi); return }
+            val need = Widgets.redrawNeed(ctx)
+            if (need == Need.NONE) { am.cancel(pi); return }
             val now = System.currentTimeMillis()
+            if (need == Need.MINUTE) {
+                val next = (now / 60_000 + 1) * 60_000 + 200
+                if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+                else am.setWindow(AlarmManager.RTC_WAKEUP, next, 30_000, pi)
+                return
+            }
             val midnight = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, 1)
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 5); set(Calendar.MILLISECOND, 0)
@@ -78,4 +110,11 @@ class Redraw : BroadcastReceiver() {
             am.setWindow(AlarmManager.RTC, minOf(now + 15 * 60_000, midnight), 5 * 60_000, pi)
         }
     }
+}
+
+enum class Need { NONE, SLOW, MINUTE }
+
+/** Widgets survive a reboot or an update of the app; the redraw alarm does not, so re-arm it. */
+class Rearm : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, i: Intent) { Widgets.updateAll(ctx); Redraw.schedule(ctx) }
 }

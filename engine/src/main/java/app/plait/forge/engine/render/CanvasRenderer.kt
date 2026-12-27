@@ -1,51 +1,158 @@
 package app.plait.forge.engine.render
 
+import android.content.Context
 import android.graphics.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
 
+/** What a render needs besides the template: variable values and the photos the person chose. */
+class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap())
+
 /** Draws a template onto a canvas. One path serves the gallery, the editor and widgets, so they cannot disagree. */
 object CanvasRenderer {
-    /** [nativeClocks]: leave the clock layers out because a widget shows them with TextClock. */
-    fun render(t: Template, vars: Map<String, String>, w: Int, h: Int, nativeClocks: Boolean): Bitmap {
+    /** [nativeClocks]: leave out the clock layers a widget shows with a native TextClock (system faces); the rest are drawn. */
+    fun render(ctx: Context, t: Template, input: RenderInput, w: Int, h: Int, nativeClocks: Boolean): Bitmap {
         val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = t.bg }
-        val r = t.radius * minOf(w, h)
-        c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, p)
-        for (l in t.layers) {
-            p.reset(); p.isAntiAlias = true
-            when (l) {
-                is Layer.Text -> text(c, p, interpolate(l.text, vars), l.x, l.y, l.size, l.color, l.align, l.bold, w, h)
-                is Layer.Clock -> if (!nativeClocks) text(c, p, Vars.clockText(l.format), l.x, l.y, l.size, l.color, l.align, l.bold, w, h)
-                is Layer.Rect -> {
-                    p.color = l.color
-                    val rr = l.radius * minOf(l.w * w, l.h * h)
-                    c.drawRoundRect(l.x * w, l.y * h, (l.x + l.w) * w, (l.y + l.h) * h, rr, rr, p)
-                }
-                is Layer.Ring -> ring(c, p, l, vars, w, h)
-            }
-        }
+        draw(ctx, Canvas(bmp), t, input, w, h, nativeClocks)
         return bmp
     }
 
-    private fun text(c: Canvas, p: Paint, s: String, x: Float, y: Float, size: Float, color: Int, align: Align, bold: Boolean, w: Int, h: Int) {
-        p.color = color
-        p.textSize = size * h
-        p.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        p.textAlign = when (align) { Align.LEFT -> Paint.Align.LEFT; Align.RIGHT -> Paint.Align.RIGHT; Align.CENTER -> Paint.Align.CENTER }
-        val fm = p.fontMetrics
-        c.drawText(s, x * w, y * h - (fm.ascent + fm.descent) / 2, p) // y is the vertical centre of the text
+    /** The box the design occupies in a [w] x [h] canvas: all of it, or, for a design with its own shape, the largest centred box of that shape. */
+    fun designBox(t: Template, w: Int, h: Int): RectF {
+        val a = t.designAspect ?: return RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val bw = minOf(w.toFloat(), h * a); val bh = bw / a
+        return RectF((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2)
     }
 
-    private fun ring(c: Canvas, p: Paint, l: Layer.Ring, vars: Map<String, String>, w: Int, h: Int) {
+    fun draw(ctx: Context, c: Canvas, t: Template, input: RenderInput, w: Int, h: Int, nativeClocks: Boolean) {
+        if (t.designAspect != null) {
+            val b = designBox(t, w, h)
+            c.save(); c.translate(b.left, b.top)
+            drawDesign(ctx, c, t, input, b.width().toInt(), b.height().toInt(), nativeClocks)
+            c.restore()
+        } else drawDesign(ctx, c, t, input, w, h, nativeClocks)
+    }
+
+    private fun drawDesign(ctx: Context, c: Canvas, t: Template, input: RenderInput, w: Int, h: Int, nativeClocks: Boolean) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = t.radius * minOf(w, h)
+        val clip = Path().apply { addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW) }
+        c.save(); c.clipPath(clip)
+        p.shader = shader(t, t.bg, 0f, 0f, w.toFloat(), h.toFloat())
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        for (l in t.layers) {
+            p.reset(); p.isAntiAlias = true
+            c.save()
+            if (l.rotate != 0f) c.rotate(l.rotate, l.x * w, l.y * h)
+            when (l) {
+                is Layer.Text -> text(ctx, c, p, t, interpolate(l.text, input.vars), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, l.shadow, w, h, null, l.caps, l.spacing)
+                is Layer.Clock -> if (!(nativeClocks && l.isNative(t))) text(ctx, c, p, t, Vars.clockText(ctx, l), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, 0f, w, h, null, l.caps, l.spacing)
+                is Layer.Shape -> shape(c, p, t, l, w, h)
+                is Layer.Ring -> ring(c, p, t, l, input.vars, w, h)
+                is Layer.Image -> image(ctx, c, p, t, l, input, w, h)
+            }
+            c.restore()
+        }
+        c.restore()
+    }
+
+    fun shader(t: Template, f: Fill, l: Float, tp: Float, r: Float, b: Float): Shader = when (f) {
+        is Fill.Solid -> LinearGradient(l, tp, r, b, t.color(f.color), t.color(f.color), Shader.TileMode.CLAMP)
+        is Fill.Linear -> {
+            val cx = (l + r) / 2; val cy = (tp + b) / 2
+            val rad = Math.toRadians(f.angle.toDouble())
+            // the gradient line runs across the box at the angle, long enough to touch its far corners
+            val half = (Math.abs(Math.cos(rad)) * (r - l) + Math.abs(Math.sin(rad)) * (b - tp)) / 2
+            val dx = (Math.cos(rad) * half).toFloat(); val dy = (Math.sin(rad) * half).toFloat()
+            LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy, f.colors.map { t.color(it) }.toIntArray(), null, Shader.TileMode.CLAMP)
+        }
+    }
+
+    /** The size a text layer is drawn at: shrunk so [s] fits in [maxWidth] px when given. */
+    fun fitSize(paint: Paint, s: String, size: Float, maxWidth: Float?): Float {
+        if (maxWidth == null || s.isEmpty()) return size
+        paint.textSize = size
+        val widest = s.split("\n").maxOf { paint.measureText(it) }
+        return if (widest <= maxWidth) size else size * maxWidth / widest
+    }
+
+    private fun text(
+        ctx: Context, c: Canvas, p: Paint, t: Template, s: String, x: Float, y: Float, size: Float, color: Ink,
+        font: String, align: Align, alpha: Float, shadow: Float, w: Int, h: Int, maxWidth: Float?, caps: Boolean = false, spacing: Float = 0f,
+    ) {
+        val s = if (caps) s.uppercase() else s
+        p.color = t.color(color); p.alpha = (p.alpha * alpha).toInt()
+        p.typeface = Assets.typeface(ctx, font, t.dir)
+        p.letterSpacing = spacing
+        p.textAlign = when (align) { Align.LEFT -> Paint.Align.LEFT; Align.RIGHT -> Paint.Align.RIGHT; Align.CENTER -> Paint.Align.CENTER }
+        p.textSize = fitSize(p, s, size * h, maxWidth ?: availableWidth(x, align, w))
+        if (shadow > 0f) p.setShadowLayer(shadow * h, 0f, shadow * h * 0.4f, 0x55000000)
+        val lines = s.split("\n")
+        val fm = p.fontMetrics
+        val lineH = (fm.descent - fm.ascent) * 0.92f
+        val top = y * h - lineH * (lines.size - 1) / 2
+        lines.forEachIndexed { i, line -> c.drawText(line, x * w, top + i * lineH - (fm.ascent + fm.descent) / 2, p) }
+    }
+
+    /** How wide text anchored at [x] can be before it leaves the canvas (4% margin). */
+    fun availableWidth(x: Float, align: Align, w: Int): Float {
+        val frac = when (align) { Align.CENTER -> 2 * minOf(x, 1 - x); Align.LEFT -> 1 - x; Align.RIGHT -> x }
+        return (frac.coerceAtLeast(0.05f) * w).coerceAtMost(w * 0.96f)
+    }
+
+    private fun shape(c: Canvas, p: Paint, t: Template, l: Layer.Shape, w: Int, h: Int) {
+        val rect = RectF((l.x - l.w / 2) * w, (l.y - l.h / 2) * h, (l.x + l.w / 2) * w, (l.y + l.h / 2) * h)
+        p.shader = shader(t, l.fill, rect.left, rect.top, rect.right, rect.bottom)
+        p.alpha = (255 * l.alpha).toInt()
+        if (l.shadow > 0f) p.setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000)
+        val rr = l.radius * minOf(rect.width(), rect.height())
+        if (l.kind == ShapeKind.ELLIPSE) c.drawOval(rect, p) else c.drawRoundRect(rect, rr, rr, p)
+        if (l.stroke != null && l.strokeWidth > 0f) {
+            val s = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = l.strokeWidth * minOf(w, h); color = t.color(l.stroke); alpha = (255 * l.alpha).toInt() }
+            if (l.kind == ShapeKind.ELLIPSE) c.drawOval(rect, s) else c.drawRoundRect(rect, rr, rr, s)
+        }
+    }
+
+    private fun ring(c: Canvas, p: Paint, t: Template, l: Layer.Ring, vars: Map<String, String>, w: Int, h: Int) {
         val d = minOf(l.w * w, l.h * h)
         val sw = l.stroke * d
         val cx = l.x * w; val cy = l.y * h
-        p.color = l.color; p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.strokeCap = Paint.Cap.ROUND
+        p.color = t.color(l.color); p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.strokeCap = Paint.Cap.ROUND
         val box = RectF(cx - d / 2 + sw / 2, cy - d / 2 + sw / 2, cx + d / 2 - sw / 2, cy + d / 2 - sw / 2)
-        p.alpha = 50; c.drawArc(box, 0f, 360f, false, p); p.alpha = 255
+        p.alpha = (45 * l.alpha).toInt(); c.drawArc(box, 0f, 360f, false, p); p.alpha = (255 * l.alpha).toInt()
         val pct = (vars[l.value]?.toFloatOrNull() ?: 0f).coerceIn(0f, 100f)
         c.drawArc(box, -90f, 360f * pct / 100f, false, p)
+    }
+
+    private fun image(ctx: Context, c: Canvas, p: Paint, t: Template, l: Layer.Image, input: RenderInput, w: Int, h: Int) {
+        val rect = RectF((l.x - l.w / 2) * w, (l.y - l.h / 2) * h, (l.x + l.w / 2) * w, (l.y + l.h / 2) * h)
+        val rr = l.radius * minOf(rect.width(), rect.height())
+        val path = Path().apply { if (l.kind == ShapeKind.ELLIPSE) addOval(rect, Path.Direction.CW) else addRoundRect(rect, rr, rr, Path.Direction.CW) }
+        if (l.shadow > 0f) {
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000) }
+            c.drawPath(path, sp)
+        }
+        val file = if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else input.photos[l.param]
+        val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64))
+        c.save(); c.clipPath(path)
+        if (bmp != null) {
+            // centre-crop to fill
+            val s = maxOf(rect.width() / bmp.width, rect.height() / bmp.height)
+            val dw = bmp.width * s; val dh = bmp.height * s
+            val dst = RectF(rect.centerX() - dw / 2, rect.centerY() - dh / 2, rect.centerX() + dw / 2, rect.centerY() + dh / 2)
+            p.alpha = (255 * l.alpha).toInt(); p.isFilterBitmap = true
+            c.drawBitmap(bmp, null, dst, p)
+        } else {
+            p.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, 0x33FFFFFF.toInt(), 0x22888888, Shader.TileMode.CLAMP)
+            c.drawRect(rect, p)
+            p.reset(); p.isAntiAlias = true; p.textAlign = Paint.Align.CENTER; p.textSize = minOf(rect.width(), rect.height()) * 0.3f
+            p.alpha = 150
+            c.drawText("📷", rect.centerX(), rect.centerY() + p.textSize * 0.35f, p)
+        }
+        c.restore()
+        if (l.border != null && l.borderWidth > 0f) {
+            val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = l.borderWidth * minOf(w, h); color = t.color(l.border) }
+            c.drawPath(path, bp)
+        }
     }
 }

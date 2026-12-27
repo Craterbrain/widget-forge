@@ -17,21 +17,25 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
 7. **Icons:** UI chrome only from `plait-design` (`icons.txt`). Template art may use the sets in `ICONS.md` (license-checked).
 
 ## Milestones
-- **M0 (done 2026-12-26)** prototype -> engine/app split; clock/date/battery/year templates; pin flow; 9 JVM tests.
-- **M1 Solid widgets.** Tap action (open the app / edit); picker previews (`previewLayout` + `setWidgetPreview`); autosize for
-  native text (long dates clip today); midnight/boot redraw (`BOOT_COMPLETED`); verify battery redraw on a real device;
-  measure bitmap memory limit and cap by it; emulator screenshot test of every template at 3 sizes.
-- **M2 Your own designs.** Design store (JSON files in app storage), duplicate/rename/delete, per-widget overrides (colors, text),
-  Compose editor on the same renderer: layer list, drag/resize on canvas, color/size/format panel, undo.
-- **M3 Content layers.** Icon layer (SVG path from Iconoir/Tabler/Lucide, tinted), image layer (Photo Picker, persisted URI, crop,
-  rounded), photo slideshow/flip widget, fonts (bundled OFL set, not 123 MB), gradients, shadows.
-- **M4 Data sources (each opt-in).** Countdown/anniversary (user entries, native chronometer where possible), calendar/schedule
-  (READ_CALENDAR), music (MediaSessionManager + notification listener, transport buttons), steps (Health Connect), weather
-  (Open-Meteo, coarse location; the only INTERNET user, decide on a separate flavor).
-- **M5 Share.** `.forge` pack = zip(spec + assets); import/export; git-hosted catalog index with signed packs; in-app browse.
-- **M6 Extras.** Icon-pack/themed shortcuts (Arcticons-style, pinned shortcuts), video live wallpaper, Dynamic-Island-style overlay (maybe never: needs accessibility).
-- **Release.** Own signing key, GitHub release APK, F-Droid metadata.
+- **M0 (done)** prototype -> `:engine` / `:app` split.
+- **M1 Solid widgets (mostly done 2026-12-26).** Real per-size rendering, tap-to-customize, boot re-arm, previews, shrink-to-fit text, 18 JVM tests.
+  Found on the emulator: **a launcher does not load an app's bundled fonts** into a native TextClock (system families work, `res/font` does not).
+  So: clocks in system faces are native (no wakeups); clocks in bundled fonts are drawn into the picture and redrawn every minute on an exact
+  alarm (`USE_EXACT_ALARM`; verified 9:19 -> 9:20 on the emulator). Still to do: picker previews (`setWidgetPreview`), verify battery/redraw on a real phone,
+  measure the RemoteViews bitmap memory limit, screenshot test of every template at 3 sizes.
+- **M2 Your own designs (done 2026-12-26).** Library of 28 templates x 10 colourways, detail screen (colourway, name/date/photo fields), Mine tab, Compose editor
+  (drag/pinch/twist on the live canvas, Edit/Add/Layers/Design tabs, fonts shown in themselves, colour sheet, stickers, undo/redo, leave-without-saving guard).
+  Next: caps and spacing controls in the editor, text-ask toggle polish, colourway editing, reorder by drag.
+- **M2.5 KWGT import (first pass 2026-12-26).** `.kwgt` -> template: text, date/time (live), battery, shapes, battery ring, pictures and fonts inside the file,
+  stacks, root scale, caps and spacing; opens from Files (VIEW intent) or Mine > Import. Formula-driven things (weather, music, conditions) are left out and listed.
+  Known gaps: stack heights are estimated, so tall strips sit off-centre (kuper strip); curved text is straight; FontIcon modules (icon fonts), gradients,
+  rotation and `paint_mode` are skipped; very tall designs make a huge preview. Verify against more presets before trusting positions.
+- **M3 Content layers.** Icon layer (Iconoir/Tabler SVG paths), photo slideshow/flip, gradients on text, more fonts, imported-font picker.
+- **M4 Data sources (each opt-in).** Countdown done as params; calendar/schedule (READ_CALENDAR), music (MediaSession), steps (Health Connect), weather (Open-Meteo).
+- **M5 Share.** `.forge` pack = zip(spec + assets); git-hosted catalog; export of your own designs.
+- **M6 Extras.** Generated + Met CC0 wallpapers (`WALLPAPERS.md`), themed shortcuts, video wallpaper.
+- **Release.** Own signing key, GitHub release APK, F-Droid metadata. Not tried on a phone yet.
 
 ## Known gaps today
-Native text cannot auto-shrink; no tap action; previews in the widget picker are the app icon; redraw only via a 15 min
-inexact alarm and the 30 min system update (no boot re-arm yet); no editor; templates are the six bundled ones.
+Pinned widgets on the emulator launcher drop on every app update (reinstall, re-pin: `tools/emu-pin.sh`). No widget-picker previews. Photo widgets untested with a real photo.
+Imported-design previews can be very tall. Designs scale to the widget's *height*, so an odd launcher cell shape (a very tall 2x2) stretches their spacing.

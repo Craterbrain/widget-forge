@@ -1,0 +1,256 @@
+package app.plait.forge.ui
+
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.plait.design.*
+import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.render.CanvasRenderer
+import app.plait.forge.engine.render.RenderInput
+import app.plait.forge.engine.spec.*
+
+/**
+ * The design editor. The canvas is the real renderer, live; drag, pinch and twist the selected layer on it.
+ * Edits go through [change], which keeps the undo stack and folds quick repeated changes (a slider, typing) into one step.
+ */
+@Composable
+fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> Unit) {
+    val ctx = LocalContext.current
+    var t by remember { mutableStateOf(if (template.id.startsWith("u:") || template.id == "new") template else template.copy(name = template.name + " (mine)")) }
+    val undo = remember { mutableStateListOf<Template>() }
+    val redo = remember { mutableStateListOf<Template>() }
+    var sel by remember { mutableIntStateOf(if (template.layers.isEmpty()) -1 else template.layers.lastIndex) }
+    var tab by remember { mutableIntStateOf(if (template.id == "new") 1 else 0) }
+    var lastKey by remember { mutableStateOf("") }
+    var lastAt by remember { mutableLongStateOf(0L) }
+    var leaving by remember { mutableStateOf(false) }
+    val dirty = undo.isNotEmpty()
+
+    fun change(new: Template, key: String = "") {
+        val now = System.currentTimeMillis()
+        val merge = key.isNotEmpty() && key == lastKey && now - lastAt < 1000 && undo.isNotEmpty()
+        if (!merge) { undo.add(t); if (undo.size > 100) undo.removeAt(0) }
+        redo.clear(); lastKey = key; lastAt = now; t = new
+    }
+    fun editLayer(i: Int, key: String, f: (Layer) -> Layer) {
+        if (i !in t.layers.indices) return
+        change(t.copy(layers = t.layers.toMutableList().also { it[i] = f(it[i]) }), "$i:$key")
+    }
+    fun addLayer(l: Layer, extra: (Template) -> Template = { it }) {
+        change(extra(t).let { it.copy(layers = it.layers + l) }); sel = t.layers.lastIndex; tab = 0
+    }
+
+    BackHandlerCompat { if (dirty) leaving = true else onClose() }
+
+    Scaffold2(
+        top = {
+            PlaitAppBar(t.name, onBack = { if (dirty) leaving = true else onClose() }, actions = {
+                PlaitIconButton(PlaitIcon.Undo, "Undo", { if (undo.isNotEmpty()) { redo.add(t); t = undo.removeAt(undo.lastIndex); lastKey = "" } })
+                PlaitIconButton(PlaitIcon.Redo, "Redo", { if (redo.isNotEmpty()) { undo.add(t); t = redo.removeAt(redo.lastIndex); lastKey = "" } })
+                PlaitIconButton(PlaitIcon.Check, "Save", { onSave(t) })
+            })
+        },
+        bottom = {
+            PlaitNavigationBar {
+                PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Tune, "Edit")
+                PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Add, "Add")
+                PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.List, "Layers")
+                PlaitNavItem(tab == 3, { tab = 3 }, PlaitIcon.Palette, "Design")
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                EditorCanvas(t, sel, { sel = it }, { i, f -> editLayer(i, "drag", f) })
+            }
+            Column(
+                Modifier.fillMaxWidth().height(310.dp).background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .verticalScroll(rememberScrollState()).padding(16.dp),
+            ) {
+                when (tab) {
+                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }) { i ->
+                        val l = t.layers[i] as Layer.Text
+                        val id = nextParamId(t, "text")
+                        change(t.copy(params = t.params + Param(id, ParamType.TEXT, "Words", l.text), layers = t.layers.toMutableList().also { it[i] = l.copy(text = "{$id}") }))
+                    }
+                    1 -> AddPanel(t, { l, ex -> addLayer(l, ex) })
+                    2 -> LayersPanel(t, sel, { sel = it; tab = 0 }, ::change) { sel = it }
+                    3 -> DesignPanel(t, ::change)
+                }
+            }
+        }
+    }
+    if (leaving) PlaitDialog("Leave without saving?", "Leave", { leaving = false; onClose() }, { leaving = false }, dismiss = "Keep editing", destructive = true) {
+        Text("Your changes to this design will be lost.")
+    }
+}
+
+@Composable
+private fun BackHandlerCompat(onBack: () -> Unit) = androidx.activity.compose.BackHandler(onBack = onBack)
+
+@Composable
+private fun Scaffold2(top: @Composable () -> Unit, bottom: @Composable () -> Unit, content: @Composable () -> Unit) =
+    androidx.compose.material3.Scaffold(topBar = top, bottomBar = bottom) { pad -> Box(Modifier.padding(pad)) { content() } }
+
+@Composable
+private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit: (Int, (Layer) -> Layer) -> Unit) {
+    val ctx = LocalContext.current
+    val vars = remember(t.params) { Vars.collect(ctx, t.params, emptyMap()) }
+    val input = remember(vars) { RenderInput(vars) }
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val accent = MaterialTheme.colorScheme.primary
+    val slop = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
+    Canvas(
+        Modifier.fillMaxWidth().aspectRatio(t.aspect()).onSizeChanged { size = it }
+            .pointerInput(t.layers.size, sel, t.size) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var moved = false
+                    val w = size.width; val h = size.height
+                    do {
+                        val ev = awaitPointerEvent()
+                        val pan = ev.calculatePan(); val zoom = ev.calculateZoom(); val rot = ev.calculateRotation()
+                        if (sel in t.layers.indices && (pan != Offset.Zero || zoom != 1f || rot != 0f) &&
+                            (moved || (ev.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop)) {
+                            moved = true
+                            onEdit(sel) { l -> l.moved(pan.x / w, pan.y / h).let { if (zoom != 1f) it.scaled(zoom) else it }.let { if (rot != 0f) it.rotatedBy(rot) else it } }
+                            ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (ev.changes.any { it.pressed })
+                    if (!moved) {
+                        // a tap: pick the top-most layer under the finger, or nothing
+                        val i = t.layers.indices.reversed().firstOrNull { hit(ctx, t, t.layers[it], vars, w, h, down.position.x, down.position.y, slop) }
+                        onSelect(i ?: -1)
+                    }
+                }
+            },
+    ) {
+        val w = this.size.width.toInt(); val h = this.size.height.toInt()
+        drawIntoCanvas { c ->
+            CanvasRenderer.draw(ctx, c.nativeCanvas, t, input, w, h, nativeClocks = false)
+            t.layers.getOrNull(sel)?.let { l ->
+                val b = layerBounds(ctx, t, l, vars, w, h).apply { inset(-8f, -8f) }
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4f; color = accent.toArgb(); pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 12f), 0f) }
+                c.nativeCanvas.save()
+                if (l.rotate != 0f) c.nativeCanvas.rotate(l.rotate, l.x * w, l.y * h)
+                c.nativeCanvas.drawRect(b, p)
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent.toArgb() }
+                listOf(b.left to b.top, b.right to b.top, b.left to b.bottom, b.right to b.bottom).forEach { (x, y) -> c.nativeCanvas.drawCircle(x, y, 9f, dot) }
+                c.nativeCanvas.restore()
+            }
+        }
+    }
+}
+
+private fun Color.toArgb() = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
+@Composable
+private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit) {
+    val none: (Template) -> Template = { it }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            PlaitLabelTile("Text", PlaitIcon.TextFields, { add(Layer.Text("hello", .5f, .5f, .14f, "@ink", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Time", PlaitIcon.Clock, { add(Layer.Clock("h:mm", "HH:mm", .5f, .5f, .28f, "@ink", "playfair_bold"), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Date", PlaitIcon.Calendar, { add(Layer.Clock("EEE, MMM d", "EEE, MMM d", .5f, .5f, .1f, "@accent", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Shape", PlaitIcon.Category, { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Circle", PlaitIcon.FiberManualRecord, { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Photo", PlaitIcon.Image, {
+                val id = nextParamId(t, "photo")
+                add(Layer.Image(id, .5f, .5f, .6f, .6f, ShapeKind.RECT, .1f)) { it.copy(params = it.params + Param(id, ParamType.IMAGE, "Photo")) }
+            }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Battery", PlaitIcon.Battery, { add(Layer.Ring(.5f, .5f, .7f, .7f, .1f, "@accent", "battery"), none) }, width = 40.dp, height = 40.dp)
+        }
+        SectionLabel("Stickers")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            STICKERS.forEach { e ->
+                Box(Modifier.size(52.dp).clickable { add(Layer.Text(e, .5f, .5f, .25f, "@ink", "quicksand"), none) }, contentAlignment = Alignment.Center) {
+                    Text(e, style = MaterialTheme.typography.headlineMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayersPanel(t: Template, sel: Int, onPick: (Int) -> Unit, change: (Template, String) -> Unit, select: (Int) -> Unit) {
+    fun swap(i: Int, j: Int) {
+        if (j !in t.layers.indices) return
+        change(t.copy(layers = t.layers.toMutableList().also { val x = it[i]; it[i] = it[j]; it[j] = x }), ""); select(j)
+    }
+    Column {
+        if (t.layers.isEmpty()) Text("Nothing here yet. Add a layer.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        t.layers.indices.reversed().forEach { i ->
+            val l = t.layers[i]
+            Row(Modifier.fillMaxWidth().clickable { onPick(i) }.background(if (i == sel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(l.title, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring forward", { swap(i, i + 1) })
+                PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send back", { swap(i, i - 1) })
+                PlaitIconButton(PlaitIcon.Copy, "Duplicate", {
+                    change(t.copy(layers = t.layers.toMutableList().also { it.add(i + 1, l.moved(0.04f, 0.04f)) }), ""); select(i + 1)
+                })
+                PlaitIconButton(PlaitIcon.Delete, "Delete", { change(t.copy(layers = t.layers.filterIndexed { n, _ -> n != i }), ""); select((i - 1).coerceAtLeast(-1)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PlaitTextField(t.name, { change(t.copy(name = it), "name") }, "Name")
+        Text("Size on the home screen", style = MaterialTheme.typography.labelLarge)
+        PlaitSegmented(listOf("Small", "Wide", "Large"), t.size.ordinal, { change(t.copy(size = WidgetSize.entries[it]), "") })
+        SliderRow("Corners", t.radius, 0f..0.5f, { change(t.copy(radius = it), "radius") })
+        val lin = t.bg as? Fill.Linear
+        PlaitSwitchRow("Gradient background", lin != null) { on ->
+            val c = t.bg.inks().first()
+            change(t.copy(bg = if (on) Fill.Linear(listOf(c, "@bg2"), 135f) else Fill.Solid(c)), "")
+        }
+        ColorRow(if (lin != null) "Background, from" else "Background", t.bg.inks().first(), t) { c ->
+            change(t.copy(bg = when (val b = t.bg) { is Fill.Linear -> b.copy(colors = listOf(c) + b.colors.drop(1)); else -> Fill.Solid(c) }), "bg1")
+        }
+        if (lin != null) {
+            ColorRow("Background, to", lin.colors.getOrElse(1) { "@bg2" }, t) { c -> change(t.copy(bg = lin.copy(colors = listOf(lin.colors.first(), c))), "bg2") }
+            SliderRow("Angle", lin.angle, 0f..360f, { change(t.copy(bg = lin.copy(angle = it)), "angle") }) { "${it.toInt()}°" }
+        }
+        if (t.palette.isNotEmpty()) {
+            SectionLabel("Palette (every colourway of this design shares these roles)")
+            t.palette.keys.sorted().forEach { role ->
+                ColorRow(role, "#" + "%06x".format(t.palette[role]!! and 0xFFFFFF), t) { c ->
+                    TemplateJson.parseColor(c)?.let { change(t.copy(palette = t.palette + (role to it)), "pal$role") }
+                }
+            }
+        }
+    }
+}

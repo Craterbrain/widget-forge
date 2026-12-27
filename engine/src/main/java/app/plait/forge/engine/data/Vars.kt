@@ -2,25 +2,66 @@ package app.plait.forge.engine.data
 
 import android.content.Context
 import android.os.BatteryManager
+import app.plait.forge.engine.spec.Param
+import app.plait.forge.engine.spec.ParamType
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /** The values a template can name with `{name}`. Everything here is read from the device; nothing leaves it. */
 object Vars {
-    fun collect(ctx: Context, now: Date = Date()): Map<String, String> {
+    fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now()): Map<String, String> {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
-        val cal = Calendar.getInstance().apply { time = now }
-        val days = cal.getActualMaximum(Calendar.DAY_OF_YEAR)
+        return builtins(pct, today) + paramVars(params, values, today)
+    }
+
+    fun builtins(batteryPct: Int, today: LocalDate): Map<String, String> {
+        val year = today.year
+        val days = if (today.isLeapYear) 366 else 365
         return mapOf(
-            "battery" to "$pct", "battery_pct" to "$pct%",
-            "year_pct" to "${cal.get(Calendar.DAY_OF_YEAR) * 100 / days}",
-            "day_of_year" to "${cal.get(Calendar.DAY_OF_YEAR)}",
+            "battery" to "$batteryPct", "battery_pct" to "$batteryPct%",
+            "year_pct" to "${today.dayOfYear * 100 / days}", "year" to "$year",
+            "day_of_year" to "${today.dayOfYear}", "days_left_in_year" to "${days - today.dayOfYear}",
         )
     }
 
+    fun paramVars(params: List<Param>, values: Map<String, String>, today: LocalDate): Map<String, String> = buildMap {
+        for (p in params) {
+            val v = values[p.id] ?: p.default
+            when (p.type) {
+                ParamType.TEXT -> put(p.id, v)
+                ParamType.DATE -> {
+                    val d = parseDate(v, today)
+                    val until = if (d == null) 0 else ChronoUnit.DAYS.between(today, d).toInt()
+                    put("${p.id}_days", "$until"); put("${p.id}_since", "${(-until).coerceAtLeast(0)}")
+                    put("${p.id}_date", d?.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())) ?: "")
+                    // a countdown ring that fills as the date nears: 0 a year out, 100 on the day
+                    put("${p.id}_ring", "${((365 - until.coerceIn(0, 365)) * 100 / 365)}")
+                }
+                ParamType.IMAGE -> {}
+            }
+        }
+    }
+
+    /** `2027-06-01`, or `+30` for thirty days from [today]. */
+    fun parseDate(v: String, today: LocalDate): LocalDate? = when {
+        v.startsWith("+") -> v.drop(1).toLongOrNull()?.let { today.plusDays(it) }
+        v.isBlank() -> null
+        else -> runCatching { LocalDate.parse(v) }.getOrNull()
+    }
+
     /** What a native clock layer shows, for previews that cannot use a TextClock. */
-    fun clockText(format: String, now: Date = Date()): String = SimpleDateFormat(format, Locale.getDefault()).format(now)
+    fun clockText(ctx: Context, l: app.plait.forge.engine.spec.Layer.Clock, now: Date = Date()): String =
+        clockText(if (android.text.format.DateFormat.is24HourFormat(ctx)) l.format24 else l.format, now)
+
+    fun clockText(format: String, now: Date = Date()): String =
+        runCatching { SimpleDateFormat(format, Locale.getDefault()).format(now) }.getOrDefault(format)
+
+    /** Is [format] a valid date pattern? The editor checks as you type. */
+    fun validFormat(format: String): Boolean = format.isNotBlank() && runCatching { SimpleDateFormat(format, Locale.getDefault()) }.isSuccess
 }

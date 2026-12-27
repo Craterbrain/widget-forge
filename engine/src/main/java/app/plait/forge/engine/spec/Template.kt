@@ -8,40 +8,119 @@ enum class WidgetSize(val cellsW: Int, val cellsH: Int, val defaultWidthDp: Int,
 }
 
 enum class Align { LEFT, CENTER, RIGHT }
+enum class ShapeKind { RECT, ELLIPSE }
 
-/** One thing drawn on the canvas. Positions and sizes are fractions of the canvas, so a design scales to any widget size. */
+/**
+ * A colour in a template: `#rgb`, `#rrggbb`, `#aarrggbb`, or `@role` from the template's palette.
+ * Roles are what make a colourway a one-tap swap.
+ */
+typealias Ink = String
+
+/** A fill: one colour or a linear gradient (angle in degrees, 0 = left to right, 90 = top to bottom). */
+sealed interface Fill {
+    data class Solid(val color: Ink) : Fill
+    data class Linear(val colors: List<Ink>, val angle: Float) : Fill
+}
+
+/** One thing drawn on the canvas. Positions and sizes are fractions of the canvas, so a design fits any widget size. */
 sealed interface Layer {
-    /** Text from variables: `{battery_pct}`. Drawn into the bitmap. */
+    val x: Float
+    val y: Float
+    val rotate: Float
+    val alpha: Float
+    fun at(x: Float, y: Float): Layer
+
+    /** Text from variables (`{battery_pct}`, `{name}`); `\n` starts a new line. Drawn into the bitmap. */
     data class Text(
-        val text: String, val x: Float, val y: Float, val size: Float,
-        val color: Int, val align: Align, val bold: Boolean,
-    ) : Layer
+        val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
+        val font: String = DEFAULT_FONT, val align: Align = Align.CENTER, val shadow: Float = 0f,
+        override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
+    ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
-    /** A date or time pattern (`h:mm`, `EEE, MMM d`). Shown by a native TextClock in a widget, so it ticks with no wakeups. */
+    /** A date or time pattern (`h:mm`, `EEE, MMM d`) shown by a native TextClock, so it ticks with no wakeups. Cannot rotate. */
     data class Clock(
-        val format: String, val format24: String, val x: Float, val y: Float, val size: Float,
-        val color: Int, val align: Align, val bold: Boolean,
-    ) : Layer
+        val format: String, val format24: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
+        val font: String = DEFAULT_FONT, val align: Align = Align.CENTER, override val alpha: Float = 1f,
+        val caps: Boolean = false, val spacing: Float = 0f,
+    ) : Layer {
+        override val rotate: Float get() = 0f
+        override fun at(x: Float, y: Float) = copy(x = x, y = y)
+    }
 
-    data class Rect(val x: Float, val y: Float, val w: Float, val h: Float, val radius: Float, val color: Int) : Layer
+    data class Shape(
+        val kind: ShapeKind, override val x: Float, override val y: Float, val w: Float, val h: Float,
+        val radius: Float, val fill: Fill, val stroke: Ink? = null, val strokeWidth: Float = 0f, val shadow: Float = 0f,
+        override val rotate: Float = 0f, override val alpha: Float = 1f,
+    ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A progress ring; `value` names a variable holding 0..100. */
     data class Ring(
-        val x: Float, val y: Float, val w: Float, val h: Float,
-        val stroke: Float, val color: Int, val value: String,
-    ) : Layer
+        override val x: Float, override val y: Float, val w: Float, val h: Float,
+        val stroke: Float, val color: Ink, val value: String, override val alpha: Float = 1f,
+    ) : Layer {
+        override val rotate: Float get() = 0f
+        override fun at(x: Float, y: Float) = copy(x = x, y = y)
+    }
+
+    /** The user's photo for parameter [param] (type `image`), cropped to fill. */
+    data class Image(
+        val param: String, override val x: Float, override val y: Float, val w: Float, val h: Float,
+        val kind: ShapeKind = ShapeKind.RECT, val radius: Float = 0f, val border: Ink? = null, val borderWidth: Float = 0f,
+        val shadow: Float = 0f, override val rotate: Float = 0f, override val alpha: Float = 1f,
+        /** A picture that ships inside the design (an imported widget's bitmap), as a path under the design's folder. Wins over [param]. */
+        val src: String = "",
+    ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
+enum class ParamType { TEXT, DATE, IMAGE }
+
+/**
+ * Something the person fills in when they add the widget: a name, a date, a photo.
+ * Text becomes `{id}`; a date becomes `{id_days}` (days until, negative once past), `{id_since}` and `{id_date}`.
+ * A default date may be `+30` meaning thirty days from today.
+ */
+data class Param(val id: String, val type: ParamType, val label: String, val default: String = "")
+
 data class Template(
-    val id: String, val name: String, val size: WidgetSize,
-    val bg: Int, val radius: Float, val layers: List<Layer>,
+    val id: String, val name: String, val category: String, val size: WidgetSize,
+    val bg: Fill, val radius: Float, val layers: List<Layer>,
+    val palette: Map<String, Int> = emptyMap(),
+    val colorways: Map<String, Map<String, Int>> = emptyMap(),
+    val params: List<Param> = emptyList(),
+    val font: String = DEFAULT_FONT,
+    /** Width / height the design was made for. When set, a widget shows the design at this shape, centred, whatever its size. */
+    val designAspect: Float? = null,
+    /** The design's own folder (imported fonts and pictures). Set by [app.plait.forge.engine.Library]; not part of the JSON. */
+    val dir: String? = null,
 ) {
-    /** Layers a widget hands to native views instead of the bitmap. */
-    val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>()
+    /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */
+    val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { it.isNative(this) }
+
+    private val bitmapClocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { !it.isNative(this) }
+
+    /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
+    val ticksEveryMinute: Boolean get() = bitmapClocks.any { MINUTE_FIELDS.containsMatchIn(it.format) }
 
     /** True when the bitmap shows something that changes: it must be redrawn on a schedule. */
     val needsRedraw: Boolean
-        get() = layers.any { it is Layer.Ring || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
+        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Ring || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
 
-    companion object { val VARIABLE = Regex("\\{(\\w+)\\}") }
+    /** Resolve an [Ink] to ARGB. An unknown role is hot magenta so a typo is visible, never invisible. */
+    fun color(ink: Ink): Int = if (ink.startsWith("@")) palette[ink.drop(1)] ?: 0xFFFF00FF.toInt() else TemplateJson.parseColor(ink) ?: 0xFFFF00FF.toInt()
+
+    fun withColorway(name: String?): Template {
+        val c = colorways[name] ?: return this
+        return copy(palette = palette + c)
+    }
+
+    companion object {
+        val VARIABLE = Regex("\\{(\\w+)\\}")
+        /** Pattern letters that change within the hour or the day: hour, minute, second, am/pm. */
+        val MINUTE_FIELDS = Regex("[hHkKmsa]")
+    }
 }
+
+/** Native only when a TextClock can do everything the layer asks: a system face, plain case and spacing, and a design that fills the widget. */
+fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && t.designAspect == null
+
+const val DEFAULT_FONT = "quicksand"

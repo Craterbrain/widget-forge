@@ -1,0 +1,280 @@
+package app.plait.forge.ui
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.plait.design.*
+import app.plait.forge.*
+import app.plait.forge.engine.Library
+import app.plait.forge.engine.kwgt.KwgtImport
+import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.spec.*
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private sealed interface Screen {
+    data object Home : Screen
+    data class Detail(val templateId: String, val start: Instance?) : Screen
+    data class Edit(val template: Template) : Screen
+}
+
+/**
+ * The whole app. [widgetId] is set when the launcher asked for a design for a new widget ([configuring]) or the person
+ * tapped a placed widget; then "Add to home screen" becomes "Use this" / "Save".
+ */
+@Composable
+fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri: android.net.Uri? = null) {
+    val ctx = LocalContext.current
+    val lib = remember { Library(ctx) }
+    val store = remember { WidgetStore(ctx) }
+    var screen by remember {
+        mutableStateOf<Screen>(
+            if (widgetId != null && !configuring) store.get(widgetId)?.let { Screen.Detail(it.template, it) } ?: Screen.Home else Screen.Home,
+        )
+    }
+    var mineVersion by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var report by remember { mutableStateOf<KwgtImport.Result?>(null) }
+    var reportId by remember { mutableStateOf<String?>(null) }
+    fun doImport(uri: android.net.Uri) = scope.launch {
+        val r = withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                KwgtImport.import(bytes).let { it to lib.saveImported(it) }
+            }
+        }
+        r.onSuccess { (res, id) -> mineVersion++; report = res; reportId = id }
+            .onFailure { Toast.makeText(ctx, (it as? KwgtImport.Failure)?.message ?: "That file couldn't be imported", Toast.LENGTH_LONG).show() }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) doImport(uri) }
+    LaunchedEffect(importUri) { if (importUri != null) doImport(importUri) }
+
+    report?.let { r -> ImportReport(r) { report = null; reportId?.let { screen = Screen.Detail(it, null) } } }
+    when (val s = screen) {
+        Screen.Home -> {
+            BackHandler(enabled = widgetId != null) { onDone() }
+            HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onNew = {
+                screen = Screen.Edit(Starter.blank(lib.builtIn()))
+            }, onImport = { importer.launch(arrayOf("*/*")) })
+        }
+        is Screen.Detail -> {
+            val t = remember(s.templateId, mineVersion) { lib.get(s.templateId) }
+            if (t == null) { screen = Screen.Home; return }
+            BackHandler { if (widgetId != null && !configuring) onDone() else screen = Screen.Home }
+            DetailScreen(
+                t, s.start, mode = when { widgetId == null -> Mode.PIN; configuring -> Mode.USE; else -> Mode.SAVE },
+                onBack = { if (widgetId != null && !configuring) onDone() else screen = Screen.Home },
+                onCommit = { inst ->
+                    if (widgetId != null) { store.put(widgetId, inst); onDone() } else pin(ctx, t, inst)
+                },
+                onEdit = { screen = Screen.Edit(t) },
+            )
+        }
+        is Screen.Edit -> {
+            BackHandler { screen = Screen.Home }
+            EditorScreen(
+                s.template, onClose = { screen = Screen.Home },
+                onSave = { saved -> mineVersion++; screen = Screen.Detail(lib.save(saved), null) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportReport(r: KwgtImport.Result, onOpen: () -> Unit) {
+    PlaitScrollSheet(onOpen, "Imported “${r.template.name}”") {
+        val skipped = r.notes.filter { it.level == KwgtImport.Level.SKIPPED }
+        Text("${r.template.layers.size} layers came across." + if (skipped.isEmpty() && r.notes.isEmpty()) " Nothing was left out." else "", style = MaterialTheme.typography.bodyLarge)
+        if (r.notes.isNotEmpty()) {
+            Text("What changed", style = MaterialTheme.typography.titleSmall)
+            r.notes.forEach { n ->
+                Text((if (n.level == KwgtImport.Level.SKIPPED) "Left out: " else "Approximate: ") + n.text + if (n.count > 1) " (${n.count}×)" else "",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        PlaitFilledButton(onOpen, Modifier.fillMaxWidth()) { Text("Open it") }
+    }
+}
+
+private fun pin(ctx: Context, t: Template, inst: Instance) {
+    val mgr = AppWidgetManager.getInstance(ctx)
+    if (!mgr.isRequestPinAppWidgetSupported) {
+        Toast.makeText(ctx, "Your launcher can't add widgets from here. Long-press the home screen, Widgets, Widget Forge.", Toast.LENGTH_LONG).show()
+        return
+    }
+    WidgetStore(ctx).setPending(inst)
+    val cls = when (t.size) { WidgetSize.MEDIUM -> MediumWidget::class.java; WidgetSize.LARGE -> LargeWidget::class.java; else -> SmallWidget::class.java }
+    mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
+}
+
+private val CATEGORIES = listOf("All", "Clocks", "Dates", "Photos", "Countdown", "Notes", "Battery")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var category by rememberSaveable { mutableStateOf("All") }
+    val builtIn = remember { lib.builtIn() }
+    val mine = remember(mineVersion) { lib.mine() }
+    Scaffold(
+        topBar = { PlaitAppBar("Widget Forge", root = true) },
+        bottomBar = {
+            PlaitNavigationBar {
+                PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")
+                PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Favorite, "Mine")
+            }
+        },
+        floatingActionButton = { if (tab == 1) PlaitFab(PlaitIcon.Add, onNew, text = "New design") },
+    ) { pad ->
+        Column(Modifier.padding(pad)) {
+            val list = if (tab == 0) builtIn.filter { category == "All" || it.category == category } else mine
+            if (tab == 0) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
+            else PlaitChipStrip(40.dp) { PlaitStripNewChip("Import a KWGT widget", onImport) }
+            if (list.isEmpty()) {
+                PlaitEmptyState(PlaitIcon.Palette, "Nothing here yet", text = "Make your own widget from scratch, or open any design and tap Customize.",
+                    action = "New design", onAction = onNew)
+            } else LazyVerticalGrid(
+                GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                items(list, key = { it.id }, span = { GridItemSpan(if (it.size == WidgetSize.SMALL) 1 else 2) }) { t ->
+                    Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable { onOpen(t.id) }) {
+                        TemplatePreview(t, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
+                        Spacer(Modifier.height(6.dp))
+                        Text(t.name, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun defaults(t: Template): Map<String, String> = emptyMap()
+
+enum class Mode { PIN, USE, SAVE }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () -> Unit, onCommit: (Instance) -> Unit, onEdit: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var colorway by remember { mutableStateOf(start?.colorway) }
+    val values = remember { mutableStateMapOf<String, String>().apply { start?.values?.let { putAll(it) } } }
+    val t = remember(t0, colorway) { t0.withColorway(colorway) }
+    var picking by remember { mutableStateOf<String?>(null) }
+    var dateFor by remember { mutableStateOf<Param?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val target = picking; picking = null
+        if (uri != null && target != null) scope.launch {
+            val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri) }
+            if (path != null) values[target] = path else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
+        }
+    }
+    Scaffold(
+        topBar = { PlaitAppBar(t0.name, onBack = onBack) },
+        bottomBar = {
+            Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding()) {
+                PlaitBottomStrip {
+                    PlaitTonalButton(onEdit, Modifier.weight(1f)) { Text("Customize") }
+                    PlaitFilledButton({ onCommit(Instance(t0.id, colorway, values.toMap())) }, Modifier.weight(1f)) {
+                        Text(when (mode) { Mode.PIN -> "Add to home screen"; Mode.USE -> "Use this"; Mode.SAVE -> "Save" })
+                    }
+                }
+            }
+        },
+    ) { pad ->
+        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Spacer(Modifier.height(4.dp))
+            TemplatePreview(t, values, Modifier.fillMaxWidth(if (t.size == WidgetSize.SMALL) 0.7f else 1f).align(Alignment.CenterHorizontally), widthPx = 900)
+            if (t0.colorways.isNotEmpty()) {
+                SectionLabel("Colours")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Swatch(null, t0.palette, colorway == null) { colorway = null }
+                    t0.colorways.forEach { (name, c) -> Swatch(name, t0.palette + c, colorway == name) { colorway = name } }
+                }
+            }
+            t0.params.forEach { p ->
+                when (p.type) {
+                    ParamType.TEXT -> PlaitTextField(values[p.id] ?: p.default, { values[p.id] = it }, p.label, singleLine = !p.default.contains("\n"),
+                        minLines = if (p.default.contains("\n")) 3 else 1)
+                    ParamType.DATE -> {
+                        val d = Vars.parseDate(values[p.id] ?: p.default, LocalDate.now())
+                        PlaitCard(Modifier.fillMaxWidth(), onClick = { dateFor = p }) {
+                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(p.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(d?.toString() ?: "Choose a date", style = MaterialTheme.typography.titleMedium)
+                                }
+                                PlaitIcon(PlaitIcon.Calendar, null)
+                            }
+                        }
+                    }
+                    ParamType.IMAGE -> PlaitCard(Modifier.fillMaxWidth(), onClick = { picking = p.id; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (values[p.id] != null) "Change photo" else "Choose a photo", style = MaterialTheme.typography.titleMedium)
+                            }
+                            PlaitIcon(PlaitIcon.Image, null)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+    dateFor?.let { p ->
+        val init = Vars.parseDate(values[p.id] ?: p.default, LocalDate.now()) ?: LocalDate.now()
+        val st = rememberDatePickerState(initialSelectedDateMillis = init.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { dateFor = null },
+            confirmButton = { TextButton({ st.selectedDateMillis?.let { values[p.id] = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }; dateFor = null }) { Text("OK") } },
+            dismissButton = { TextButton({ dateFor = null }) { Text("Cancel") } },
+        ) { DatePicker(st) }
+    }
+}
+
+@Composable
+private fun Swatch(name: String?, colors: Map<String, Int>, selected: Boolean, onClick: () -> Unit) {
+    val bg1 = Color(colors["bg1"] ?: 0xFFFFFFFF.toInt()); val bg2 = Color(colors["bg2"] ?: 0xFFCCCCCC.toInt()); val accent = Color(colors["accent"] ?: 0xFFFF4F86.toInt())
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(4.dp)) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(bg1, bg2)))
+                .border(if (selected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.size(16.dp).clip(CircleShape).background(accent)) }
+        Spacer(Modifier.height(4.dp))
+        Text(name ?: "Original", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+    }
+}

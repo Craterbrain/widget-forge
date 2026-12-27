@@ -1,25 +1,30 @@
 package app.plait.forge.engine.render
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Paint
 import android.os.Bundle
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.RemoteViews
 import app.plait.forge.engine.R
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import kotlin.math.max
 
 /**
- * Builds the RemoteViews for a template. Art (shapes, rings, data text) is one bitmap; clock and date layers are
- * native TextClocks on top, so they keep time without any alarm. One RemoteViews per size the launcher may show,
+ * Builds the RemoteViews for a template. Art (shapes, rings, photos, data text) is one bitmap; clock and date layers
+ * are native TextClocks on top, so they keep time with no alarm. One RemoteViews per size the launcher may show,
  * so a resize never stretches a picture.
  */
 object WidgetViews {
-    private val SLOTS_N = intArrayOf(R.id.clock_n0, R.id.clock_n1, R.id.clock_n2, R.id.clock_n3)
-    private val SLOTS_B = intArrayOf(R.id.clock_b0, R.id.clock_b1, R.id.clock_b2, R.id.clock_b3)
+    const val MAX_SIZES = 4
 
     /** The sizes (dp) the launcher is showing this widget at now. Falls back to the minimum size, then to the template's. */
     fun sizesOf(options: Bundle, t: Template): List<SizeF> {
@@ -30,40 +35,42 @@ object WidgetViews {
         return listOf(SizeF(w.toFloat(), h.toFloat()))
     }
 
-    fun build(ctx: Context, t: Template, sizes: List<SizeF>): RemoteViews {
-        val vars = Vars.collect(ctx)
-        val views = sizes.associateWith { one(ctx, t, vars, it) }
+    fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
+        val views = sizes.associateWith { one(ctx, t, input, it, onTap) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
-    private fun one(ctx: Context, t: Template, vars: Map<String, String>, size: SizeF): RemoteViews {
+    private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews {
         val dm = ctx.resources.displayMetrics
         // Keep the bitmap well under what a launcher accepts: no more pixels than half the screen.
         val budget = dm.widthPixels.toLong() * dm.heightPixels / 2
         var scale = dm.density
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
-        val bmp = CanvasRenderer.render(t, vars, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
+        val bmp = CanvasRenderer.render(ctx, t, input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
         val rv = RemoteViews(ctx.packageName, R.layout.forge_widget)
         rv.setImageViewBitmap(R.id.forge_art, bmp)
-        var n = 0; var b = 0
-        for (c in t.clocks) {
-            val id = if (c.bold) SLOTS_B.getOrNull(b++) else SLOTS_N.getOrNull(n++)
-            if (id == null) continue // more than the slots there are; the parser reported it
-            place(rv, id, c, size)
+        if (onTap != null) rv.setOnClickPendingIntent(R.id.forge_root, onTap)
+        for ((face, clocks) in t.clocks.groupBy { it.font }) {
+            val nested = RemoteViews(ctx.packageName, FaceLayouts.layout(face))
+            clocks.take(TemplateJson.MAX_CLOCKS_PER_FONT).forEachIndexed { i, c -> place(ctx, t, nested, FaceLayouts.slotIds[i], c, size) }
+            rv.addView(R.id.forge_clocks, nested)
         }
         return rv
     }
 
-    private fun place(rv: RemoteViews, id: Int, c: Layer.Clock, size: SizeF) {
+    private fun place(ctx: Context, t: Template, rv: RemoteViews, id: Int, c: Layer.Clock, size: SizeF) {
         val dp = TypedValue.COMPLEX_UNIT_DIP
-        val textDp = c.size * size.height
-        val slotH = textDp * 1.3f
-        rv.setViewVisibility(id, android.view.View.VISIBLE)
+        // Native text cannot shrink itself, so shrink it here: measure the widest text this pattern can show.
+        val p = Paint().apply { typeface = Assets.typeface(ctx, c.font) }
+        val avail = CanvasRenderer.availableWidth(c.x, c.align, 1000) * size.width / 1000f
+        val textDp = CanvasRenderer.fitSize(p, widest(c.format, p), c.size * size.height, avail)
+        val slotH = textDp * 1.35f
+        rv.setViewVisibility(id, View.VISIBLE)
         rv.setCharSequence(id, "setFormat12Hour", c.format)
         rv.setCharSequence(id, "setFormat24Hour", c.format24)
-        rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, textDp * 0.78f) // font size is smaller than the line box a canvas text size implies
-        rv.setTextColor(id, c.color)
+        rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, textDp)
+        rv.setTextColor(id, withAlpha(t.color(c.color), c.alpha))
         rv.setViewLayoutHeight(id, slotH, dp)
         rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, c.y * size.height - slotH / 2, dp)
         val x = c.x * size.width
@@ -85,5 +92,20 @@ object WidgetViews {
         }
     }
 
-    const val MAX_SIZES = 4
+    private fun withAlpha(color: Int, a: Float) = (color and 0x00FFFFFF) or (((color ushr 24) * a).toInt() shl 24)
+
+    /** The widest text [format] can produce over a year of days and a day of hours, measured in [p]'s font. */
+    fun widest(format: String, p: Paint): String {
+        val f = runCatching { SimpleDateFormat(format, Locale.getDefault()) }.getOrNull() ?: return format
+        val cal = Calendar.getInstance()
+        p.textSize = 100f
+        var best = ""; var bestW = -1f
+        for (i in 0 until 60) {
+            cal.set(2026, (i % 12), 1 + (i * 7) % 28, (i * 5) % 24, (i * 11) % 60)
+            val s = f.format(cal.time)
+            val w = p.measureText(s)
+            if (w > bestW) { best = s; bestW = w }
+        }
+        return best
+    }
 }

@@ -1,0 +1,185 @@
+package app.plait.forge.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.plait.design.*
+import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.render.Assets
+import app.plait.forge.engine.spec.*
+
+/** A labelled slider. Every move is one undo step per second, not one per pixel. */
+@Composable
+fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, display: (Float) -> String = { "%.2f".format(it) }) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.width(84.dp), style = MaterialTheme.typography.labelLarge)
+        PlaitSlider(value.coerceIn(range), onChange, Modifier.weight(1f), range)
+        Text(display(value), Modifier.width(44.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Colour choices: the template's palette roles first (they follow colourways), then white, black and a custom colour. */
+@Composable
+fun ColorRow(label: String, ink: Ink, t: Template, onPick: (Ink) -> Unit) {
+    var custom by remember { mutableStateOf(false) }
+    val roles = listOf("bg1", "bg2", "ink", "accent", "card", "oncard").filter { it in t.palette }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            roles.forEach { r -> Dot(Color(t.palette[r]!!), ink == "@$r") { onPick("@$r") } }
+            Dot(Color.White, ink.equals("#ffffff", true)) { onPick("#ffffff") }
+            Dot(Color.Black, ink.equals("#000000", true)) { onPick("#000000") }
+            val isCustom = !ink.startsWith("@") && !ink.equals("#ffffff", true) && !ink.equals("#000000", true)
+            Box(
+                Modifier.size(36.dp).clip(CircleShape)
+                    .background(if (isCustom) Brush.linearGradient(listOf(Color(t.color(ink)), Color(t.color(ink)))) else Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
+                    .border(BorderStroke(if (isCustom) 3.dp else 1.dp, if (isCustom) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant), CircleShape)
+                    .clickable { custom = true },
+            )
+        }
+    }
+    if (custom) ColorSheet(if (ink.startsWith("@")) t.color(ink) else t.color(ink), { custom = false }) { onPick(it) }
+}
+
+@Composable
+private fun Dot(c: Color, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(CircleShape).background(c)
+            .border(BorderStroke(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant), CircleShape)
+            .clickable(onClick = onClick),
+    )
+}
+
+/** Hue, saturation and brightness sliders with a live swatch, for any colour not in the palette. */
+@Composable
+fun ColorSheet(start: Int, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start, it) } }
+    var h by remember { mutableFloatStateOf(hsv[0]) }; var s by remember { mutableFloatStateOf(hsv[1]) }; var v by remember { mutableFloatStateOf(hsv[2]) }
+    val argb = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
+    PlaitSheet(onDismiss, "Colour") {
+        Box(Modifier.fillMaxWidth().height(56.dp).clip(MaterialTheme.shapes.medium).background(Color(argb)))
+        SliderRow("Hue", h, 0f..360f, { h = it; onPick(TemplateJson.hex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))) }) { "${it.toInt()}" }
+        SliderRow("Softness", s, 0f..1f, { s = it; onPick(TemplateJson.hex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))) })
+        SliderRow("Light", v, 0f..1f, { v = it; onPick(TemplateJson.hex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))) })
+        PlaitFilledButton(onDismiss, Modifier.fillMaxWidth()) { Text("Done") }
+    }
+}
+
+/** Each font shown in itself, so choosing is by eye. */
+@Composable
+fun FontRow(current: String, onPick: (String) -> Unit) {
+    val ctx = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Font", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Fonts.faces.forEach { f ->
+                val sel = f.id == current
+                Box(
+                    Modifier.clip(MaterialTheme.shapes.medium)
+                        .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .border(if (sel) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(0.dp, Color.Transparent), MaterialTheme.shapes.medium)
+                        .clickable { onPick(f.id) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                ) { Text(f.label, style = TextStyle(fontFamily = FontFamily(Assets.typeface(ctx, f.id)), fontSize = 18.sp), color = MaterialTheme.colorScheme.onSurface) }
+            }
+        }
+    }
+}
+
+@Composable
+fun AlignRow(current: Align, onPick: (Align) -> Unit) =
+    PlaitSegmented(listOf("Left", "Centre", "Right"), current.ordinal, { onPick(Align.entries[it]) })
+
+/** The controls for the selected layer. [edit] replaces layer [index] with what the lambda returns, merging fast changes into one undo step. */
+@Composable
+fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit) {
+    val l = t.layers.getOrNull(index)
+    if (l == null) { Text("Tap something on the widget to edit it, or add a layer.", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (l) {
+            is Layer.Text -> {
+                PlaitTextField(l.text, { v -> edit("text") { (it as Layer.Text).copy(text = v) } }, "Words", singleLine = false, minLines = 1, maxLines = 4,
+                    help = "Use {battery_pct}, {year_pct} or a name you ask for")
+                val param = Template.VARIABLE.matchEntire(l.text)?.groupValues?.get(1)?.let { id -> t.params.firstOrNull { it.id == id && it.type == ParamType.TEXT } }
+                PlaitSwitchRow("Ask when adding the widget", param != null) { on -> if (on) addTextParam(index) }
+                FontRow(l.font) { f -> edit("font") { (it as Layer.Text).copy(font = f) } }
+                SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Text).copy(size = v) } })
+                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Text).copy(color = c) } }
+                AlignRow(l.align) { a -> edit("align") { (it as Layer.Text).copy(align = a) } }
+                SliderRow("Glow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Text).copy(shadow = v) } })
+                SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Text).copy(rotate = v) } }) { "${it.toInt()}°" }
+                SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Text).copy(alpha = v) } })
+            }
+            is Layer.Clock -> {
+                Text("Shows live time. Pick a style or type a pattern.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DATE_PRESETS.forEach { p -> PlaitFilterChip(Vars.clockText(p), l.format == p, { edit("format") { (it as Layer.Clock).copy(format = p, format24 = TemplateJson.derive24(p)) } }) }
+                }
+                PlaitTextField(l.format, { v -> edit("format") { (it as Layer.Clock).copy(format = v, format24 = TemplateJson.derive24(v)) } }, "Pattern",
+                    error = if (Vars.validFormat(l.format)) null else "Not a valid pattern", help = "h hour, mm minute, EEEE weekday, MMMM month, d day")
+                FontRow(l.font) { f -> edit("font") { (it as Layer.Clock).copy(font = f) } }
+                SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Clock).copy(size = v) } })
+                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Clock).copy(color = c) } }
+                AlignRow(l.align) { a -> edit("align") { (it as Layer.Clock).copy(align = a) } }
+                SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Clock).copy(alpha = v) } })
+            }
+            is Layer.Shape -> {
+                PlaitSegmented(listOf("Rounded", "Circle"), l.kind.ordinal, { k -> edit("kind") { (it as Layer.Shape).copy(kind = ShapeKind.entries[k]) } })
+                ColorRow("Fill", l.fill.inks().first(), t) { c -> edit("fill") { s -> (s as Layer.Shape).copy(fill = when (val f = s.fill) { is Fill.Linear -> f.copy(colors = listOf(c) + f.colors.drop(1)); else -> Fill.Solid(c) }) } }
+                SliderRow("Width", l.w, 0.05f..1.5f, { v -> edit("w") { (it as Layer.Shape).copy(w = v) } })
+                SliderRow("Height", l.h, 0.05f..1.5f, { v -> edit("h") { (it as Layer.Shape).copy(h = v) } })
+                if (l.kind == ShapeKind.RECT) SliderRow("Corners", l.radius, 0f..0.5f, { v -> edit("radius") { (it as Layer.Shape).copy(radius = v) } })
+                ColorRow("Outline", l.stroke ?: "@accent", t) { c -> edit("stroke") { s -> (s as Layer.Shape).copy(stroke = c, strokeWidth = if (s.strokeWidth == 0f) 0.012f else s.strokeWidth) } }
+                SliderRow("Outline size", l.strokeWidth, 0f..0.05f, { v -> edit("sw") { (it as Layer.Shape).copy(strokeWidth = v) } })
+                SliderRow("Shadow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Shape).copy(shadow = v) } })
+                SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Shape).copy(rotate = v) } }) { "${it.toInt()}°" }
+                SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Shape).copy(alpha = v) } })
+            }
+            is Layer.Ring -> {
+                Text("Fills as the value goes up.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("battery" to "Battery", "year_pct" to "Year") .plus(t.params.filter { it.type == ParamType.DATE }.map { "${it.id}_ring" to it.label })
+                        .forEach { (v, n) -> PlaitFilterChip(n, l.value == v, { edit("value") { (it as Layer.Ring).copy(value = v) } }) }
+                }
+                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Ring).copy(color = c) } }
+                SliderRow("Size", l.w, 0.1f..1.5f, { v -> edit("size") { (it as Layer.Ring).copy(w = v, h = v) } })
+                SliderRow("Thickness", l.stroke, 0.03f..0.3f, { v -> edit("stroke") { (it as Layer.Ring).copy(stroke = v) } })
+            }
+            is Layer.Image -> {
+                Text("The photo is chosen when the widget is added.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                PlaitSegmented(listOf("Rounded", "Circle"), l.kind.ordinal, { k -> edit("kind") { (it as Layer.Image).copy(kind = ShapeKind.entries[k]) } })
+                SliderRow("Width", l.w, 0.1f..1.5f, { v -> edit("w") { (it as Layer.Image).copy(w = v) } })
+                SliderRow("Height", l.h, 0.1f..1.5f, { v -> edit("h") { (it as Layer.Image).copy(h = v) } })
+                if (l.kind == ShapeKind.RECT) SliderRow("Corners", l.radius, 0f..0.5f, { v -> edit("radius") { (it as Layer.Image).copy(radius = v) } })
+                ColorRow("Border", l.border ?: "#ffffff", t) { c -> edit("border") { s -> (s as Layer.Image).copy(border = c, borderWidth = if (s.borderWidth == 0f) 0.012f else s.borderWidth) } }
+                SliderRow("Border size", l.borderWidth, 0f..0.05f, { v -> edit("bw") { (it as Layer.Image).copy(borderWidth = v) } })
+                SliderRow("Shadow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Image).copy(shadow = v) } })
+                SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Image).copy(rotate = v) } }) { "${it.toInt()}°" }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaitSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        PlaitSwitch(checked, onChange)
+    }
