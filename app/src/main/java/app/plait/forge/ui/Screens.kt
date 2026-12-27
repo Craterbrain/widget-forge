@@ -217,6 +217,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
     var help by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }       // 0 Explore, 1 Create, 2 Mine
     var section by rememberSaveable { mutableIntStateOf(0) }   // Explore: 0 Themes, 1 Widgets, 2 Icons, 3 Wallpapers
+    var showColours by rememberSaveable { mutableStateOf(true) } // the colour row under Widgets; tapping the Widgets chip again hides or shows it
     if (settings) ColourSettings(onDismiss = { settings = false })
     if (help) HelpSheet { help = false }
     Scaffold(
@@ -236,10 +237,10 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
             when (tab) {
                 0 -> {
                     LauncherBar(onHelp = { help = true })
-                    PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(n, section == i) { section = i } } }
+                    PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } }
                     when (section) {
                         0 -> KitsScreen(lib, onKit)
-                        1 -> WidgetsFeed(lib, onOpen, onAdded)
+                        1 -> WidgetsFeed(lib, showColours, onOpen, onAdded)
                         2 -> IconChangerScreen()
                         else -> WallpapersScreen()
                     }
@@ -269,18 +270,45 @@ private fun LauncherBar(onHelp: () -> Unit) {
 }
 
 
-/** Every widget design, by kind. */
+/** What colours the widget previews are shown in, kept so Detail, Create and Mine follow: `default` (Monet if switched on), `original`, a colourway name, or `seed:#rrggbb`. */
+object BrowseColour {
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("browse", Context.MODE_PRIVATE)
+    fun choice(ctx: Context): String = prefs(ctx).getString("way", "default")!!
+    fun set(ctx: Context, v: String) = prefs(ctx).edit().putString("way", v).apply()
+    fun resolve(ctx: Context, choice: String = choice(ctx)): String? = when (choice) { "default" -> ThemeSettings(ctx).defaultColorway; "original" -> null; else -> choice }
+}
+
+/** Every widget design, by kind, in the colours chosen on the strip (every preview changes at once). */
 @Composable
-private fun WidgetsFeed(lib: Library, onOpen: (String) -> Unit, onAdded: () -> Unit) {
+private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> Unit, onAdded: () -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    var choice by remember { mutableStateOf(BrowseColour.choice(ctx)) }
+    val way = remember(choice, themeVersion) { BrowseColour.resolve(ctx, choice) }
     var category by rememberSaveable { mutableStateOf("All") }
     val builtIn = remember { lib.builtIn() }
     Column {
+        if (showColours) ColourStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColour.set(ctx, it) }
         PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
         if (category == "Community") { CommunityScreen(lib, onAdded = onAdded); return@Column }
-        DesignGrid(builtIn.filter { category == "All" || it.category == category }, defaultWay, onOpen)
+        DesignGrid(builtIn.filter { category == "All" || it.category == category }, way, onOpen)
+    }
+}
+
+/** One tap re-colours every widget preview: the phone's Monet colours, each design's own, one of the ten colourways, or a colour of your own. */
+@Composable
+private fun ColourStrip(sample: Template?, choice: String, onChoose: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var picking by remember { mutableStateOf(false) }
+    if (picking) PaletteSheet(ThemeSettings(ctx).seed, { picking = false }) { onChoose(Monet.seedId(it)) }
+    val monet = remember { Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx)) ?: Monet.system(ctx) }
+    val monetSwatch = mapOf("bg1" to monet.at(Monet.A1, 95f), "bg2" to monet.at(Monet.A1, 82f), "accent" to monet.at(Monet.A1, 48f))
+    val seeded = choice.startsWith(Monet.SEED_PREFIX)
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Swatch(if (ThemeSettings(ctx).source == ColorSource.OFF) "Default" else "Monet", monetSwatch, choice == "default") { onChoose("default") }
+        Swatch("Original", mapOf("bg1" to 0xFFEDEDF2.toInt(), "bg2" to 0xFF9A9AA8.toInt(), "accent" to 0xFF55556A.toInt()), choice == "original") { onChoose("original") }
+        sample?.colorways?.forEach { (name, c) -> Swatch(name, sample.palette + c, choice == name) { onChoose(name) } }
+        Swatch("Pick…", mapOf("bg1" to 0xFFFFE3EC.toInt(), "bg2" to 0xFFCBB6FF.toInt(), "accent" to (if (seeded) Monet.parseSeed(choice) ?: 0xFFFF4F86.toInt() else 0xFFFF4F86.toInt())), seeded) { picking = true }
     }
 }
 
@@ -307,7 +335,7 @@ private fun DesignGrid(list: List<Template>, way: String?, onOpen: (String) -> U
 private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    val defaultWay = remember(themeVersion) { BrowseColour.resolve(ctx) }
     val builtIn = remember { lib.builtIn() }
     var open by rememberSaveable { mutableStateOf("") } // "", widget, icons, wall
     var size by rememberSaveable { mutableStateOf(WidgetSize.SMALL.name) }
@@ -362,7 +390,7 @@ private fun CreateCard(title: String, text: String, open: Boolean, onClick: () -
 private fun MineScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onHelp: () -> Unit, onColours: () -> Unit, onCredits: () -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    val defaultWay = remember(themeVersion) { BrowseColour.resolve(ctx) }
     val mine = remember(mineVersion) { lib.mine() }
     Column {
         PlaitChipStrip(40.dp) {
@@ -409,7 +437,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     val scope = rememberCoroutineScope()
     val themeVersion = ForgeTheme.version
     val settings = remember(themeVersion) { ThemeSettings(ctx) }
-    var colorway by remember { mutableStateOf(if (start != null) start.colorway else settings.defaultColorway) }
+    var colorway by remember { mutableStateOf(if (start != null) start.colorway else BrowseColour.resolve(ctx)) }
     var customWay by remember { mutableStateOf(false) }
     val values = remember { mutableStateMapOf<String, String>().apply { start?.values?.let { putAll(it) } } }
     val t = remember(t0, colorway, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t0, colorway) }
