@@ -174,9 +174,10 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 PlaitTonalButton(changeIcon, Modifier.fillMaxWidth()) {
                     IconGlyph(l.icon, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Change icon")
                 }
-                if (!isApp) PlaitSwitchRow("Jelly", l.style == "jelly") { on -> edit("jelly") { (it as Layer.Icon).copy(style = if (on) "jelly" else "", color = if (on && it.color == "@ink") "@accent" else it.color) } }
+                if (!isApp) PlaitSwitchRow("Jelly", l.style.startsWith("jelly")) { on -> edit("jelly") { (it as Layer.Icon).copy(style = if (on) "jelly" else "", color = if (on && it.color == "@ink") "@accent" else it.color) } }
+                if (l.style.startsWith("jelly")) PlaitSwitchRow("On a glossy tile", l.style == "jelly-tile") { on -> edit("jellytile") { (it as Layer.Icon).copy(style = if (on) "jelly-tile" else "jelly") } }
                 SliderRow("Size", l.size, 0.05f..0.9f, { v -> edit("size") { (it as Layer.Icon).copy(size = v) } })
-                if (!isApp) ColorRow(if (l.style == "jelly") "Jelly colour" else "Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
+                if (!isApp) ColorRow(if (l.style.startsWith("jelly")) "Jelly colour" else "Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
                 if (l.icon.substringBefore(':') in setOf("iconoir")) SliderRow("Line weight", l.weight, 0.5f..2.5f, { v -> edit("weight") { (it as Layer.Icon).copy(weight = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Icon).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Icon).copy(alpha = v) } })

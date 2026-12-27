@@ -51,7 +51,7 @@ val Layer.title: String
         is Layer.Ticks -> "Ticks"
         is Layer.Ring -> "Ring"
         is Layer.Calendar -> "Calendar"
-        is Layer.Icon -> (if (style == "jelly") "Jelly: " else "Icon: ") + icon.substringAfter(':').replace('_', ' ').replace('-', ' ').take(18)
+        is Layer.Icon -> (if (style.startsWith("jelly")) "Jelly: " else "Icon: ") + icon.substringAfter(':').replace('_', ' ').replace('-', ' ').take(18)
         is Layer.Image -> "Photo"
     } + if (tap.isNotEmpty()) " ↗" else ""
 

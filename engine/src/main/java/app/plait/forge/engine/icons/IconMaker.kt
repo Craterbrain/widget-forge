@@ -41,7 +41,7 @@ object IconMaker {
                 val mask = glyph(d, Color.WHITE, (size * 0.5f).toInt())?.let { Bitmap.createScaledBitmap(it, (size * 0.75f).toInt(), (size * 0.75f).toInt(), true) }
                 if (mask != null) Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape, glyphMask = mask)
                 else { // no glyph to lift out: the app's own icon on a jelly tile, smaller
-                    Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape)
+                    Jelly.drawTile(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape)
                     c.save(); c.clipPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f), size * 0.12f)); draw(d, c, size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f, 1f); c.restore()
                 }
             }

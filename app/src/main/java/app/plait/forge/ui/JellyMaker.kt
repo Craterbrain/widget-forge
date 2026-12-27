@@ -43,26 +43,28 @@ fun JellyMakerSheet(seed: Int?, onDismiss: () -> Unit) {
     var glyph by remember { mutableStateOf("phosphor-fill:heart") }
     var pkg by remember { mutableStateOf<String?>(null) }
     var shape by remember { mutableStateOf(ShapeKind.RECT) }
+    var tile by remember { mutableStateOf(false) }
     var family by remember { mutableIntStateOf(Monet.A1) }
     var pickGlyph by remember { mutableStateOf(false) }
     var pickApp by remember { mutableStateOf(false) }
     val dark = Monet.isDark(ctx)
     val tones = remember(seed, themeVersion) { seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!! }
     val color = tones.at(family, 66f)
-    val bmp by produceState<Bitmap?>(null, glyph, color, shape) { value = withContext(Dispatchers.Default) { Jelly.bitmap(ctx, glyph, color, 320, shape) } }
+    val bmp by produceState<Bitmap?>(null, glyph, color, shape, tile) { value = withContext(Dispatchers.Default) { Jelly.bitmap(ctx, glyph, color, 320, shape, tile) } }
     val label = remember(pkg) { pkg?.let { runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull() } }
 
     if (pickGlyph) IconPickerSheet({ pickGlyph = false }) { if (!it.startsWith("app:")) glyph = it; pickGlyph = false }
     if (pickApp) AppPickerSheet({ pickApp = false }) { pkg = it; pickApp = false }
     PlaitSheet(onDismiss, "Jelly icon") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), "Preview", Modifier.fillMaxSize()) } }
+            Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), "Preview", Modifier.fillMaxSize()) } }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(Monet.A1, Monet.A2, Monet.A3).forEach { f ->
                     Box(Modifier.size(36.dp).clip(CircleShape).background(Color(tones.at(f, 62f))).clickable { family = f }, contentAlignment = Alignment.Center) { if (family == f) Text("✓", color = Color.White) }
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaitSegmented(listOf("Jelly glyph", "On a tile"), if (tile) 1 else 0, { tile = it == 1 })
+            if (tile) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 app.plait.forge.engine.icons.IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, shape == k, { shape = k }) }
             }
             PlaitTonalButton({ pickGlyph = true }, Modifier.fillMaxWidth()) { Text("Choose the glyph") }
