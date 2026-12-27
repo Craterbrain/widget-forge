@@ -41,7 +41,7 @@ object TemplateJson {
         val perFont = layers.filterIsInstance<Layer.Clock>().filter { Fonts.isSystem(it.font) }.groupBy { it.font }
         perFont.forEach { (f, l) -> if (l.size > MAX_CLOCKS_PER_FONT) problems += "${l.size} clock layers in font '$f'; only the first $MAX_CLOCKS_PER_FONT show" }
         val imageParams = params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.map { it.id }.toSet()
-        layers.filterIsInstance<Layer.Image>().filter { it.src.isEmpty() && it.param !in imageParams }.forEach { problems += "image layer uses unknown param '${it.param}'" }
+        layers.filterIsInstance<Layer.Image>().filter { it.src.isEmpty() && it.param !in imageParams && !it.param.startsWith("sys_") }.forEach { problems += "image layer uses unknown param '${it.param}'" }
         val t = Template(
             id, name, o.optString("category", "Mine"), size, fill(o.opt("bg"), "#202020"), f(o, "radius", 0.16f),
             layers, palette, colorways, params, font, if (o.has("designAspect")) f(o, "designAspect").takeIf { it > 0f } else null,

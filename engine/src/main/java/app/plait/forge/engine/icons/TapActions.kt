@@ -15,6 +15,9 @@ import android.provider.Settings
 object TapActions {
     class Action(val id: String, val label: String)
 
+    /** Media buttons: sent to whatever is playing, with no permission. */
+    val MEDIA_KEYS = mapOf("play_pause" to android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, "next" to android.view.KeyEvent.KEYCODE_MEDIA_NEXT, "previous" to android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+
     val ACTIONS = listOf(
         Action("camera", "Camera"), Action("phone", "Phone"), Action("messages", "Messages"), Action("contacts", "Contacts"), Action("alarms", "Clock and alarms"),
         Action("calendar", "Calendar"), Action("music", "Music"), Action("gallery", "Photos"), Action("maps", "Maps"), Action("browser", "Browser"),
@@ -25,6 +28,7 @@ object TapActions {
         spec.isEmpty() -> "Nothing"
         spec.startsWith("act:") -> ACTIONS.firstOrNull { it.id == spec.drop(4) }?.label ?: spec
         spec.startsWith("app:") -> "Open an app"
+        spec.startsWith("media:") -> "Music: " + spec.drop(6).replace('_', ' ')
         spec.startsWith("tel:") -> "Call " + spec.drop(4)
         spec.startsWith("sms:") -> "Message " + spec.drop(4)
         spec.startsWith("url:") -> "Open " + spec.drop(4).removePrefix("https://").removePrefix("http://").take(28)
@@ -34,6 +38,7 @@ object TapActions {
     /** True for a spec we know how to run; anything else is ignored, never trusted. */
     fun valid(spec: String): Boolean = when {
         spec.startsWith("act:") -> ACTIONS.any { it.id == spec.drop(4) }
+        spec.startsWith("media:") -> spec.drop(6) in MEDIA_KEYS
         spec.startsWith("app:") -> spec.length > 4
         // a {name} stands for a number the person types when adding the widget
         spec.startsWith("tel:") || spec.startsWith("sms:") -> spec.drop(4).replace(Regex("\\{\\w+\\}"), "").let { r -> r.isNotEmpty() && r.all { it.isDigit() || it in "+*#-() " } || spec.drop(4).matches(Regex("\\{\\w+\\}")) } && spec.length > 4
@@ -69,6 +74,12 @@ object TapActions {
         return i?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    fun pending(ctx: Context, spec: String): PendingIntent? =
+    fun pending(ctx: Context, spec: String): PendingIntent? {
+        if (spec.startsWith("media:") && valid(spec))
+            return PendingIntent.getBroadcast(ctx, spec.hashCode(), Intent(ctx, MediaKeyReceiver::class.java).putExtra("key", spec.drop(6)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return pendingActivity(ctx, spec)
+    }
+
+    private fun pendingActivity(ctx: Context, spec: String): PendingIntent? =
         intent(ctx, spec)?.let { PendingIntent.getActivity(ctx, spec.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
 }

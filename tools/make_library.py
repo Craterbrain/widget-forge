@@ -349,6 +349,25 @@ add("gradient_name", "Gradient name", "Notes", "medium", [
     text("{name}", .5, .5, .6, "@accent", "dancing", color2="@ink"), text("✧", .08, .25, .14, "@accent"), text("✦", .93, .78, .12, "@accent")],
     [dict(id="name", type="text", label="Name", default="Mia")], radius=.22)
 
+add("art_blossom_time", "Cherry blossom", "Art", "small", [
+    art("mint_ajilden_blossom"), rect(.5, .5, 1, 1, dict(colors=["#00000000", "#00000000", "#66ffffff"], angle=90), 0),
+    clock("h:mm", .5, .76, .22, "#ffffff", "playfair", shadow=.012), clock("EEEE", .5, .91, .07, "#ffffff", "quicksand_bold", shadow=.01)], radius=.2)
+add("art_blossom_note", "Blossom words", "Art", "medium", [
+    art("mint_ajilden_blossom"), glass(.5, .5, .86, .66, .2),
+    text("{words}", .5, .5, .17, "#ffffff", "dancing", shadow=.008)], [dict(id="words", type="text", label="Words", default="spring is\nhere for you")], radius=.2)
+add("art_lilac_dream", "Cloud sea", "Art", "small", [
+    art("mint_jchavez_twin_peaks"), rect(.5, .5, 1, 1, "#33000000", 0),
+    clock("d", .5, .42, .32, "#ffffff", "playfair"), clock("MMMM", .5, .66, .1, "#ffffff", "cormorant_italic"), clock("EEEE", .5, .8, .07, "#ffffff", "quicksand_bold")], radius=.2)
+add("art_bokeh_days", "Golden lights", "Art", "small", [
+    art("mint_jvasek_xmas_bokeh"), rect(.5, .5, 1, 1, "#4d000000", 0),
+    text("{ev}", .5, .22, .1, "#ffffff", "cormorant_italic"), text("{day_days}", .5, .52, .34, "#ffffff", "playfair"), text("days", .5, .78, .11, "#ffffff", "cormorant_italic")],
+    [dict(id="ev", type="text", label="Counting down to", default="the party"), dict(id="day", type="date", label="Date", default="+30")], radius=.2)
+add("art_fairy_glen", "Fairy glen", "Art", "medium", [
+    art("mint_rlukeman_skye"), glass(.5, .5, .84, .7, .22),
+    clock("h:mm", .5, .42, .46, "#ffffff", "pacifico"), clock("EEEE, MMMM d", .5, .8, .13, "#ffffff", "quicksand")], radius=.2)
+add("art_summer_sky", "Summer sky", "Art", "small", [
+    art("mint_sschooler_sky"), clock("h:mm", .5, .5, .26, "#ffffff", "unbounded", shadow=.012), clock("EEE d MMM", .5, .72, .08, "#ffffff", "quicksand_bold", shadow=.01)], radius=.25)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

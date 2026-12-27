@@ -5,7 +5,8 @@
   "date": "1890",
   "credit": "The Walter H. and Leonore Annenberg Collection, Gift of Walter H. and Leonore Annenberg, 1993, Bequest of Walter H. Annenberg, 2002",
   "url": "https://www.metmuseum.org/art/collection/search/436534",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_436528": {
   "title": "Irises",
@@ -13,23 +14,26 @@
   "date": "1890",
   "credit": "Gift of Adele R. Levy, 1958",
   "url": "https://www.metmuseum.org/art/collection/search/436528",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_55076": {
-  "title": "Rabbit in the Snow beneath the Moon \u6708\u4e0b\u306e\u514e",
-  "artist": "Katsushika Hokush\u016b \u845b\u98fe\u5317\u79c0",
+  "title": "Rabbit in the Snow beneath the Moon 月下の兎",
+  "artist": "Katsushika Hokushū 葛飾北秀",
   "date": "1819",
   "credit": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
   "url": "https://www.metmuseum.org/art/collection/search/55076",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_55090": {
   "title": "Peonies and Iris",
   "artist": "Yanagawa Shigemasa",
-  "date": "18th\u201319th century",
+  "date": "18th–19th century",
   "credit": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
   "url": "https://www.metmuseum.org/art/collection/search/55090",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_54092": {
   "title": "Peonies and Iris",
@@ -37,15 +41,17 @@
   "date": "19th century",
   "credit": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
   "url": "https://www.metmuseum.org/art/collection/search/54092",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_40347": {
   "title": "Wisteria",
-  "artist": "Ogata K\u014drin",
-  "date": "17th\u201318th century",
+  "artist": "Ogata Kōrin",
+  "date": "17th–18th century",
   "credit": "H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929",
   "url": "https://www.metmuseum.org/art/collection/search/40347",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_74601": {
   "title": "Textile with Peonies",
@@ -53,15 +59,17 @@
   "date": "",
   "credit": "Gift of Sue Cassidy Clark, in honor of Dr. Barbara Brennan Ford, 2008",
   "url": "https://www.metmuseum.org/art/collection/search/74601",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_436961": {
   "title": "Peonies",
   "artist": "Edouard Manet",
-  "date": "1864\u201365",
+  "date": "1864–65",
   "credit": "Bequest of Joan Whitney Payson, 1975",
   "url": "https://www.metmuseum.org/art/collection/search/436961",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_11376": {
   "title": "Wild Roses and Irises",
@@ -69,15 +77,17 @@
   "date": "1887",
   "credit": "Gift of Priscilla A. B. Henderson, in memory of her grandfather, Russell Sturgis, a founder of The Metropolitan Museum of Art, 1950",
   "url": "https://www.metmuseum.org/art/collection/search/11376",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_853219": {
   "title": "Irises",
-  "artist": "Suzuki Kiitsu \u9234\u6728\u57fa\u4e00",
+  "artist": "Suzuki Kiitsu 鈴木基一",
   "date": "mid-1850s",
   "credit": "Mary and Cheney Cowles Collection, Gift of Mary and Cheney Cowles, 2021",
   "url": "https://www.metmuseum.org/art/collection/search/853219",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_912008": {
   "title": "Butterflies on Loquats",
@@ -85,7 +95,8 @@
   "date": "18th century",
   "credit": "Purchase, Jane and Raphael Bernstein Gift, 2025",
   "url": "https://www.metmuseum.org/art/collection/search/912008",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
  },
  "met_36726": {
   "title": "Swallow and Wisteria",
@@ -93,6 +104,115 @@
   "date": "mid-1840s",
   "credit": "Purchase, Joseph Pulitzer Bequest, 1918",
   "url": "https://www.metmuseum.org/art/collection/search/36726",
-  "license": "CC0 (The Met Open Access)"
+  "license": "CC0",
+  "collection": "Paintings and prints from The Met Open Access"
+ },
+ "mint_ajilden_blossom": {
+  "title": "Cherry blossom",
+  "artist": "Anders Jilden",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Anders Jilden",
+  "url": "http://www.andersjilden.com",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_jchavez_twin_peaks": {
+  "title": "Twin peaks above the clouds",
+  "artist": "John Chavez",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by John Chavez",
+  "url": "",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_jvasek_xmas_bokeh": {
+  "title": "Golden bokeh",
+  "artist": "Jan Vasek",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Jan Vasek",
+  "url": "",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_rlukeman_skye": {
+  "title": "Fairy glen",
+  "artist": "Robert Lukeman",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Robert Lukeman",
+  "url": "",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_pfischer_pine_branch": {
+  "title": "Pine branch",
+  "artist": "Petra Fischer",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Petra Fischer",
+  "url": "http://agoutizucht.jimdo.com",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_sradford_didley": {
+  "title": "Golden wheat",
+  "artist": "Stephen Radford",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Stephen Radford",
+  "url": "http://stephenradford.me",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_ldpiccolo_berthoud_pass": {
+  "title": "Snowy tree",
+  "artist": "Lionello DelPiccolo",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Lionello DelPiccolo",
+  "url": "http://www.lionellodelpiccolo.com",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_sschooler_sky": {
+  "title": "Summer sky",
+  "artist": "Sam Schooler",
+  "date": "",
+  "credit": "Linux Mint backgrounds (serena), contributed by Sam Schooler",
+  "url": "https://sam.ink",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_aruban_pitsunda": {
+  "title": "Sun on the sea",
+  "artist": "Alex Ruban",
+  "date": "",
+  "credit": "Linux Mint backgrounds (tessa), contributed by Alex Ruban",
+  "url": "http://medium.com/@kartochky",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_skunze_beach": {
+  "title": "Beach from above",
+  "artist": "Stefan Kunze",
+  "date": "",
+  "credit": "Linux Mint backgrounds (tessa), contributed by Stefan Kunze",
+  "url": "https://www.bornonmay20th.com",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_dzawila_fog": {
+  "title": "Morning fog",
+  "artist": "Dawid Zawila",
+  "date": "",
+  "credit": "Linux Mint backgrounds (tina), contributed by Dawid Zawila",
+  "url": "http://facebook.com/dawidzawilafotografia",
+  "license": "CC0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "mint_acaproni_maldives": {
+  "title": "Maldives",
+  "artist": "Alessandro Caproni",
+  "date": "",
+  "credit": "Linux Mint backgrounds (tina), contributed by Alessandro Caproni",
+  "url": "https://www.flickr.com/people/weyes/",
+  "license": "CC BY 4.0",
+  "collection": "Photographs from Linux Mint's wallpaper contests"
  }
 }

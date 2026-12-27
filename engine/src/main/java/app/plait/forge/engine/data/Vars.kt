@@ -14,10 +14,22 @@ import java.util.Locale
 
 /** The values a template can name with `{name}`. Everything here is read from the device; nothing leaves it. */
 object Vars {
-    fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now()): Map<String, String> {
+    /**
+     * Everything a design can name. [needs] are the phone data it uses (calendar, weather...): only those are read. With [sample] the gallery and editor
+     * get pretty made-up values instead, so a design is judged before any permission is given.
+     */
+    fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now(), needs: Set<Need> = emptySet(), sample: Boolean = false): Map<String, String> {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
-        return builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
+        val base = builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
+        if (sample) return base + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE
+        val now = System.currentTimeMillis()
+        var m = base
+        if (Need.CALENDAR in needs) m = m + CalendarData.vars(CalendarData.upcoming(ctx, now), now)
+        if (Need.WEATHER in needs) m = m + WeatherData.vars(WeatherData.cached(ctx), WeatherData.place(ctx)?.name.orEmpty(), with(WeatherData) { ctx.fahrenheit })
+        if (Need.MUSIC in needs) m = m + MusicState.vars(ctx)
+        if (Need.STEPS in needs) m = m + StepsData.vars(ctx)
+        return m
     }
 
     fun builtins(batteryPct: Int, today: LocalDate, charging: Boolean = false): Map<String, String> {

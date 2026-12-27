@@ -41,8 +41,12 @@ private fun sections(ctx: android.content.Context): List<Section> {
         }.sortedBy { it.title })
     }
     readJson(ctx, "wallpapers/CREDITS.json")?.let { j ->
-        out += Section("Art", "Public-domain paintings and prints, free to use (CC0), from The Metropolitan Museum of Art's Open Access collection.",
-            j.keys().asSequence().map { j.getJSONObject(it) }.map { Credit(it.getString("title").take(60), listOf(it.optString("artist").ifBlank { "Unknown artist" }, it.optString("date")).filter { x -> x.isNotBlank() }.joinToString(", "), "CC0", it.optString("url")) }.toList())
+        val items = j.keys().asSequence().map { j.getJSONObject(it) }.toList()
+        items.groupBy { it.optString("collection") }.toSortedMap().forEach { (collection, list) ->
+            val photos = collection.startsWith("Photographs")
+            out += Section(if (photos) "Photographs" else "Art", if (photos) "Backgrounds from Linux Mint's wallpaper contests, shared by their photographers. CC0 needs no credit; CC BY asks for it, so you see it here." else "Public-domain paintings and prints, free to use (CC0), from The Metropolitan Museum of Art's Open Access collection.",
+                list.map { Credit(it.getString("title").take(60), listOf(it.optString("artist").ifBlank { "Unknown artist" }, it.optString("date")).filter { x -> x.isNotBlank() }.joinToString(", "), it.optString("license"), it.optString("url")) })
+        }
     }
     out += Section("How it is made", "Open building blocks with no tracking and no ads.", listOf(
         Credit("Jetpack Compose and Material 3", "Google", "Apache-2.0", "https://developer.android.com/jetpack/compose"),

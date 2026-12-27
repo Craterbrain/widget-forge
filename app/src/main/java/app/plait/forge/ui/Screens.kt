@@ -224,11 +224,13 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                 PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")
                 PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Favorite, "Mine")
                 PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Apps, "Icons")
+                PlaitNavItem(tab == 3, { tab = 3 }, PlaitIcon.Panorama, "Walls")
             }
         },
         floatingActionButton = { if (tab == 1) PlaitFab(PlaitIcon.Add, onNew, text = "New design") },
     ) { pad ->
         if (tab == 2) { Box(Modifier.padding(pad)) { IconChangerScreen() }; return@Scaffold }
+        if (tab == 3) { Box(Modifier.padding(pad)) { WallpapersScreen() }; return@Scaffold }
         Column(Modifier.padding(pad)) {
             val list = if (tab == 0) builtIn.filter { category == "All" || it.category == category } else mine
             if (tab == 0) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }

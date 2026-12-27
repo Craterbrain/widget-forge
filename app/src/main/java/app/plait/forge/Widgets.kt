@@ -13,6 +13,10 @@ import android.net.Uri
 import android.os.Bundle
 import app.plait.forge.engine.Library
 import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.data.Need
+import app.plait.forge.engine.data.MusicState
+import app.plait.forge.engine.data.StepsData
+import app.plait.forge.engine.data.WeatherData
 import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
 import app.plait.forge.engine.spec.ParamType
@@ -25,6 +29,7 @@ abstract class ForgeProvider : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         ids.forEach { Widgets.update(ctx, mgr, it) }
         Redraw.schedule(ctx)
+        DataRefresh.async(ctx)
     }
 
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, newOptions: Bundle) =
@@ -52,10 +57,18 @@ object Widgets {
     /** The template a widget shows, with its colourway applied. */
     fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { Theming.apply(ctx, it, i.colorway) }
 
-    fun inputFor(ctx: Context, t: Template, i: Instance) = RenderInput(
-        Vars.collect(ctx, t.params, i.values),
-        t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap(),
-    )
+    fun inputFor(ctx: Context, t: Template, i: Instance): RenderInput {
+        val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap().toMutableMap()
+        // the cover of whatever is playing is not something a person picks: the music listener keeps it as a file
+        MusicState.artFile(ctx).takeIf { it.isFile }?.let { photos["sys_music_art"] = it.path }
+        return RenderInput(Vars.collect(ctx, t.params, i.values, needs = Need.of(t)), photos)
+    }
+
+    /** Every kind of phone data the placed widgets use. */
+    fun needs(ctx: Context): Set<Need> {
+        val store = WidgetStore(ctx); val lib = Library(ctx)
+        return ids(ctx).mapNotNull { id -> store.get(id)?.let { templateOf(ctx, lib, it) } }.flatMap { Need.of(it) }.toSet()
+    }
 
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
         val store = WidgetStore(ctx)
@@ -88,13 +101,13 @@ object Widgets {
         ids(ctx).forEach { update(ctx, m, it) }
     }
 
-    fun redrawNeed(ctx: Context): Need {
+    fun redrawNeed(ctx: Context): Cadence {
         val store = WidgetStore(ctx); val lib = Library(ctx)
         val insts = ids(ctx).mapNotNull { store.get(it) }
         val ts = insts.mapNotNull { templateOf(ctx, lib, it) }
         // a widget in Monet colours must follow the wallpaper and light/dark, so it is redrawn now and then too
         val follows = insts.any { it.colorway == Monet.WALLPAPER || it.colorway?.startsWith(Monet.SEED_PREFIX) == true }
-        return when { ts.any { it.ticksEveryMinute } -> Need.MINUTE; follows || ts.any { it.needsRedraw } -> Need.SLOW; else -> Need.NONE }
+        return when { ts.any { it.ticksEveryMinute } -> Cadence.MINUTE; follows || ts.any { it.needsRedraw } -> Cadence.SLOW; else -> Cadence.NONE }
     }
 }
 
@@ -106,7 +119,9 @@ object Widgets {
  */
 class Redraw : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
-        Widgets.updateAll(ctx); schedule(ctx)
+        val pending = goAsync()
+        // fetching the weather or reading the step sensor waits on something, so not on the main thread
+        Thread { try { DataRefresh.run(ctx); Widgets.updateAll(ctx); schedule(ctx) } finally { pending.finish() } }.start()
     }
 
     companion object {
@@ -114,9 +129,9 @@ class Redraw : BroadcastReceiver() {
             val am = ctx.getSystemService(AlarmManager::class.java)
             val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, Redraw::class.java), PendingIntent.FLAG_IMMUTABLE)
             val need = Widgets.redrawNeed(ctx)
-            if (need == Need.NONE) { am.cancel(pi); return }
+            if (need == Cadence.NONE) { am.cancel(pi); return }
             val now = System.currentTimeMillis()
-            if (need == Need.MINUTE) {
+            if (need == Cadence.MINUTE) {
                 val next = (now / 60_000 + 1) * 60_000 + 200
                 if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
                 else am.setWindow(AlarmManager.RTC_WAKEUP, next, 30_000, pi)
@@ -131,7 +146,20 @@ class Redraw : BroadcastReceiver() {
     }
 }
 
-enum class Need { NONE, SLOW, MINUTE }
+/** How often the pictures of the placed widgets must be redrawn. */
+enum class Cadence { NONE, SLOW, MINUTE }
+
+/** Brings weather and steps up to date, but only when a placed widget uses them. Blocking. */
+object DataRefresh {
+    fun run(ctx: Context) {
+        val needs = Widgets.needs(ctx)
+        if (Need.WEATHER in needs && WeatherData.isStale(ctx)) WeatherData.refresh(ctx)
+        if (Need.STEPS in needs) StepsData.refresh(ctx)
+    }
+
+    /** The same, in the background, then redraw: for the moment a widget is added or a city chosen. */
+    fun async(ctx: Context) { val app = ctx.applicationContext; Thread { run(app); Widgets.updateAll(app) }.start() }
+}
 
 /** Widgets survive a reboot or an update of the app; the redraw alarm does not, so re-arm it. */
 class Rearm : BroadcastReceiver() {
