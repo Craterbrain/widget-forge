@@ -21,6 +21,7 @@ The comparison is from the catalogue and the 27 previews inside the APK, not fro
 | youtube | none | gap: network thumbnails, low value |
 | audio (voice widget: tap to play a recording or clip) | `voice_bubble/wave/photo/heart/record` (category Voice); tap action `sound:` on any layer (Editor: When tapped > Play a sound); record up to 30 s or choose a file | **added 2026-12-27**; widget tap verified on the emulator (starts a short foreground service, plays, stops itself; a second tap stops it); recording itself untested (no mic on the emulator) |
 | icon widget | icon layers, dock/quick-grid designs, tap actions on every layer | exceeds |
-| video live wallpaper, Live Memo island, subject cutout, LUT camera | Walls tab (stills) | gap, separate products |
+| video live wallpaper | Walls > Video wallpaper: pick a video, sound on/off, set as live wallpaper (`LiveWall.kt`, `VideoWallpaperService`); no video = slow drifting Monet colour | **added 2026-12-27**, verified playing behind the home screen on the emulator (fill-and-crop, loops, pauses when hidden by design); fallback gradient untested |
+| Live Memo island, subject cutout, LUT camera | none | gap, separate products |
 
 Where Forge goes beyond: own editor with layers, Monet recolouring everywhere, KWGT import, `.forge` packs and community catalogs, tap actions on every layer, icon changer and jelly icon sets, Unsplash search, no ads, no account, no tracking.

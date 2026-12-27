@@ -43,8 +43,13 @@ fun WallpapersScreen() {
     val all = remember { walls(ctx) }
     var open by remember { mutableStateOf<Wall?>(null) }
     var searching by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf(false) }
+    if (video) VideoWallpaperSheet { video = false }
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            PlaitFilledButton({ video = true }, Modifier.fillMaxWidth()) { Text("Video wallpaper") }
+        }
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
             PlaitTonalButton({ searching = true }, Modifier.fillMaxWidth()) { Text("Search Unsplash for more") }
         }
@@ -95,6 +100,36 @@ private fun WallpaperSheet(w: Wall, onDismiss: () -> Unit) {
             PlaitTonalButton({ set(WallpaperManager.FLAG_SYSTEM) }, Modifier.weight(1f)) { Text("Home") }
             PlaitTonalButton({ set(WallpaperManager.FLAG_LOCK) }, Modifier.weight(1f)) { Text("Lock") }
             PlaitFilledButton({ set(WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK) }, Modifier.weight(1f)) { Text("Both") }
+        }
+    }
+}
+
+/** A live wallpaper from a video: choose one (it stays in the app), choose sound on or off, and the system's own screen sets it. */
+@Composable
+private fun VideoWallpaperSheet(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var path by remember { mutableStateOf(app.plait.forge.LiveWall.path(ctx)) }
+    var sound by remember { mutableStateOf(app.plait.forge.LiveWall.sound(ctx)) }
+    var busy by remember { mutableStateOf(false) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) { busy = true; scope.launch {
+            val p = withContext(Dispatchers.IO) { app.plait.forge.LiveWall.import(ctx, uri) }
+            busy = false
+            if (p != null) path = p else Toast.makeText(ctx, "That isn't a video under 250 MB", Toast.LENGTH_LONG).show()
+        } }
+    }
+    val thumb by produceState<Bitmap?>(null, path) { value = path?.let { p -> withContext(Dispatchers.IO) { app.plait.forge.LiveWall.thumbnail(p) } } }
+    PlaitSheet(onDismiss, "Video wallpaper") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text("Your video plays on the home screen, looping, and stops whenever you are in an app. With no video it drifts in your colours.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
+                thumb?.let { Image(it.asImageBitmap(), "Video", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Text(if (busy) "Copying…" else "No video yet")
+            }
+            PlaitTonalButton({ pick.launch(arrayOf("video/*")) }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (path == null) "Choose a video" else "Choose another video") }
+            PlaitSwitchRow("Play the video's sound", sound) { on -> sound = on; app.plait.forge.LiveWall.setSound(ctx, on) }
+            PlaitFilledButton({ runCatching { ctx.startActivity(app.plait.forge.LiveWall.setIntent(ctx)) }.onFailure { Toast.makeText(ctx, "This phone can't set a live wallpaper from here", Toast.LENGTH_LONG).show() } }, Modifier.fillMaxWidth()) { Text("Set as wallpaper") }
+            if (path != null) PlaitTextButton("Remove the video", { app.plait.forge.LiveWall.clear(ctx); path = null }, Modifier.fillMaxWidth())
         }
     }
 }
