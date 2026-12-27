@@ -92,3 +92,8 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 
 ## Cutesy pass (2026-12-27)
 26 new designs (library now 149): gingham, bow, cherries, butterflies, strawberry milk, dear diary, love letter, ballet pearls, daisy, rainbow, sticker name, washi note, scrapbook, kitty, wish star, lip gloss, sparkle weather, bunny steps, angel, planner, cottage mushroom, cloud battery, bow frame, candy countdown, ribbon photo. Source: `tools/make_library.py`, section "Cutesy & girly". Inspired by Widget Club's girly/kawaii/Y2K/coquette galleries (themes only, no assets copied).
+
+## More designs and kits (2026-12-27)
+- Phone fonts: every font file the system lists (`SystemFonts`) is offered in the font row as "Phone: <name>", id `sys:<file>`; engine `render/PhoneFonts.kt`. Drawn into the picture (not native clocks), so they work on every launcher. Debug sheet takes `-e font sys:ComingSoon.ttf`.
+- 25 more designs (library now 174): donut, boba, ice cream, cupcake, matcha, frog, duck, panda, bear, sunflower, tulips, moon phase, zodiac, water tracker, mood, habit dots, study countdown, heart calendar, bow polaroid, heart-frame photo, kawaii weather, sakura, rainbow date, disco ball, notes app.
+- 12 more kits (36 total, `tools/make_kits.py`): gingham picnic, balletcore, dear diary, kawaii sky, wish upon a star, cottage mushroom, cherry gloss, Y2K stickers, lavender wings, peach bunny, midnight wish, sweet planner.

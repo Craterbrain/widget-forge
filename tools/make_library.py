@@ -724,6 +724,90 @@ add("ribbon_photo", "Ribbon photo", "Photos", "medium", [
     rect(.5, .5, .1, 1.1, "@accent", 0, alpha=.9, rotate=0), rect(.5, .5, 1.1, .16, "@accent", 0, alpha=.9, rotate=0), text("🎀", .5, .5, .5),
     clock("h:mm", .83, .22, .22, "#ffffff", "fredoka", shadow=.01)], [dict(id="photo", type="image", label="Photo")], radius=.22)
 
+# ---------------- Cutesy batch 2: sweets, animals, flowers, trackers ----------------
+def sprinkles(n, seed=7):
+    import random; r = random.Random(seed); cols = ["@accent", "#ffffff", "#ffd34d", "#7ad7f0"]
+    return [rect(round(r.uniform(.1, .9), 3), round(r.uniform(.1, .9), 3), .05, .016, cols[i % 4], .5, rotate=r.randint(0, 170)) for i in range(n)]
+add("donut_time", "Donut", "Clocks", "small", [
+    ell(.5, .5, .86, .86, "#e9b27a", shadow=.02), ell(.5, .5, .8, .8, "@accent"), ell(.5, .5, .24, .24, "@bg1"),
+    *[rect(round(.5 + .28 * math.cos(math.radians(a)), 3), round(.5 + .28 * math.sin(math.radians(a)), 3), .07, .022, c, .5, rotate=a + 90) for a, c in zip(range(10, 360, 40), ["#ffffff", "#ffd34d", "#7ad7f0", "#ffffff", "#ffd34d", "#7ad7f0", "#ffffff", "#ffd34d", "#7ad7f0"])],
+    clock("h:mm", .5, .5, .12, "@ink", "fredoka")], base="Strawberry", radius=.3)
+add("boba_battery", "Boba", "Battery", "small", [
+    rect(.5, .56, .46, .7, "#ffffff", .12, alpha=.7, stroke="#66ffffff", strokeWidth=.01, shadow=.015),
+    rect(.5, .66, .4, .46, "#d9a982", .1), *[ell(round(.36 + .07 * (i % 4), 3), round(.84 - .045 * (i // 4), 3), .06, .06, "#3b2418") for i in range(8)],
+    rect(.5, .19, .5, .05, "@accent", .5), rect(.56, .08, .03, .2, "#ff6fa8", .3, rotate=12),
+    text("{battery_pct}", .5, .52, .12, "#ffffff", "fredoka", shadow=.01)], base="Peach", radius=.28)
+add("icecream_date", "Ice cream", "Dates", "small", [
+    shape("triangle", .5, .64, .34, .42, "#e0a96a", rotate=180), ell(.5, .36, .5, .5, "@accent", shadow=.015), ell(.5, .27, .34, .3, "@card", alpha=.9),
+    clock("d", .5, .36, .22, "@oncard", "shrikhand"), clock("EEE MMM", .5, .93, .07, "@accent", "quicksand_bold")], base="Strawberry", radius=.26)
+add("cupcake_time", "Cupcake", "Clocks", "small", [
+    text("🧁", .5, .34, .38), text("🍓", .72, .12, .1), clock("h:mm", .5, .72, .2, "@ink", "pacifico"), clock("EEE d MMM", .5, .9, .07, "@accent", "quicksand_bold")], base="Strawberry", radius=.26)
+add("matcha_latte", "Matcha latte", "Clocks", "small", [
+    text("🍵", .5, .32, .36), text("✧", .2, .2, .1, "@accent"), clock("h:mm", .5, .7, .2, "@ink", "quicksand_bold"), clock("EEEE", .5, .89, .075, "@accent", "quicksand_bold")], base="Matcha", radius=.26)
+add("frog_time", "Froggy", "Clocks", "small", [
+    text("🐸", .5, .32, .36), text("🌿", .85, .2, .1), text("🌿", .15, .84, .1, rotate=-30), clock("h:mm", .5, .7, .2, "@ink", "fredoka"), clock("EEE d MMM", .5, .89, .07, "@accent", "quicksand_bold")], base="Matcha", radius=.26)
+add("duck_date", "Duckie", "Dates", "small", [
+    text("🐥", .5, .3, .34), *SPARK(("🫧", .2, .2, .1, "@accent"), ("🫧", .85, .4, .08, "@accent")), clock("d", .5, .66, .3, "@ink", "shrikhand"), clock("EEE · MMM", .5, .9, .075, "@accent", "quicksand_bold")], base="Butter", radius=.26)
+add("panda_battery", "Panda", "Battery", "small", [
+    text("🐼", .5, .4, .5), text("{battery_pct}", .5, .82, .17, "@ink", "fredoka"), text("🎋", .15, .2, .1), text("✨", .86, .2, .09)], base="Matcha", radius=.26)
+add("bear_hug", "Bear hug", "Notes", "small", [
+    text("🧸", .5, .36, .4), text("{words}", .5, .75, .15, "@ink", "pacifico"), text("♡", .2, .15, .1, "@accent"), text("♡", .84, .2, .08, "@accent")],
+    [dict(id="words", type="text", label="Words", default="you've got this")], base="Peach", radius=.26)
+add("sunflower_time", "Sunflower", "Clocks", "small", [
+    *[ell(round(.5 + .3 * math.cos(math.radians(a)), 3), round(.5 + .3 * math.sin(math.radians(a)), 3), .2, .12, "#ffcf3f", rotate=a) for a in range(0, 360, 30)],
+    ell(.5, .5, .46, .46, "#6b3f1d", shadow=.01), clock("h:mm", .5, .5, .13, "#ffffff", "fredoka")], base="Butter", radius=.3)
+add("tulip_date", "Tulips", "Dates", "medium", [
+    text("🌷", .07, .72, .26, rotate=-10), text("🌷", .93, .72, .26, rotate=10), text("🌸", .88, .2, .12), text("🌸", .12, .22, .1),
+    clock("EEEE", .5, .3, .15, "@accent", "quicksand_bold"), clock("d MMMM", .5, .62, .26, "@ink", "playfair_italic")], base="Strawberry", radius=.24)
+add("moon_phase", "Moon phase", "Clocks", "small", [
+    ell(.5, .38, .42, .42, "#fff3c4", shadow=.03), ell(.62, .36, .38, .38, "@bg1", alpha=.96), text("✦", .2, .2, .1, "@accent"), text("✧", .84, .18, .09, "@accent"),
+    clock("h:mm", .5, .76, .2, "@ink", "cormorant_italic"), clock("EEE d MMM", .5, .92, .065, "@accent", "quicksand_bold")], base="Midnight", fill=bg(160, "@bg1", "@bg2"), radius=.28)
+add("zodiac_card", "Zodiac", "Notes", "small", [
+    rect(.5, .5, .8, .9, "@card", .14, stroke="@accent", strokeWidth=.012, shadow=.02), text("{sign}", .5, .36, .3, "@accent"),
+    text("{name}", .5, .66, .13, "@oncard", "cormorant_italic"), text("✦  ✧  ✦", .5, .86, .08, "@accent")],
+    [dict(id="sign", type="text", label="Symbol", default="♌"), dict(id="name", type="text", label="Name", default="Leo")], base="Lavender", radius=.2)
+add("water_tracker", "Water tracker", "Data", "small", [
+    ring(.5, .5, .8, "battery", "#5bb8ff", .1), text("💧", .5, .3, .2), text("{water}", .5, .56, .18, "@ink", "fredoka"), text("glasses", .5, .74, .08, "@accent", "quicksand_bold")],
+    [dict(id="water", type="text", label="Glasses today", default="5/8")], base="Sky", radius=.3)
+add("mood_tracker", "Mood", "Notes", "medium", [
+    rect(.5, .5, .94, .8, "@card", .25, shadow=.012), text("today i feel", .5, .2, .11, "@accent", "pacifico"),
+    *[text(e, round(.14 + i * .18, 3), .62, .3) for i, e in enumerate(["🥰", "😊", "😐", "😢", "😤"])], ell(.5, .86, .06, .05, "@accent")], base="Strawberry", radius=.24)
+add("habit_dots", "Habit dots", "Notes", "medium", [
+    rect(.5, .5, .94, .82, "@card", .22, shadow=.012), text("{habit}", .5, .2, .14, "@oncard", "quicksand_bold"),
+    *[ell(round(.14 + i * .12, 3), .62, .085, .19, "@accent" if i < 5 else "@accent", alpha=1 if i < 5 else .25) for i in range(7)],
+    *[text(d, round(.14 + i * .12, 3), .88, .08, "@accent", "quicksand_bold") for i, d in enumerate("MTWTFSS")]],
+    [dict(id="habit", type="text", label="Habit", default="skincare 🧴")], base="Lavender", radius=.24)
+add("study_timer", "Study date", "Countdown", "small", [
+    text("📚", .5, .22, .2), text("{exam_days}", .5, .55, .34, "@ink", "shrikhand"), text("days to {what}", .5, .84, .085, "@accent", "quicksand_bold")],
+    [dict(id="what", type="text", label="What's it for", default="exams"), dict(id="exam", type="date", label="Date", default="+14")], base="Sky", radius=.26)
+add("heart_calendar", "Heart calendar", "Dates", "large", [
+    shape("heart", .5, .5, .98, .92, "@accent", alpha=.18), rect(.5, .5, .86, .84, "@card", .08, shadow=.01, alpha=.92),
+    clock("MMMM", .5, .13, .08, "@accent", "pacifico"), cal(.5, .56, .8, .6, "quicksand"), text("♡", .15, .9, .06, "@accent"), text("♡", .85, .9, .06, "@accent")], base="Strawberry", radius=.1)
+add("polaroid_bow", "Bow polaroid", "Photos", "small", [
+    rect(.5, .52, .78, .88, "#ffffff", .03, shadow=.02, rotate=3), image("photo", .5, .45, .66, .62, radius=.02, rotate=3),
+    text("{caption}", .5, .86, .09, "#444444", "caveat", rotate=3), text("🎀", .2, .12, .24, rotate=-20)],
+    [dict(id="photo", type="image", label="Photo"), dict(id="caption", type="text", label="Caption", default="us ♡")], radius=.16)
+add("heart_frame_photo", "Heart frame", "Photos", "medium", [
+    image("photo", .5, .5, 1, 1), rect(.5, .5, 1, 1, "#33ff9ec2", 0), shape("heart", .22, .5, .34, .8, "#ffffff", alpha=.0),
+    rect(.72, .5, .5, .66, "#b3ffffff", .2, stroke="#ffffff", strokeWidth=.008), clock("h:mm", .72, .38, .22, "@ink", "pacifico"), clock("EEE, MMM d", .72, .66, .1, "@accent", "quicksand_bold"), text("💗", .92, .13, .13)],
+    [dict(id="photo", type="image", label="Photo")], radius=.22)
+add("kawaii_weather", "Kawaii weather", "Data", "medium", [
+    text("☁️", .16, .46, .55), text("{temp}°", .5, .45, .44, "@ink", "fredoka", align="left"), text("{weather_text}", .5, .82, .1, "@accent", "quicksand_bold", align="left"),
+    text("{city} ♡", .93, .2, .11, "@accent", "pacifico", align="right")], base="Sky", radius=.24)
+add("sakura_time", "Sakura", "Clocks", "medium", [
+    text("🌸", .1, .2, .22, rotate=-15), text("🌸", .9, .78, .26, rotate=20), text("🌸", .8, .15, .12), text("🌸", .2, .85, .1),
+    clock("h:mm", .5, .46, .5, "@ink", "playfair_italic"), clock("EEEE d MMMM", .5, .82, .11, "@accent", "quicksand_bold")], base="Strawberry", radius=.24)
+add("pastel_rainbow_date", "Rainbow date", "Dates", "medium", [
+    *[rect(.5, round(.16 + i * .07, 3), .94, .05, c, .5) for i, c in enumerate(["#ffb3c1", "#ffd6a5", "#fdffb6", "#caffbf", "#9bf6ff", "#bdb2ff"])],
+    clock("EEEE", .5, .66, .11, "@accent", "quicksand_bold"), clock("d MMMM", .5, .84, .16, "@ink", "pacifico")], base="Butter", radius=.24)
+add("disco_ball", "Disco", "Clocks", "small", [
+    ell(.5, .4, .5, .5, dict(colors=["#ffffff", "#c8c8d8", "#8a8aa8"], angle=135), shadow=.03), *[rect(.5, .4, .5, .004, "#55000000", 0, rotate=a) for a in (0, 30, 60, 90, 120, 150)],
+    text("✦", .84, .14, .12, "@accent"), text("✧", .14, .24, .1, "@accent"), clock("h:mm", .5, .8, .2, "@ink", "unbounded")], base="Y2K", radius=.26)
+add("notes_app", "Notes app", "Notes", "medium", [
+    rect(.5, .5, .94, .84, "#fff6c9", .18, shadow=.012), rect(.5, .17, .94, .22, "#ffe66d", 0), text("Notes", .12, .17, .12, "#6b4200", "quicksand_bold", align="left"), text("📝", .9, .17, .12),
+    text("{note}", .1, .56, .13, "#5b4a00", "caveat", align="left")],
+    [dict(id="note", type="text", label="Note", default="things to do:\nbuy glitter gel pens ✨\ncall mia")], radius=.2)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

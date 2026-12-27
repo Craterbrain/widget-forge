@@ -1098,5 +1098,569 @@
   "harmony": "complement",
   "accent": "#872465",
   "worst": 4.3
+ },
+ {
+  "id": "gingham_picnic",
+  "name": "Gingham picnic",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "gingham_time",
+    "cw": "Strawberry",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "cherry_date",
+    "cw": "Cherry",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "bow_time",
+    "cw": "Strawberry",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.54,
+   0.7
+  ],
+  "gradient": [
+   "#fff0f3",
+   "#ffd6e0",
+   "#ffb3c8"
+  ],
+  "harmony": "analogous",
+  "accent": "#842d5c",
+  "worst": 4.29
+ },
+ {
+  "id": "ballet_core",
+  "name": "Balletcore",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "ballet_time",
+    "cw": "Peach",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "bunny_steps",
+    "cw": "Peach",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "kitty_bow",
+    "cw": "Peach",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#fff3ea",
+   "#ffd9c7",
+   "#ffc2a8"
+  ],
+  "harmony": "complement",
+  "accent": "#001f28",
+  "worst": 2.59
+ },
+ {
+  "id": "dear_diary",
+  "name": "Dear diary",
+  "styles": [
+   "Cute",
+   "Y2K"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "diary_lock",
+    "cw": "Strawberry",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "washi_note",
+    "cw": "Strawberry",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "love_letter",
+    "cw": "Strawberry",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.54,
+   0.7
+  ],
+  "gradient": [
+   "#ffe3ec",
+   "#ffc2d6",
+   "#f9a8c4"
+  ],
+  "harmony": "analogous",
+  "accent": "#87285d",
+  "worst": 3.83
+ },
+ {
+  "id": "kawaii_sky",
+  "name": "Kawaii sky",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "rainbow_cloud",
+    "cw": "Sky",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "cloud_battery",
+    "cw": "Sky",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "angel_time",
+    "cw": "Sky",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "sparkle_weather",
+    "cw": "Sky",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#e1f1ff",
+   "#b3d9ff",
+   "#8cc4ff"
+  ],
+  "harmony": "complement",
+  "accent": "#991b00",
+  "worst": 3.81
+ },
+ {
+  "id": "wish_upon",
+  "name": "Wish upon a star",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "sticker_name",
+    "cw": "Butter",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "star_wish",
+    "cw": "Butter",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "candy_countdown",
+    "cw": "Butter",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#fff7d1",
+   "#ffe58f",
+   "#ffd166"
+  ],
+  "harmony": "complement",
+  "accent": "#4e3baa",
+  "worst": 8.57
+ },
+ {
+  "id": "cottage_mushroom",
+  "name": "Cottage mushroom",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "mushroom_time",
+    "cw": "Matcha",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "daisy_battery",
+    "cw": "Matcha",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "pearl_date",
+    "cw": "Matcha",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.54,
+   0.7
+  ],
+  "gradient": [
+   "#f3f7ec",
+   "#d9e8c8",
+   "#bfd8a8"
+  ],
+  "harmony": "split",
+  "accent": "#84266c",
+  "worst": 4.32
+ },
+ {
+  "id": "cherry_gloss",
+  "name": "Cherry gloss",
+  "styles": [
+   "Dark",
+   "Cute"
+  ],
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "lip_gloss",
+    "cw": "Cherry",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "cherry_date",
+    "cw": "Cherry",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "diary_lock",
+    "cw": "Cherry",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#8a1230",
+   "#4a0816",
+   "#2a0410"
+  ],
+  "harmony": "analogous",
+  "accent": "#ff9fa9",
+  "worst": 4.47
+ },
+ {
+  "id": "y2k_stickers",
+  "name": "Y2K stickers",
+  "styles": [
+   "Y2K",
+   "Neon"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "sticker_name",
+    "cw": "Y2K",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "y2k_star",
+    "cw": "Y2K",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "star_wish",
+    "cw": "Y2K",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#ff9de0",
+   "#c8a8ff",
+   "#8bd3ff"
+  ],
+  "harmony": "analogous",
+  "accent": "#6724ad",
+  "worst": 4.88
+ },
+ {
+  "id": "lavender_wings",
+  "name": "Lavender wings",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "butterfly_clock",
+    "cw": "Lavender",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "sparkle_weather",
+    "cw": "Lavender",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "angel_time",
+    "cw": "Lavender",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.54,
+   0.7
+  ],
+  "gradient": [
+   "#ece3ff",
+   "#cbb6ff",
+   "#b19bff"
+  ],
+  "harmony": "complement",
+  "accent": "#2e0800",
+  "worst": 3.04
+ },
+ {
+  "id": "peach_bunny",
+  "name": "Peach bunny",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "bunny_steps",
+    "cw": "Peach",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "kitty_bow",
+    "cw": "Peach",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "milk_carton",
+    "cw": "Peach",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "candy_countdown",
+    "cw": "Peach",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#ffe5d6",
+   "#ffc9b0",
+   "#ffb8a0"
+  ],
+  "harmony": "complement",
+  "accent": "#004f68",
+  "worst": 2.38
+ },
+ {
+  "id": "midnight_wish",
+  "name": "Midnight wish",
+  "styles": [
+   "Dark",
+   "Cute"
+  ],
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "moonlit",
+    "cw": "Midnight",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "star_wish",
+    "cw": "Midnight",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "angel_time",
+    "cw": "Midnight",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#2a1f5c",
+   "#1a1240",
+   "#0f0b26"
+  ],
+  "harmony": "split",
+  "accent": "#fcb442",
+  "worst": 8.44
+ },
+ {
+  "id": "sweet_planner",
+  "name": "Sweet planner",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "pink_planner",
+    "cw": "Strawberry",
+    "x": 0.5,
+    "y": 0.06,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.62,
+   0.78
+  ],
+  "gradient": [
+   "#fff0f3",
+   "#ffd6e0",
+   "#ffc2d6"
+  ],
+  "harmony": "analogous",
+  "accent": "#842d5c",
+  "worst": 4.51
  }
 ]
