@@ -25,7 +25,9 @@ import kotlin.math.max
  */
 object WidgetViews {
     const val MAX_SIZES = 4
-    const val MAX_FRAMES = 10
+    const val MAX_FRAMES = 24
+    /** More frames than this means something spinning: it uses the layout with the short interval and the cross-fade. */
+    const val SPIN_FRAMES = 12
 
     /** The sizes (dp) the launcher is showing this widget at now. Falls back to the minimum size, then to the template's. */
     fun sizesOf(options: Bundle, t: Template): List<SizeF> {
@@ -50,7 +52,8 @@ object WidgetViews {
         var scale = dm.density
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
-        val rv = RemoteViews(ctx.packageName, R.layout.forge_widget)
+        val animating = t.animatingNow(input.vars)
+        val rv = RemoteViews(ctx.packageName, if (animating && t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
         rv.removeAllViews(R.id.forge_flip)
         if (t.animatingNow(input.vars)) {

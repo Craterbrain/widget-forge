@@ -222,14 +222,14 @@ add("cd_disc", "CD", "Photos", "small", [
     ell(.5, .5, .9, .9, "#ffffff", alpha=.9, shadow=.02), image("photo", .5, .5, .84, .84, shape="ellipse", motion="spin:1"), image("sys_music_art", .5, .5, .84, .84, shape="ellipse", motion="spin:1"),
     ell(.5, .5, .84, .84, dict(colors=["#99ffffff", "#00ffffff", "#66ffffff"], angle=40)),
     ell(.5, .5, .62, .62, "#00000000", stroke="#55ffffff", strokeWidth=.004), ell(.5, .5, .2, .2, "@bg1", stroke="#ffffff", strokeWidth=.01),
-    rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}")], [PHOTO()], radius=.22, fill=bg(135, "@accent", "@bg2"), frames=10, animate_when="music_playing")
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}")], [PHOTO()], radius=.22, fill=bg(135, "@accent", "@bg2"), frames=24, animate_when="music_playing")
 add("vinyl", "Vinyl", "Photos", "small", [
     ell(.46, .52, .86, .86, "#16161a", shadow=.02),
     *[ell(.46, .52, d, d, "#00000000", stroke="#22ffffff", strokeWidth=.003) for d in (.76, .68, .6, .52)],
     image("photo", .46, .52, .34, .34, shape="ellipse", motion="spin:1"), image("sys_music_art", .46, .52, .34, .34, shape="ellipse", motion="spin:1"), ell(.46, .52, .045, .045, "@bg1"),
     ell(.46, .52, .86, .86, dict(colors=["#30ffffff", "#00ffffff", "#18ffffff"], angle=35)),
     rect(.82, .3, .03, .5, "#e6e6ea", .5, rotate=-24, shadow=.01), ell(.9, .52, .09, .09, "#cfcfd6", shadow=.01), ell(.74, .09, .1, .1, "#cfcfd6"),
-    rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}")], [PHOTO()], radius=.2, frames=10, animate_when="music_playing")
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}")], [PHOTO()], radius=.2, frames=24, animate_when="music_playing")
 add("month_serif", "Month", "Dates", "small", [
     clock("MMMM", .08, .13, .12, "@ink", "cormorant_italic", "left"), clock("yyyy", .92, .13, .09, "@accent", "quicksand_bold", "right"),
     cal(.5, .6, .88, .66, "playfair")], radius=.18)
@@ -400,7 +400,7 @@ add("now_vinyl", "Vinyl player", "Data", "small", [
     image("sys_music_art", .5, .5, .4, .4, shape="ellipse", motion="spin:1"), ell(.5, .5, .05, .05, "@bg1"),
     ell(.5, .5, .92, .92, dict(colors=["#30ffffff", "#00ffffff", "#18ffffff"], angle=35)),
     rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}"),
-    icon("material-fill:{play_icon}", .5, .9, .16, "#ffffff", "media:play_pause", alpha=.9)], radius=.22, frames=10, animate_when="music_playing")
+    icon("material-fill:{play_icon}", .5, .9, .16, "#ffffff", "media:play_pause", alpha=.9)], radius=.22, frames=24, animate_when="music_playing")
 add("steps_ring", "Steps", "Data", "small", [
     ring(.5, .5, .78, "steps_pct", "@accent", .1), icon("material-fill:directions_walk", .5, .27, .14, "@accent"),
     text("{steps}", .5, .52, .17, "@ink", "fredoka"), text("steps", .5, .7, .08, "@accent", "quicksand_bold")], radius=.24)
@@ -420,7 +420,7 @@ add("after_hours", "After hours", "Clocks", "medium", [
     rect(.71,.716,.382,.18,"@ink",.5),
     clock("EEE  ·  d MMM",.71,.716,.093,"@bg1","quicksand_bold"),
     rect(.5, .5, 1, 1, "#00000000", 0, tap="{music_open}")   # a tap opens the app that is playing
-], base="Cherry", frames=10, animate_when="music_playing")
+], base="Cherry", frames=24, animate_when="music_playing")
 
 # A sun rising behind layers of cut paper
 add("alpine", "Alpine", "Clocks", "small", [

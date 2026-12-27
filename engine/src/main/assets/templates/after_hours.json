@@ -220,6 +220,6 @@
    "tap": "{music_open}"
   }
  ],
- "frames": 10,
+ "frames": 24,
  "animateWhen": "music_playing"
 }
