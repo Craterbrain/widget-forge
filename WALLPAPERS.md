@@ -27,3 +27,9 @@ Also planned (no licence question at all): **generated wallpapers**, soft mesh/a
 - **rt2yrru/linux_mint_wallpaper**: shell scripts and URL lists that fetch Linux Mint's own artwork packages (`linux_mint_10`...). Mint's
   backgrounds carry per-image licences (mostly CC BY / CC BY-SA photographs) in each package's `copyright` file. Usable only after reading those, with
   attribution; mostly nature photos, not this app's look. Not bundled.
+
+## Linux Mint photographs (2026-12-27)
+Imported with `tools/import_mint.py`: 12 photographs (11 CC0, 1 CC BY 4.0) including **Anders Jilden's cherry blossom** (CC0, Mint 18 "Serena"), chosen from the 33 usable
+photos that survived a licence filter. Mint's repository-wide licence is GPL-3 for the *package*; each photo has its own licence in the package's `Credits` file, and those
+are what count. Taken: CC0 and CC BY (no share-alike, no non-commercial, no no-derivatives). Left out: Unsplash License (not for bundling in a collection), "All rights
+reserved", CC BY-NC-ND (Jan Kaluza's blossoms), CC BY-SA, and anything with a Mint or distro logo. Shown in the app's Walls tab and credited on the credits screen.

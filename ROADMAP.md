@@ -51,9 +51,16 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
   *Icon changer* (Icons tab): pick apps, a shape (rounded, circle, flower, hexagon, heart, arch), a look (original, glyph from the app's themed/monochrome layer, bold) and Monet or a colour;
   each becomes a pinned shortcut with a generated icon (works on any launcher; the system asks about each, and the app asks the next on return).
   *Not done:* exporting a real icon-pack APK (Blueprint-style, for launchers that apply packs), applying packs to all apps at once, a credits screen for `NOTICE.md`.
-- **M3 Content layers.** Icon layer (Iconoir/Tabler SVG paths), photo slideshow/flip, gradients on text, more fonts, imported-font picker.
-- **M4 Data sources (each opt-in).** Countdown done as params; calendar/schedule (READ_CALENDAR), music (MediaSession), steps (Health Connect), weather (Open-Meteo).
-- **M5 Share.** `.forge` pack = zip(spec + assets); git-hosted catalog; export of your own designs.
+- **M3 Content layers (done 2026-12-27).** Icons (above); photo **slideshows** (a `gallery` parameter, up to 8 photos, change every 15 min to a day); **gradient text**;
+  **import your own font** (.ttf/.otf, kept in the design's folder and carried in packs); 22 bundled OFL fonts; museum and Mint photographs as design backgrounds (`asset:`).
+- **M4 Data sources (done 2026-12-27, each opt-in).** A design declares what it reads from its variables (`Need`): the Detail screen then shows "This widget uses" cards that
+  explain it in plain words and ask only then. *Calendar*: next 3 events (READ_CALENDAR), verified with real events on the emulator. *Weather*: Open-Meteo, a city picked by name
+  (no location permission, only coordinates sent), cached 30 min, verified live (Osaka). *Music*: a notification listener reads title, artist, cover, state; play/pause/next/previous
+  buttons use media keys and need no permission; not verifiable on the emulator (no player). *Steps*: the phone's step counter with a daily baseline (ACTIVITY_RECOGNITION); the emulator has no sensor.
+  Gallery previews use sample values so a design is judged before anything is allowed. INTERNET is used only for weather and catalogs.
+- **M5 Share (done 2026-12-27).** `.forge` pack (design + its fonts and pictures, never your photos): Share button on every design (FileProvider + chooser), open/share-to-us import, size and
+  path limits. **Community catalog**: any folder with an `index.json` and `.forge` packs (`tools/make_catalog.py`); the app lists it, downloads a pack and checks its SHA-256 and size first.
+  Verified end to end against a local server. Integrity, not authenticity: packs are not signed, so only add catalogs you trust. Not done: signed packs, previews in the catalog list, search.
 - **M6 Extras.** Generated + Met CC0 wallpapers (`WALLPAPERS.md`), themed shortcuts, video wallpaper.
 - **Release.** Own signing key, GitHub release APK, F-Droid metadata. Not tried on a phone yet.
 

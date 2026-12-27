@@ -101,7 +101,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
             BackHandler(enabled = widgetId != null) { onDone() }
             HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onNew = {
                 screen = Screen.Edit(Starter.blank(lib.builtIn()))
-            }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits })
+            }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits }, onAdded = { mineVersion++ })
         }
         is Screen.Detail -> {
             val t = remember(s.templateId, mineVersion) { lib.get(s.templateId) }
@@ -200,11 +200,11 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Community")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit) {
+private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit, onAdded: () -> Unit) {
     val ctx = LocalContext.current
     var settings by remember { mutableStateOf(false) }
     val themeVersion = ForgeTheme.version
@@ -232,6 +232,11 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
         if (tab == 2) { Box(Modifier.padding(pad)) { IconChangerScreen() }; return@Scaffold }
         if (tab == 3) { Box(Modifier.padding(pad)) { WallpapersScreen() }; return@Scaffold }
         Column(Modifier.padding(pad)) {
+            if (tab == 0 && category == "Community") {
+                PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
+                CommunityScreen(lib, onAdded = onAdded)
+                return@Column
+            }
             val list = if (tab == 0) builtIn.filter { category == "All" || it.category == category } else mine
             if (tab == 0) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
             else PlaitChipStrip(40.dp) { PlaitStripNewChip("Import a KWGT widget", onImport) }
