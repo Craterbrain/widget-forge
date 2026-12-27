@@ -368,6 +368,43 @@ add("art_fairy_glen", "Fairy glen", "Art", "medium", [
 add("art_summer_sky", "Summer sky", "Art", "small", [
     art("mint_sschooler_sky"), clock("h:mm", .5, .5, .26, "#ffffff", "unbounded", shadow=.012), clock("EEE d MMM", .5, .72, .08, "#ffffff", "quicksand_bold", shadow=.01)], radius=.25)
 
+# ---------------- Designs that read the phone: calendar, weather, music, steps ----------------
+add("up_next", "Up next", "Data", "medium", [
+    glass(.5, .5, .94, .84, .22),
+    text("up next", .07, .17, .12, "@accent", "quicksand_bold", align="left"),
+    text("{event1_time}", .07, .4, .1, "@accent", "quicksand_bold", align="left"), text("{event1_title}", .3, .4, .12, "@ink", "quicksand_bold", align="left"),
+    text("{event2_time}", .07, .62, .1, "@accent", "quicksand_bold", align="left"), text("{event2_title}", .3, .62, .12, "@ink", "quicksand", align="left"),
+    text("{event3_time}", .07, .84, .1, "@accent", "quicksand_bold", align="left"), text("{event3_title}", .3, .84, .12, "@ink", "quicksand", align="left")], radius=.24)
+add("next_event", "Next event", "Data", "small", [
+    text("{event1_day}", .5, .2, .1, "@accent", "quicksand_bold"), text("{event1_time}", .5, .42, .2, "@ink", "playfair_bold"),
+    text("{event1_title}", .5, .72, .11, "@ink", "quicksand_bold"), text("📅", .12, .12, .1)], radius=.22)
+add("weather_card", "Weather", "Data", "small", [
+    icon("material-fill:{weather_icon}", .5, .3, .38, "@accent"), text("{temp}°", .5, .66, .24, "@ink", "fredoka"),
+    text("{weather_text}", .5, .85, .08, "@accent", "quicksand_bold"), text("{city}", .5, .95, .055, "@ink", "quicksand", alpha=.7)], radius=.24)
+add("weather_wide", "Weather, wide", "Data", "medium", [
+    icon("material-fill:{weather_icon}", .2, .5, .6, "@accent"), text("{temp}°", .56, .44, .46, "@ink", "fredoka"),
+    text("{city}", .92, .22, .14, "@accent", "quicksand_bold", align="right"), text("{weather_text}", .92, .52, .13, "@ink", "quicksand", align="right"),
+    text("H {hi}°   L {lo}°", .92, .8, .12, "@ink", "quicksand_bold", align="right")], radius=.24)
+add("weather_blossom", "Weather over blossom", "Data", "small", [
+    art("mint_ajilden_blossom"), rect(.5, .5, 1, 1, "#40000000", 0), glass(.5, .5, .8, .72, .2),
+    icon("material-fill:{weather_icon}", .5, .3, .3, "#ffffff"), text("{temp}°", .5, .62, .2, "#ffffff", "fredoka"), text("{weather_text}", .5, .82, .08, "#ffffff", "quicksand_bold")], radius=.2)
+add("now_playing", "Now playing", "Data", "medium", [
+    glass(.5, .5, .96, .86, .26),
+    image("sys_music_art", .19, .5, round(.64 / 2.2727, 4), .64, shape="ellipse", border="#ffffff", borderWidth=.01, shadow=.012),
+    text("{music_title}", .64, .26, .16, "@ink", "quicksand_bold", align="center"), text("{music_artist}", .64, .46, .12, "@accent", "quicksand", align="center"),
+    icon("material-fill:skip_previous", .46, .76, .3, "@ink", "media:previous"), icon("material-fill:{play_icon}", .64, .76, .36, "@accent", "media:play_pause"), icon("material-fill:skip_next", .82, .76, .3, "@ink", "media:next")], radius=.26)
+add("now_vinyl", "Vinyl player", "Data", "small", [
+    ell(.5, .5, .92, .92, "#16161a", shadow=.02), *[ell(.5, .5, d, d, "#00000000", stroke="#22ffffff", strokeWidth=.003) for d in (.82, .72, .62)],
+    image("sys_music_art", .5, .5, .4, .4, shape="ellipse"), ell(.5, .5, .05, .05, "@bg1"),
+    ell(.5, .5, .92, .92, dict(colors=["#30ffffff", "#00ffffff", "#18ffffff"], angle=35)),
+    icon("material-fill:{play_icon}", .5, .9, .16, "#ffffff", "media:play_pause", alpha=.9)], radius=.22)
+add("steps_ring", "Steps", "Data", "small", [
+    ring(.5, .5, .78, "steps_pct", "@accent", .1), icon("material-fill:directions_walk", .5, .27, .14, "@accent"),
+    text("{steps}", .5, .52, .17, "@ink", "fredoka"), text("steps", .5, .7, .08, "@accent", "quicksand_bold")], radius=.24)
+add("steps_wide", "Steps, wide", "Data", "medium", [
+    ring(.2, .5, .78, "steps_pct", "@accent", .1), text("{steps_pct}%", .2, .5, .17, "@ink", "fredoka"),
+    text("{steps}", .62, .38, .36, "@ink", "playfair_bold", align="left"), text("of {steps_goal} steps today", .46, .78, .12, "@accent", "quicksand_bold", align="left")], radius=.24)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")
