@@ -85,6 +85,13 @@ object Kits {
 
     fun get(ctx: Context, id: String) = all(ctx).firstOrNull { it.id == id }
 
+    /** "Title, by Artist (licence)" for a photograph or artwork used as a wallpaper, from the bundled credits; null if there is none. */
+    fun credit(ctx: Context, k: Kit): String? = runCatching {
+        val key = k.wallpaper!!.substringAfterLast('/').removeSuffix(".jpg")
+        val o = org.json.JSONObject(ctx.assets.open("wallpapers/CREDITS.json").bufferedReader().use { it.readText() }).getJSONObject(key)
+        listOf(o.optString("title"), o.optString("artist").takeIf { it.isNotBlank() }?.let { "by $it" }, o.optString("license").takeIf { it.isNotBlank() }?.let { "($it)" }).filterNotNull().joinToString(" ")
+    }.getOrNull()
+
     /** The icon style a kit asks for, kept for the Icons screen to start from (it is the person who picks which apps change). */
     fun rememberIconStyle(ctx: Context, k: Kit) = ctx.getSharedPreferences("kit", 0).edit().putString("icons", k.icons).putInt("accent", k.accent).apply()
     fun pendingIconStyle(ctx: Context): Pair<String, Int>? = ctx.getSharedPreferences("kit", 0).let { p -> p.getString("icons", null)?.let { it to p.getInt("accent", 0) } }
@@ -206,7 +213,8 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("In this kit", style = MaterialTheme.typography.titleSmall)
-                    Text("Wallpaper: " + if (kit.wallpaper != null) "a photograph, set on home and lock screen" else "soft colours", style = MaterialTheme.typography.bodyMedium)
+                    Text("Wallpaper: " + if (kit.wallpaper != null) "set on home and lock screen" else "soft colours", style = MaterialTheme.typography.bodyMedium)
+                    Kits.credit(ctx, kit)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("Widgets: " + titles.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
                     Text("Icons: " + when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" } + " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
                 }
