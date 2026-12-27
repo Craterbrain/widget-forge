@@ -23,6 +23,26 @@ object Photos {
         out.path
     }.getOrNull()
 
+    /**
+     * A GIF becomes [frames] still pictures (evenly spaced through the loop, long side at most 480 px, transparency kept), returned as their paths joined with `|`;
+     * a widget loops them. Null if [uri] is not an animated GIF.
+     */
+    fun importGif(ctx: Context, uri: Uri, frames: Int = 8): String? = runCatching {
+        val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        if (bytes.size < 6 || String(bytes, 0, 3) != "GIF") return null
+        @Suppress("DEPRECATION") val mv = android.graphics.Movie.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val dur = mv.duration()
+        if (dur <= 0 || mv.width() <= 0) return null
+        val scale = minOf(1f, 480f / maxOf(mv.width(), mv.height()))
+        val id = UUID.randomUUID().toString().take(8)
+        (0 until frames).map { i ->
+            mv.setTime((i.toLong() * dur / frames).toInt())
+            val bmp = Bitmap.createBitmap((mv.width() * scale).toInt().coerceAtLeast(1), (mv.height() * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp); c.scale(scale, scale); mv.draw(c, 0f, 0f)
+            val f = File(dir(ctx), "gif_${id}_$i.png"); f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }; f.path
+        }.joinToString("|")
+    }.getOrNull()
+
     /** Save a downloaded photo (bytes of any image format) as a downsized JPEG in [folder] and return its path; null if it is not a readable image. */
     fun saveBytes(ctx: Context, bytes: ByteArray, folder: String = "photos"): String? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

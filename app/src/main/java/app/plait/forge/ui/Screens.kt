@@ -287,7 +287,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val target = picking; picking = null
         if (uri != null && target != null) scope.launch {
-            val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri) }
+            val path = withContext(Dispatchers.IO) { (if (target.startsWith("gif")) Photos.importGif(ctx, uri) else null) ?: Photos.import(ctx, uri) }
             if (path != null) { values[target] = path; values.remove(target + "_credit"); values.remove(target + "_creditUrl") } else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
         }
     }
@@ -353,14 +353,14 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(p.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(if (values[p.id] != null) "Change photo" else "Choose a photo", style = MaterialTheme.typography.titleMedium)
+                                Text(if (values[p.id] != null) "Change" else if (p.id.startsWith("gif")) "Choose a GIF" else "Choose a photo", style = MaterialTheme.typography.titleMedium)
                             }
                             PlaitIcon(PlaitIcon.Image, null)
                         }
                     }
                 }
             }
-            t0.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.forEach { p ->
+            t0.params.filter { (it.type == ParamType.IMAGE || it.type == ParamType.GALLERY) && !it.id.startsWith("gif") }.forEach { p ->
                 PlaitTonalButton({ searching = p }, Modifier.fillMaxWidth()) { Text("Search Unsplash for “${p.label}”") }
                 values[p.id + "_credit"]?.let { credit ->
                     val handler = androidx.compose.ui.platform.LocalUriHandler.current

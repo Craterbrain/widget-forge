@@ -543,6 +543,12 @@ add("love_rain", "Love rain", "Animated", "small", [
     *[text("💗", x, .5, s_, motion=f"fall:1@{o}") for x, s_, o in ((.15, .1, 0), (.38, .13, .4), (.62, .09, .7), (.85, .12, .2))],
     clock("h:mm", .5, .5, .26, "@ink", "playfair_bold"), text("♡", .5, .72, .09, "@accent", motion="pulse:1.5")], radius=.26, frames=8)
 
+GIFP = [dict(id="gif", type="image", label="Your GIF")]
+add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.26, frames=8)
+add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .9, .15, .2, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.22, frames=8)
+add("gif_heart", "GIF heart", "Animated", "small", [image("gif", .5, .5, .94, .94, shape="heart", motion="frames"), clock("h:mm", .5, .5, .13, "#ffffff", "fredoka", shadow=.012)], GIFP, radius=.26, frames=8)
+add("gif_arch", "GIF arch", "Animated", "small", [image("gif", .5, .5, .8, .94, shape="arch", border="#ffffff", borderWidth=.02, motion="frames"), clock("d MMM", .5, .94, .07, "@accent", "quicksand_bold")], GIFP, radius=.26, frames=8)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

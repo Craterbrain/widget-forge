@@ -262,7 +262,7 @@ object CanvasRenderer {
             val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000) }
             c.drawPath(path, sp)
         }
-        val file = if (l.src.startsWith("asset:")) l.src else if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else PhotoChoice.pick(input.photos[l.param], l.cycleMin, input.now.timeInMillis)
+        val file = if (l.src.startsWith("asset:")) l.src else if (l.src.isNotEmpty()) java.io.File(t.dir, l.src).path else if (l.motion == "frames") PhotoChoice.frame(input.photos[l.param], input.phase) else PhotoChoice.pick(input.photos[l.param], l.cycleMin, input.now.timeInMillis)
         val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64), ctx)
         c.save(); c.clipPath(path)
         if (bmp != null) {
