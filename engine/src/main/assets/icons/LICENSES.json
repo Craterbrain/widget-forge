@@ -76,5 +76,17 @@
   "license": "MIT (c) Tailwind Labs, Inc.",
   "source": "https://github.com/tailwindlabs/heroicons",
   "icons": 324
+ },
+ "fluent": {
+  "label": "Fluent",
+  "license": "MIT (c) 2020 Microsoft Corporation",
+  "source": "https://github.com/microsoft/fluentui-system-icons",
+  "icons": 847
+ },
+ "fluent-fill": {
+  "label": "Fluent solid",
+  "license": "MIT (c) 2020 Microsoft Corporation",
+  "source": "https://github.com/microsoft/fluentui-system-icons",
+  "icons": 850
  }
 }

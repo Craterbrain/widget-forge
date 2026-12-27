@@ -103,3 +103,4 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - Icon picker has an "All styles" tab: type a word, see it in every set.
 - Icon changer: "Mix & match" sheet (pick shapes, looks, colours; Shuffle deals them across the ticked or all icons; "in order" option; reset). Each icon can also override look, shape and colour in its own edit sheet (`IconEntry.look/shape/color`, `styleOf(e)` in `IconChanger.kt`). Icon pack and shortcuts use each icon's own style.
 - Debug: `am start -n app.plait.forge/.DebugSheet --ez icons true` draws a motif row per icon set into files/sheet/icons.png.
+- Fluent UI System Icons (MIT, Microsoft) added as "Fluent" and "Fluent solid" (15 sets). Fluent *Emoji* (multi-colour art) is not in; it would need a coloured-SVG path, a separate feature.

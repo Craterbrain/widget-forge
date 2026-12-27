@@ -8,6 +8,7 @@
 | Tabler icons (outline, filled; curated) | `.../tabler*.json` | MIT, (c) 2020-2026 Pawel Kuna, https://github.com/tabler/tabler-icons |
 | Bootstrap Icons (regular, fill; curated) | `.../bootstrap*.json` | MIT, (c) 2019-2024 The Bootstrap Authors, https://github.com/twbs/icons |
 | Heroicons (outline, solid) | `.../heroicons*.json` | MIT, (c) Tailwind Labs, Inc., https://github.com/tailwindlabs/heroicons |
+| Fluent UI System Icons (regular, filled; curated) | `.../fluent*.json` | MIT, (c) 2020 Microsoft Corporation, https://github.com/microsoft/fluentui-system-icons |
 | Material Symbols Rounded | `.../material*.json` | Apache-2.0, (c) Google, https://github.com/google/material-design-icons |
 | Fonts (14 faces) | `engine/src/main/res/font`, `assets/fonts/LICENSES.json` | SIL OFL 1.1, from https://fontsource.org |
 | Wallpapers (12 artworks) | `engine/src/main/assets/wallpapers`, `CREDITS.json` | CC0, The Metropolitan Museum of Art Open Access |

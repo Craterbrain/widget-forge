@@ -15,10 +15,10 @@ object Icons {
     }
 
     /** Sets in the order the picker shows them. */
-    val SET_IDS = listOf("iconoir", "phosphor", "material", "lucide", "tabler", "bootstrap", "heroicons",
-        "iconoir-solid", "phosphor-fill", "material-fill", "tabler-fill", "bootstrap-fill", "heroicons-solid")
-    val LABELS = mapOf("iconoir" to "Outline", "phosphor" to "Rounded", "material" to "Material", "lucide" to "Lucide", "tabler" to "Tabler", "bootstrap" to "Bootstrap", "heroicons" to "Hero",
-        "iconoir-solid" to "Solid", "phosphor-fill" to "Bubbly", "material-fill" to "Material solid", "tabler-fill" to "Tabler solid", "bootstrap-fill" to "Bootstrap solid", "heroicons-solid" to "Hero solid")
+    val SET_IDS = listOf("iconoir", "phosphor", "material", "lucide", "tabler", "bootstrap", "heroicons", "fluent",
+        "iconoir-solid", "phosphor-fill", "material-fill", "tabler-fill", "bootstrap-fill", "heroicons-solid", "fluent-fill")
+    val LABELS = mapOf("iconoir" to "Outline", "phosphor" to "Rounded", "material" to "Material", "lucide" to "Lucide", "tabler" to "Tabler", "bootstrap" to "Bootstrap", "heroicons" to "Hero", "fluent" to "Fluent",
+        "iconoir-solid" to "Solid", "phosphor-fill" to "Bubbly", "material-fill" to "Material solid", "tabler-fill" to "Tabler solid", "bootstrap-fill" to "Bootstrap solid", "heroicons-solid" to "Hero solid", "fluent-fill" to "Fluent solid")
 
     private val sets = HashMap<String, IconSet?>()
     private val parsed = HashMap<String, Path?>()

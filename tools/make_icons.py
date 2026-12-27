@@ -10,7 +10,7 @@
 
 Each icon becomes one path-data string; the app draws it as a stroke (outline sets) or a fill. Licences are recorded in
 assets/icons/LICENSES.json. Run: python3 tools/make_icons.py   (needs refs/iconoir and refs/core; fetches Material from GitHub)"""
-import json, os, re, sys, urllib.request, urllib.error
+import glob, json, os, re, sys, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "engine/src/main/assets/icons"); os.makedirs(OUT, exist_ok=True)
@@ -169,4 +169,18 @@ ic, vb = build_files(svgs(HERO + "/outline"))
 lic["heroicons"] = write("heroicons", "Hero", "MIT (c) Tailwind Labs, Inc.", "https://github.com/tailwindlabs/heroicons", "stroke", vb, ic, 1.5)
 ic, vb = build_files(svgs(HERO + "/solid"))
 lic["heroicons-solid"] = write("heroicons-solid", "Hero solid", "MIT (c) Tailwind Labs, Inc.", "https://github.com/tailwindlabs/heroicons", "fill", vb, ic)
+
+# ---- Fluent UI System Icons (MIT, Microsoft; curated, 24 px regular and filled) ----
+FL = os.path.join(ROOT, "refs/fluent/assets")
+def fluent(kind):
+    out = []
+    for d in sorted(os.listdir(FL)):
+        for f in glob.glob(os.path.join(FL, d, "SVG", f"ic_fluent_*_24_{kind}.svg")):
+            if re.search(r"-(rtl|ltr|dismiss|add|checkmark|lock|warning|prohibited|arrow|subtract|edit|sparkle|settings|search|person|more|question|error|info)(-|$)", os.path.basename(f)[10:].replace("_", "-")): continue
+            out.append((os.path.basename(f)[len("ic_fluent_"):-len(f"_24_{kind}.svg")].replace("_", "-"), f))
+    return out
+ic, vb = build_files(curated(fluent("regular"), "emoji sticker pet balloon bow"))
+lic["fluent"] = write("fluent", "Fluent", "MIT (c) 2020 Microsoft Corporation", "https://github.com/microsoft/fluentui-system-icons", "fill", vb, ic)
+ic, vb = build_files(curated(fluent("filled"), "emoji sticker pet balloon bow"))
+lic["fluent-fill"] = write("fluent-fill", "Fluent solid", "MIT (c) 2020 Microsoft Corporation", "https://github.com/microsoft/fluentui-system-icons", "fill", vb, ic)
 json.dump(lic, open(os.path.join(OUT, "LICENSES.json"), "w"), indent=1)
