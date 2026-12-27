@@ -1,0 +1,514 @@
+[
+ {
+  "id": "cherry_blossom",
+  "name": "Cherry blossom",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "accent": "#ff6b9a",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "art_blossom_note",
+    "cw": null,
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "art_blossom_time",
+    "cw": null,
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "weather_blossom",
+    "cw": null,
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "wallpaper": "asset:wallpapers/mint_ajilden_blossom.jpg"
+ },
+ {
+  "id": "cottage_morning",
+  "name": "Cottage morning",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "accent": "#d9902f",
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "script_time",
+    "cw": "Butter",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "cottage_date",
+    "cw": "Butter",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "flower_battery",
+    "cw": "Butter",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "wallpaper": "asset:wallpapers/mint_sradford_didley.jpg"
+ },
+ {
+  "id": "y2k_glam",
+  "name": "Y2K glam",
+  "styles": [
+   "Y2K",
+   "Neon"
+  ],
+  "accent": "#00e5ff",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "flip_neon",
+    "cw": "Y2K",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "y2k_star",
+    "cw": "Y2K",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "heartbeat",
+    "cw": "Y2K",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.56,
+   0.72
+  ],
+  "gradient": [
+   "#ff9de0",
+   "#a98bff",
+   "#4a1fa8"
+  ]
+ },
+ {
+  "id": "midnight_soft",
+  "name": "Midnight soft",
+  "styles": [
+   "Dark",
+   "Cute"
+  ],
+  "accent": "#c4a8ff",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "starry_night",
+    "cw": "Midnight",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "art_moon_rabbit",
+    "cw": null,
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "fortune_moon",
+    "cw": "Midnight",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "wallpaper": "asset:wallpapers/met_55076.jpg"
+ },
+ {
+  "id": "lavender_haze",
+  "name": "Lavender haze",
+  "styles": [
+   "Cute",
+   "Minimal"
+  ],
+  "accent": "#8b5cf6",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "soft_time",
+    "cw": "Lavender",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "affirmation",
+    "cw": "Lavender",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "steps_wide",
+    "cw": "Lavender",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.5,
+   0.66
+  ],
+  "gradient": [
+   "#ece3ff",
+   "#cbb6ff",
+   "#a98bff"
+  ]
+ },
+ {
+  "id": "matcha_minimal",
+  "name": "Matcha minimal",
+  "styles": [
+   "Minimal",
+   "Neutral"
+  ],
+  "accent": "#5c9a3c",
+  "icons": "outline",
+  "widgets": [
+   {
+    "t": "analog_ticks",
+    "cw": "Matcha",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "steps_ring",
+    "cw": "Matcha",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "up_next",
+    "cw": "Matcha",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.5,
+   0.66
+  ],
+  "gradient": [
+   "#f3f7ec",
+   "#d9e8c8",
+   "#bfd8a8"
+  ]
+ },
+ {
+  "id": "neon_night",
+  "name": "Neon night",
+  "styles": [
+   "Neon",
+   "Dark"
+  ],
+  "accent": "#ff5fa2",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "aperture",
+    "cw": "Noir",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "flip_neon",
+    "cw": "Y2K",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "after_hours",
+    "cw": "Noir",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.5,
+   0.66
+  ],
+  "gradient": [
+   "#1a0b2e",
+   "#0b0b0c",
+   "#2a0a4a"
+  ]
+ },
+ {
+  "id": "strawberry_milk",
+  "name": "Strawberry milk",
+  "styles": [
+   "Cute",
+   "Y2K"
+  ],
+  "accent": "#ff4f86",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "bubble_time",
+    "cw": "Strawberry",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "heart_charge",
+    "cw": "Strawberry",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "fortune_cookie",
+    "cw": "Strawberry",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "charge_icon",
+    "cw": "Strawberry",
+    "x": 0.73,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.55,
+   0.72
+  ],
+  "gradient": [
+   "#ffe3ec",
+   "#ffc2d6",
+   "#ff9fbc"
+  ]
+ },
+ {
+  "id": "ocean_day",
+  "name": "Ocean day",
+  "styles": [
+   "Minimal",
+   "Neutral"
+  ],
+  "accent": "#3b82f6",
+  "icons": "tile",
+  "widgets": [
+   {
+    "t": "soft_time",
+    "cw": "Sky",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "weather_card",
+    "cw": "Sky",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "fish_tank_wide",
+    "cw": "Sky",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.5,
+   0.66
+  ],
+  "wallpaper": "asset:wallpapers/mint_skunze_beach.jpg"
+ },
+ {
+  "id": "coquette_bow",
+  "name": "Coquette bow",
+  "styles": [
+   "Cute",
+   "Neutral"
+  ],
+  "accent": "#ff4f86",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "coquette_time",
+    "cw": "Strawberry",
+    "x": 0.5,
+    "y": 0.07,
+    "w": 0.9,
+    "v": {}
+   },
+   {
+    "t": "coquette_cherry",
+    "cw": "Cherry",
+    "x": 0.27,
+    "y": 0.3,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "love_note",
+    "cw": "Strawberry",
+    "x": 0.5,
+    "y": 0.5,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.72
+  ],
+  "wallpaper": "asset:wallpapers/met_436534.jpg"
+ },
+ {
+  "id": "alpine_calm",
+  "name": "Alpine calm",
+  "styles": [
+   "Minimal",
+   "Neutral"
+  ],
+  "accent": "#6b7fa8",
+  "icons": "outline",
+  "widgets": [
+   {
+    "t": "alpine",
+    "cw": "Peach",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "big_date",
+    "cw": "Sky",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.36,
+   0.52,
+   0.68
+  ],
+  "wallpaper": "asset:wallpapers/mint_jchavez_twin_peaks.jpg"
+ },
+ {
+  "id": "golden_hour",
+  "name": "Golden hour",
+  "styles": [
+   "Neutral",
+   "Y2K"
+  ],
+  "accent": "#ffb703",
+  "icons": "jelly",
+  "widgets": [
+   {
+    "t": "gradient_time",
+    "cw": "Butter",
+    "x": 0.27,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "now_vinyl",
+    "cw": "Butter",
+    "x": 0.73,
+    "y": 0.07,
+    "w": 0.42,
+    "v": {}
+   },
+   {
+    "t": "event_big",
+    "cw": "Butter",
+    "x": 0.5,
+    "y": 0.3,
+    "w": 0.9,
+    "v": {}
+   }
+  ],
+  "rows": [
+   0.5,
+   0.66
+  ],
+  "wallpaper": "asset:wallpapers/mint_jvasek_xmas_bokeh.jpg"
+ }
+]

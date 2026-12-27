@@ -57,6 +57,7 @@ private sealed interface Screen {
     data class Detail(val templateId: String, val start: Instance?) : Screen
     data class Edit(val template: Template) : Screen
     data object Credits : Screen
+    data class KitView(val id: String) : Screen
 }
 
 /**
@@ -99,7 +100,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
     when (val s = screen) {
         Screen.Home -> {
             BackHandler(enabled = widgetId != null) { onDone() }
-            HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onNew = {
+            HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onKit = { screen = Screen.KitView(it) }, onNew = {
                 screen = Screen.Edit(Starter.blank(lib.builtIn()))
             }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits }, onAdded = { mineVersion++ })
         }
@@ -115,6 +116,11 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
                 },
                 onEdit = { screen = Screen.Edit(t) },
             )
+        }
+        is Screen.KitView -> {
+            val k = remember(s.id) { Kits.get(ctx, s.id) }
+            BackHandler { screen = Screen.Home }
+            if (k == null) screen = Screen.Home else KitDetailScreen(k, lib, onBack = { screen = Screen.Home })
         }
         Screen.Credits -> {
             BackHandler { screen = Screen.Home }
@@ -202,18 +208,17 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
 
 private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Voice", "YouTube", "Community")
 
+/** The three places: Explore (themes, widgets, icons, wallpapers to browse), Create (make something), Mine (your things, settings, help). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit, onAdded: () -> Unit) {
+private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onKit: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit, onAdded: () -> Unit) {
     val ctx = LocalContext.current
     var settings by remember { mutableStateOf(false) }
-    val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    var help by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }       // 0 Explore, 1 Create, 2 Mine
+    var section by rememberSaveable { mutableIntStateOf(0) }   // Explore: 0 Themes, 1 Widgets, 2 Icons, 3 Wallpapers
     if (settings) ColourSettings(onDismiss = { settings = false })
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var category by rememberSaveable { mutableStateOf("All") }
-    val builtIn = remember { lib.builtIn() }
-    val mine = remember(mineVersion) { lib.mine() }
+    if (help) HelpSheet { help = false }
     Scaffold(
         topBar = { PlaitAppBar("Widget Forge", root = true, actions = {
             PlaitIconButton(PlaitIcon.Palette, "Colours", { settings = true })
@@ -221,40 +226,171 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
         }) },
         bottomBar = {
             PlaitNavigationBar {
-                PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")
-                PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Favorite, "Mine")
-                PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Apps, "Icons")
-                PlaitNavItem(tab == 3, { tab = 3 }, PlaitIcon.Panorama, "Walls")
+                PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Explore")
+                PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Add, "Create")
+                PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Favorite, "Mine")
             }
         },
-        floatingActionButton = { if (tab == 1) PlaitFab(PlaitIcon.Add, onNew, text = "New design") },
     ) { pad ->
-        if (tab == 2) { Box(Modifier.padding(pad)) { IconChangerScreen() }; return@Scaffold }
-        if (tab == 3) { Box(Modifier.padding(pad)) { WallpapersScreen() }; return@Scaffold }
         Column(Modifier.padding(pad)) {
-            if (tab == 0 && category == "Community") {
-                PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
-                CommunityScreen(lib, onAdded = onAdded)
-                return@Column
-            }
-            val list = if (tab == 0) builtIn.filter { category == "All" || it.category == category } else mine
-            if (tab == 0) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
-            else PlaitChipStrip(40.dp) { PlaitStripNewChip("Import a KWGT widget", onImport) }
-            if (list.isEmpty()) {
-                PlaitEmptyState(PlaitIcon.Palette, "Nothing here yet", text = "Make your own widget from scratch, or open any design and tap Customize.",
-                    action = "New design", onAction = onNew)
-            } else LazyVerticalGrid(
-                GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                items(list, key = { it.id }, span = { GridItemSpan(if (it.size == WidgetSize.SMALL) 1 else 2) }) { t ->
-                    Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable { onOpen(t.id) }) {
-                        TemplatePreview(remember(t, defaultWay, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t, defaultWay) }, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
-                        Spacer(Modifier.height(6.dp))
-                        Text(t.name, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
+            when (tab) {
+                0 -> {
+                    LauncherBar(onHelp = { help = true })
+                    PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(n, section == i) { section = i } } }
+                    when (section) {
+                        0 -> KitsScreen(lib, onKit)
+                        1 -> WidgetsFeed(lib, onOpen, onAdded)
+                        2 -> IconChangerScreen()
+                        else -> WallpapersScreen()
                     }
                 }
+                1 -> CreateScreen(lib, onOpen, onNew)
+                else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColours = { settings = true }, onCredits = onCredits)
             }
+        }
+    }
+}
+
+/** A grey bar when this phone's launcher cannot take widgets or shortcuts from an app, with the way out. */
+@Composable
+private fun LauncherBar(onHelp: () -> Unit) {
+    val ctx = LocalContext.current
+    var hidden by rememberSaveable { mutableStateOf(false) }
+    val problem = remember {
+        val widgets = AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported
+        val shortcuts = ctx.getSystemService(android.content.pm.ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
+        when { !widgets && !shortcuts -> "Your home app can't add widgets or icons from here."; !widgets -> "Your home app can't add widgets from here."; !shortcuts -> "Your home app can't add icon shortcuts from here."; else -> null }
+    }
+    if (problem == null || hidden) return
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$problem Tap for what to do.", Modifier.weight(1f).clickable { onHelp() }, style = MaterialTheme.typography.bodySmall)
+        Text("Hide", Modifier.clickable { hidden = true }.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+
+/** Every widget design, by kind. */
+@Composable
+private fun WidgetsFeed(lib: Library, onOpen: (String) -> Unit, onAdded: () -> Unit) {
+    val ctx = LocalContext.current
+    val themeVersion = ForgeTheme.version
+    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    var category by rememberSaveable { mutableStateOf("All") }
+    val builtIn = remember { lib.builtIn() }
+    Column {
+        PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
+        if (category == "Community") { CommunityScreen(lib, onAdded = onAdded); return@Column }
+        DesignGrid(builtIn.filter { category == "All" || it.category == category }, defaultWay, onOpen)
+    }
+}
+
+@Composable
+private fun DesignGrid(list: List<Template>, way: String?, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val themeVersion = ForgeTheme.version
+    LazyVerticalGrid(
+        GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        items(list, key = { it.id }, span = { GridItemSpan(if (it.size == WidgetSize.SMALL) 1 else 2) }) { t ->
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable { onOpen(t.id) }) {
+                TemplatePreview(remember(t, way, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t, way) }, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
+                Spacer(Modifier.height(6.dp))
+                Text(t.name, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** What do you want to make? A widget (pick a size, then a kind), an icon set, or a wallpaper. */
+@Composable
+private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> Unit) {
+    val ctx = LocalContext.current
+    val themeVersion = ForgeTheme.version
+    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    val builtIn = remember { lib.builtIn() }
+    var open by rememberSaveable { mutableStateOf("") } // "", widget, icons, wall
+    var size by rememberSaveable { mutableStateOf(WidgetSize.SMALL.name) }
+    var kind by rememberSaveable { mutableStateOf("") }
+    var jelly by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf(false) }
+    var memo by remember { mutableStateOf(false) }
+    if (jelly) JellyMakerSheet(null, app.plait.forge.engine.icons.JellyStyle()) { jelly = false }
+    if (video) VideoWallpaperSheet { video = false }
+    if (memo) LiveMemoSheet { memo = false }
+    val sz = WidgetSize.valueOf(size)
+    val kinds = remember(sz) { builtIn.filter { it.size == sz }.map { it.category }.distinct() }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("What do you want to make?", style = MaterialTheme.typography.headlineSmall)
+        CreateCard("Widget", "Clocks, photos, countdowns, notes, voice clips, animations, or your own from scratch.", open == "widget") { open = if (open == "widget") "" else "widget" }
+        if (open == "widget") {
+            Text("Size", style = MaterialTheme.typography.labelLarge)
+            PlaitSegmented(listOf("Small", "Medium", "Large"), WidgetSize.entries.indexOf(sz).coerceAtLeast(0), { size = WidgetSize.entries[it].name; kind = "" })
+            PlaitTonalButton(onBlank, Modifier.fillMaxWidth()) { Text("Start from a blank design") }
+            Text("Or start from a kind", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                kinds.forEach { k -> PlaitFilterChip(k, kind == k, { kind = if (kind == k) "" else k }) }
+            }
+            if (kind.isNotEmpty()) Box(Modifier.fillMaxWidth().height(520.dp)) { DesignGrid(builtIn.filter { it.size == sz && it.category == kind }, defaultWay, onOpen) }
+        }
+        CreateCard("Icon set", "Make jelly icons from any glyph, or restyle your apps' icons.", open == "icons") { open = if (open == "icons") "" else "icons" }
+        if (open == "icons") {
+            PlaitTonalButton({ jelly = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon, or a whole set") }
+            Text("To restyle your apps: Explore, then Icons.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        CreateCard("Wallpaper", "A video that plays on your home screen, a note pill over every app, or photographs to set.", open == "wall") { open = if (open == "wall") "" else "wall" }
+        if (open == "wall") {
+            PlaitTonalButton({ video = true }, Modifier.fillMaxWidth()) { Text("Video wallpaper") }
+            PlaitTonalButton({ memo = true }, Modifier.fillMaxWidth()) { Text("Live memo over every app") }
+            Text("Still wallpapers and Unsplash: Explore, then Wallpapers.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun CreateCard(title: String, text: String, open: Boolean, onClick: () -> Unit) =
+    PlaitCard(Modifier.fillMaxWidth(), onClick = onClick) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+/** Your designs, plus the things around them: colours, import, help, credits. */
+@Composable
+private fun MineScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onHelp: () -> Unit, onColours: () -> Unit, onCredits: () -> Unit) {
+    val ctx = LocalContext.current
+    val themeVersion = ForgeTheme.version
+    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    val mine = remember(mineVersion) { lib.mine() }
+    Column {
+        PlaitChipStrip(40.dp) {
+            PlaitStripNewChip("New design", onNew)
+            PlaitStripNewChip("Import a KWGT widget or pack", onImport)
+            PlaitStripChip("Colours", false, onColours)
+            PlaitStripChip("Help", false, onHelp)
+            PlaitStripChip("About", false, onCredits)
+        }
+        if (mine.isEmpty()) PlaitEmptyState(PlaitIcon.Palette, "Nothing here yet", text = "Make your own widget from scratch, or open any design and tap Customize.", action = "New design", onAction = onNew)
+        else DesignGrid(mine, defaultWay, onOpen)
+    }
+}
+
+/** Plain-words answers to the things that trip people up, in the app, with nothing to look up elsewhere. */
+@Composable
+private fun HelpSheet(onDismiss: () -> Unit) {
+    PlaitScrollSheet(onDismiss, "Help") {
+        listOf(
+            "Why does Android ask me every time?" to "Apps cannot place widgets or icons on your home screen by themselves. Android asks you to confirm each one, so a theme kit with four widgets asks four times. Nothing is saved until you confirm.",
+            "My home app can't add widgets from here" to "Some home apps (certain Xiaomi, Sony and LG ones) don't allow it. Long-press an empty spot on your home screen, choose Widgets, find Widget Forge and drag one out. Or switch to a home app like Lawnchair or Nova Launcher.",
+            "Icons I made don't look like my other icons" to "Icons are shortcuts to your apps with a new picture. Hide the original icons by long-pressing them and choosing Remove, so only the new ones show.",
+            "A widget shows an old photo or time" to "Open Widget Forge once: it refreshes every widget. If it still looks old, remove the widget and add it again.",
+            "Is anything sent anywhere?" to "No account, no ads, no tracking. Only the things you turn on use the internet: weather for your city, a YouTube link you paste, Unsplash search with your own key.",
+        ).forEach { (q, a) ->
+            Text(q, style = MaterialTheme.typography.titleSmall)
+            Text(a, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

@@ -51,9 +51,12 @@ fun IconChangerScreen() {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
     var shape by remember { mutableStateOf(ShapeKind.RECT) }
-    var finish by remember { mutableStateOf(JellyStyle()) }
-    var look by remember { mutableStateOf(IconMaker.Look.GLYPH) }
-    var seed by remember { mutableStateOf<Int?>(null) } // null: Monet from the app-wide setting
+    // a theme kit that was just applied asks for its icon style; the person still picks which apps change
+    val kit = remember { Kits.pendingIconStyle(ctx) }
+    LaunchedEffect(Unit) { if (kit != null) Kits.clearIconStyle(ctx) }
+    var finish by remember { mutableStateOf(if (kit?.first == "tile") JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY) else JellyStyle()) }
+    var look by remember { mutableStateOf(if (kit?.first == "jelly" || kit?.first == "tile") IconMaker.Look.JELLY else IconMaker.Look.GLYPH) }
+    var seed by remember { mutableStateOf<Int?>(kit?.second?.takeIf { it != 0 }) } // null: Monet from the app-wide setting
     var choosing by remember { mutableStateOf(false) }
     var scale by remember { mutableFloatStateOf(1f) }
     if (choosing) PaletteSheet(seed ?: ThemeSettings(ctx).seed, { choosing = false }) { seed = it }

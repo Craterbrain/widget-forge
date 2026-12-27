@@ -112,7 +112,7 @@ private fun WallpaperSheet(w: Wall, onDismiss: () -> Unit) {
 
 /** A live wallpaper from a video: choose one (it stays in the app), choose sound on or off, and the system's own screen sets it. */
 @Composable
-private fun VideoWallpaperSheet(onDismiss: () -> Unit) {
+internal fun VideoWallpaperSheet(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var path by remember { mutableStateOf(app.plait.forge.LiveWall.path(ctx)) }
@@ -142,7 +142,7 @@ private fun VideoWallpaperSheet(onDismiss: () -> Unit) {
 
 /** A small note over the top of the screen, in every app, until you hide it. */
 @Composable
-private fun LiveMemoSheet(onDismiss: () -> Unit) {
+internal fun LiveMemoSheet(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf(app.plait.forge.LiveMemo.text(ctx)) }
     var style by remember { mutableStateOf(app.plait.forge.LiveMemo.style(ctx)) }
