@@ -123,6 +123,8 @@ sealed interface Layer {
         val tint: Ink? = null,
         /** With several photos (a gallery parameter): show the next one every this many minutes; 0 keeps the first. */
         val cycleMin: Int = 0, override val motion: String = "",
+        /** `contain` shows the whole picture inside the box (a cut-out subject); empty fills the box, cropping. */
+        val fit: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 

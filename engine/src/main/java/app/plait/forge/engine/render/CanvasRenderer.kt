@@ -266,8 +266,8 @@ object CanvasRenderer {
         val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64), ctx)
         c.save(); c.clipPath(path)
         if (bmp != null) {
-            // centre-crop to fill
-            val s = maxOf(rect.width() / bmp.width, rect.height() / bmp.height)
+            // centre-crop to fill, or fit inside the box for a cut-out
+            val s = if (l.fit == "contain") minOf(rect.width() / bmp.width, rect.height() / bmp.height) else maxOf(rect.width() / bmp.width, rect.height() / bmp.height)
             val dw = bmp.width * s; val dh = bmp.height * s
             val dst = RectF(rect.centerX() - dw / 2, rect.centerY() - dh / 2, rect.centerX() + dw / 2, rect.centerY() + dh / 2)
             p.alpha = (255 * l.alpha).toInt(); p.isFilterBitmap = true

@@ -55,3 +55,26 @@ class LutTest {
         assertNull(app.plait.forge.engine.render.Lut.parse("hello"))
     }
 }
+
+class CutoutTest {
+    @Test fun backgroundIsNotForeground() {
+        // two pixels, three classes: first is clearly class 0 (background), second clearly class 2
+        val fg = app.plait.forge.engine.segment.Cutout.foreground(floatArrayOf(9f, 0f, 0f, 0f, 0f, 9f), 3)
+        assertTrue(fg[0] < 0.01f); assertTrue(fg[1] > 0.99f)
+    }
+    @Test fun sharpenIsAMonotoneSCurve() {
+        val c = app.plait.forge.engine.segment.Cutout
+        assertEquals(0f, c.sharpen(0.1f), 0f); assertEquals(1f, c.sharpen(0.9f), 0f)
+        assertTrue(c.sharpen(0.25f) < c.sharpen(0.3f))
+    }
+}
+
+class SpeckTest {
+    @Test fun smallBlobsGoButTheSubjectStays() {
+        val w = 20; val h = 20; val fg = FloatArray(w * h)
+        for (y in 4..15) for (x in 4..15) fg[y * w + x] = 1f      // the subject, 12 x 12
+        fg[1 * w + 1] = 1f; fg[1 * w + 2] = 1f                    // a 2-pixel speck
+        app.plait.forge.engine.segment.Cutout.dropSpecks(fg, w, h)
+        assertEquals(0f, fg[1 * w + 1], 0f); assertEquals(1f, fg[10 * w + 10], 0f)
+    }
+}

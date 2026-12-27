@@ -586,6 +586,17 @@ add("yt_card", "YouTube card", "YouTube", "large", [
     rect(.5, .91, .5, .1, "#ff0033", .5), text("Watch", .5, .91, .05, "#ffffff", "quicksand_bold"),
     rect(.5, .5, 1, 1, "#00000000", 0, tap="url:{yt_url}")], YT, radius=.14)
 
+CUT = [dict(id="who", type="image", label="Photo (cut it out for the pop-out look)")]
+add("popout_name", "Pop-out name", "Photos", "small", [
+    ell(.5, .62, .86, .86, "@accent", alpha=.35), text("{nm}", .5, .3, .3, "@ink", "shrikhand"),
+    image("who", .5, .62, .86, .86, radius=0, fit="contain")], [dict(id="nm", type="text", label="Name", default="Mia")] + CUT, radius=.26)
+add("popout_time", "Pop-out time", "Photos", "medium", [
+    clock("h:mm", .5, .44, .62, "@ink", "unbounded", alpha=.9), clock("EEEE d MMM", .5, .9, .1, "@accent", "quicksand_bold"),
+    image("who", .5, .55, .45, 1.05, radius=0, fit="contain")], CUT, radius=.2)
+add("popout_card", "Pop-out card", "Photos", "large", [
+    rect(.5, .56, .9, .6, "@accent", .12, alpha=.85), text("{cap}", .5, .18, .13, "@ink", "pacifico"),
+    image("who", .5, .55, .8, .9, radius=0, fit="contain"), clock("MMMM d", .5, .93, .06, "@accent", "quicksand_bold")], [dict(id="cap", type="text", label="Caption", default="main character")] + CUT, radius=.12)
+
 GIFP = [dict(id="gif", type="image", label="Your GIF")]
 add("gif_square", "GIF", "Animated", "small", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .5, .9, .1, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.26, frames=8)
 add("gif_wide", "GIF, wide", "Animated", "medium", [image("gif", .5, .5, 1, 1, radius=.1, motion="frames"), clock("h:mm", .9, .15, .2, "#ffffff", "fredoka", shadow=.01)], GIFP, radius=.22, frames=8)

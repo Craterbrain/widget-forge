@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -46,6 +47,7 @@ fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = 
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var filtering by remember { mutableStateOf(false) }
+    var cutting by remember { mutableStateOf(false) }
     var shot by remember { mutableStateOf<File?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shot; shot = null
@@ -54,7 +56,7 @@ fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = 
             if (path == null) { Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show(); return@launch }
             val old = values[p.id]?.split("|")?.filter { it.isNotBlank() }.orEmpty()
             values[p.id] = if (p.type == ParamType.GALLERY) (old + path).takeLast(8).joinToString("|") else path
-            values.remove(p.id + "_orig"); values.remove(p.id + "_credit"); values.remove(p.id + "_creditUrl")
+            values.remove(p.id + "_orig"); values.remove(p.id + "_cut"); values.remove(p.id + "_credit"); values.remove(p.id + "_creditUrl")
         } else f?.delete()
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -64,7 +66,9 @@ fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = 
         }, Modifier.weight(1f)) { Text(if (several) "Take: ${p.label}" else "Take a photo") }
         PlaitTonalButton({ filtering = true }, Modifier.weight(1f), enabled = !values[p.id].isNullOrBlank()) { Text(if (several) "Filter: ${p.label}" else "Filters") }
     }
+    PlaitTonalButton({ cutting = true }, Modifier.fillMaxWidth(), enabled = !values[p.id].isNullOrBlank()) { Text(if (values[p.id + "_cut"] != null) "Cut-out: change" else if (several) "Cut out the subject: ${p.label}" else "Cut out the subject") }
     if (filtering) FilterSheet(p, values) { filtering = false }
+    if (cutting) CutoutSheet(p, values) { cutting = false }
 }
 
 @Composable
@@ -109,8 +113,9 @@ private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss:
                         originals.mapNotNull { src ->
                             val b = load(src, 1600) ?: return@mapNotNull null
                             val f = PhotoFilters.apply(b, look, strength, if (look == "lut") lut else null)
-                            val out = File(File(ctx.filesDir, "photos").apply { mkdirs() }, UUID.randomUUID().toString().take(10) + ".jpg")
-                            out.outputStream().use { f.compress(Bitmap.CompressFormat.JPEG, 92, it) }; out.path
+                            val png = b.hasAlpha() // a cut-out keeps its transparency
+                            val out = File(File(ctx.filesDir, "photos").apply { mkdirs() }, UUID.randomUUID().toString().take(10) + if (png) ".png" else ".jpg")
+                            out.outputStream().use { f.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 92, it) }; out.path
                         }
                     }
                     busy = false
@@ -122,6 +127,52 @@ private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss:
             }, Modifier.fillMaxWidth(), enabled = !busy && originals.isNotEmpty()) { Text(if (busy) "Working…" else "Use this look") }
             if (values[p.id + "_orig"] != null) PlaitTextButton("Go back to the original", {
                 current.forEach { File(it).delete() }; values[p.id] = originals.joinToString("|"); values.remove(p.id + "_orig"); onDismiss()
+            }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Take the subject out of the photo(s): see the result on a colour first, add a white sticker edge if you like, or put the background back. */
+@Composable
+private fun CutoutSheet(p: Param, values: MutableMap<String, String>, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val had = values[p.id + "_cut"]
+    val current = values[p.id]?.split("|")?.filter { it.isNotBlank() && File(it).isFile }.orEmpty()
+    val sources = had?.split("|")?.filter { it.isNotBlank() && File(it).isFile }?.takeIf { it.size == current.size } ?: current
+    var edge by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val base = remember(sources) { sources.firstOrNull()?.let { load(it, 720) } }
+    val preview by produceState<Bitmap?>(null, base, edge) { value = base?.let { b -> withContext(Dispatchers.Default) { runCatching { app.plait.forge.engine.segment.Cutout.cut(ctx, b, edge) }.getOrNull() } } }
+    PlaitSheet(onDismiss, "Cut out the subject") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text("Finds the person, pet or thing in the photo and removes the background. It happens on your phone.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.fillMaxWidth().height(260.dp).clip(MaterialTheme.shapes.large).background(androidx.compose.ui.graphics.Color(0xFFFFC2D6)), contentAlignment = Alignment.Center) {
+                val pv = preview
+                if (pv != null) Image(pv.asImageBitmap(), "Preview", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else Text(if (base == null) "No photo" else "Looking for the subject…")
+            }
+            PlaitSwitchRow("White sticker edge", edge) { edge = it }
+            PlaitFilledButton({
+                busy = true
+                scope.launch {
+                    val outs = withContext(Dispatchers.Default) {
+                        sources.mapNotNull { src ->
+                            val b = load(src, 1600) ?: return@mapNotNull null
+                            val cut = runCatching { app.plait.forge.engine.segment.Cutout.cut(ctx, b, edge) }.getOrNull() ?: return@mapNotNull null
+                            val out = File(File(ctx.filesDir, "photos").apply { mkdirs() }, UUID.randomUUID().toString().take(10) + ".png")
+                            out.outputStream().use { cut.compress(Bitmap.CompressFormat.PNG, 100, it) }; out.path
+                        }
+                    }
+                    busy = false
+                    if (outs.size == sources.size && outs.isNotEmpty()) {
+                        if (had == null) values[p.id + "_cut"] = sources.joinToString("|") else current.forEach { File(it).delete() }
+                        values.remove(p.id + "_orig")
+                        values[p.id] = outs.joinToString("|"); onDismiss()
+                    } else Toast.makeText(ctx, "Couldn't find a subject to cut out", Toast.LENGTH_LONG).show()
+                }
+            }, Modifier.fillMaxWidth(), enabled = !busy && preview != null) { Text(if (busy) "Working…" else "Use the cut-out") }
+            if (had != null) PlaitTextButton("Put the background back", {
+                current.forEach { File(it).delete() }; values[p.id] = sources.joinToString("|"); values.remove(p.id + "_cut"); values.remove(p.id + "_orig"); onDismiss()
             }, Modifier.fillMaxWidth())
         }
     }

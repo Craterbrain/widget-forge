@@ -81,7 +81,7 @@ object TemplateJson {
                 l.optString("value"), f(l, "alpha", 1f), l.optString("tap"))
             "image" -> Layer.Image(l.optString("param"), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"),
                 shapeKind(l.optString("shape", "rect")), f(l, "radius"),
-                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"), l.optString("motion"))
+                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"), l.optString("motion"), l.optString("fit"))
             else -> { problems += "layer $i: unknown type '$type'"; null }
         }
     }
@@ -159,7 +159,7 @@ object TemplateJson {
             is Layer.Icon -> { put("type", "icon").put("icon", l.icon).put("size", l.size).put("color", l.color); if (l.weight != 1f) put("weight", l.weight); if (l.style.isNotEmpty()) put("style", l.style); if (l.tap.isNotEmpty()) put("tap", l.tap); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
             is Layer.Calendar -> { put("type", "calendar").put("w", l.w).put("h", l.h).put("font", l.font).put("color", l.color).put("accent", l.accent).put("onAccent", l.onAccent).put("weekdays", l.weekdays); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
             is Layer.Ring -> { put("type", "ring").put("w", l.w).put("h", l.h).put("stroke", l.stroke).put("color", l.color).put("value", l.value); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
-            is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.tint?.let { put("tint", it) }; if (l.cycleMin != 0) put("cycleMin", l.cycleMin); if (l.tap.isNotEmpty()) put("tap", l.tap); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
+            is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.tint?.let { put("tint", it) }; if (l.cycleMin != 0) put("cycleMin", l.cycleMin); if (l.fit.isNotEmpty()) put("fit", l.fit); if (l.tap.isNotEmpty()) put("tap", l.tap); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
         }
     }
 }

@@ -281,14 +281,14 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
         val target = picking; picking = null
         if (uris.isNotEmpty() && target != null) scope.launch {
             val paths = withContext(Dispatchers.IO) { uris.mapNotNull { Photos.import(ctx, it) } }
-            if (paths.isNotEmpty()) { values[target] = paths.joinToString("|"); values.remove(target + "_credit"); values.remove(target + "_creditUrl"); values.remove(target + "_orig") } else Toast.makeText(ctx, "Those photos couldn't be opened", Toast.LENGTH_SHORT).show()
+            if (paths.isNotEmpty()) { values[target] = paths.joinToString("|"); values.remove(target + "_credit"); values.remove(target + "_creditUrl"); values.remove(target + "_orig"); values.remove(target + "_cut") } else Toast.makeText(ctx, "Those photos couldn't be opened", Toast.LENGTH_SHORT).show()
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val target = picking; picking = null
         if (uri != null && target != null) scope.launch {
             val path = withContext(Dispatchers.IO) { (if (target.startsWith("gif")) Photos.importGif(ctx, uri) else null) ?: Photos.import(ctx, uri) }
-            if (path != null) { values[target] = path; values.remove(target + "_credit"); values.remove(target + "_creditUrl"); values.remove(target + "_orig") } else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
+            if (path != null) { values[target] = path; values.remove(target + "_credit"); values.remove(target + "_creditUrl"); values.remove(target + "_orig"); values.remove(target + "_cut") } else Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show()
         }
     }
     Scaffold(
@@ -378,7 +378,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
             values[p.id] = picks.joinToString("|") { it.path }
             values[p.id + "_credit"] = picks.map { it.credit }.distinct().joinToString(" · ")
             values[p.id + "_creditUrl"] = picks.first().authorUrl
-            values.remove(p.id + "_orig")
+            values.remove(p.id + "_orig"); values.remove(p.id + "_cut")
         }
     }
     dateFor?.let { p ->
