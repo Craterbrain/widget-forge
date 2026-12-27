@@ -200,7 +200,7 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Community")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Art", "Icons", "Data", "Dates", "Countdown", "Notes", "Battery", "Animated", "Community")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

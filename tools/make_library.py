@@ -44,10 +44,10 @@ def polaroid(param, x, y, rot, w=0.5, h=0.58):
     return [rect(x, y, w, h, "#ffffff", .03, shadow=.02, rotate=rot), image(param, round(x + d * math.sin(a), 3), round(y - d * math.cos(a), 3), w - .08, h - .17, radius=.02, rotate=rot)]
 
 T = []
-def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None, base="Strawberry"):
+def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None, base="Strawberry", frames=0):
     # the design keeps its own shape (a 2x2 is a square, a 4x2 is wide) however the launcher's cell is proportioned
     T.append(dict(schema=1, id=id, name=name, category=cat, size=size, designAspect={"small": 1.0, "medium": round(250 / 110, 4), "large": 1.0}[size], radius=radius, bg=fill or bg(), font="quicksand",
-                  palette=COLORWAYS[base], colorways=COLORWAYS, params=params or [], layers=layers))
+                  palette=COLORWAYS[base], colorways=COLORWAYS, params=params or [], layers=layers, **({'frames': frames} if frames else {})))
 
 # ---------------- Clocks ----------------
 add("soft_time", "Soft time", "Clocks", "small", [
@@ -502,6 +502,46 @@ add("reminder_check", "Checkbox", "Notes", "small", [
     icon("material-fill:check", .24, .3, .15, "#ffffff"),
     text("{what}", .5, .62, .12, "@oncard", "fredoka"), text("{when_date}", .5, .86, .07, "@accent", "quicksand_bold")],
     [dict(id="what", type="text", label="Task", default="Water the plants"), dict(id="when", type="date", label="Due", default="+1")], radius=.24)
+
+# ---------------- Animated (aquarium / animate): frames loop in the widget; `motion` says how each layer moves ----------------
+add("fish_tank", "Fish tank", "Animated", "small", [
+    rect(.5, .93, 1, .16, "#f3d9a4", 0, alpha=.9),
+    text("🌿", .12, .86, .16, motion="sway:1"), text("🌿", .86, .87, .13, motion="sway:1@.5"),
+    text("🐠", .5, .4, .17, motion="swim:1"), text("🐟", .5, .66, .13, motion="swim:1@.45"), text("🐡", .5, .52, .11, motion="swim:1@.75"),
+    *[ell(x, .8, d, d * 1, "#ffffff", alpha=.55, stroke="#ffffff", strokeWidth=.004, motion=f"rise:1@{o}") for x, d, o in ((.3, .045, 0), (.68, .06, .35), (.5, .035, .7))],
+    clock("h:mm", .5, .14, .15, "@ink", "fredoka"), clock("EEE d MMM", .5, .27, .055, "@accent", "quicksand_bold")], base="Sky", radius=.26, frames=8)
+add("fish_tank_wide", "Fish tank, wide", "Animated", "medium", [
+    rect(.5, .94, 1, .14, "#f3d9a4", 0, alpha=.9),
+    text("🌿", .06, .84, .3, motion="sway:1"), text("🌿", .94, .85, .26, motion="sway:1@.5"), text("🪸", .46, .86, .26),
+    text("🐠", .5, .3, .3, motion="swim:1"), text("🐟", .5, .62, .22, motion="swim:2@.2"), text("🐡", .5, .46, .2, motion="swim:1@.6"),
+    text("🪼", .75, .55, .27, motion="bob:1"), text("🦀", .3, .87, .2, motion="swimr:1@.3"),
+    *[ell(x, .8, d, d * 2.2, "#ffffff", alpha=.55, stroke="#ffffff", strokeWidth=.004, motion=f"rise:1@{o}") for x, d, o in ((.2, .02, 0), (.6, .028, .3), (.88, .018, .65), (.4, .016, .8))],
+    clock("h:mm", .5, .5, .42, "@ink", "fredoka", alpha=.9)], base="Sky", radius=.22, frames=8)
+add("fish_night", "Night swim", "Animated", "small", [
+    *[text("✦", x, y, .06, "@card", motion=f"twinkle:1@{o}") for x, y, o in ((.15, .12, 0), (.82, .2, .3), (.6, .08, .6), (.3, .3, .8))],
+    text("🪼", .3, .55, .2, motion="bob:1"), text("🪼", .72, .66, .14, motion="bob:1@.5"), text("🐠", .5, .78, .1, motion="swim:1"),
+    clock("h:mm", .5, .2, .17, "@ink", "playfair_bold")], base="Midnight", radius=.26, frames=8)
+add("lily_pond", "Lily pond", "Animated", "small", [
+    ell(.5, .62, .8, .5, "@accent", alpha=.35), ell(.5, .62, .6, .38, "#00000000", stroke="#ffffff", strokeWidth=.005, alpha=.7, motion="pulse:1"),
+    text("🪷", .35, .6, .2, motion="bob:1"), text("🐸", .65, .55, .17, motion="bob:1@.5"), text("🐟", .5, .8, .1, motion="swim:1"),
+    clock("h:mm", .5, .17, .16, "@ink", "fredoka")], base="Matcha", radius=.26, frames=8)
+add("heartbeat", "Heartbeat", "Animated", "small", [
+    text("❤️", .5, .4, .36, motion="pulse:1.6"), text("✨", .2, .2, .08, motion="twinkle:1"), text("✨", .8, .65, .07, motion="twinkle:1@.5"),
+    clock("h:mm", .5, .78, .14, "@ink", "fredoka"), clock("EEE d MMM", .5, .92, .05, "@accent", "quicksand_bold")], radius=.26, frames=8)
+add("star_sky", "Twinkle sky", "Animated", "medium", [
+    *[text("✦", x, y, s_, "@card", motion=f"twinkle:1@{o}") for x, y, s_, o in ((.08, .2, .12, 0), (.3, .75, .09, .25), (.55, .15, .1, .5), (.9, .7, .13, .75), (.72, .4, .08, .1), (.18, .55, .07, .6))],
+    text("🌙", .85, .27, .3, motion="bob:1"), clock("h:mm", .4, .5, .46, "@ink", "playfair_bold"), clock("EEEE, MMMM d", .4, .82, .1, "@accent", "quicksand_bold")], base="Midnight", radius=.22, frames=8)
+add("balloons", "Balloons", "Animated", "small", [
+    text("🎈", .22, .5, .2, motion="rise:1"), text("🎈", .5, .5, .26, motion="rise:1@.35"), text("🎈", .8, .5, .17, motion="rise:1@.7"),
+    clock("d", .5, .7, .3, "@ink", "shrikhand"), clock("EEE MMM", .5, .9, .07, "@accent", "quicksand_bold")], base="Peach", radius=.26, frames=8)
+add("petals", "Falling petals", "Animated", "medium", [
+    *[text("🌸", x, .5, s_, motion=f"fall:1@{o}") for x, s_, o in ((.1, .12, 0), (.28, .09, .3), (.46, .13, .55), (.66, .08, .15), (.84, .11, .75), (.95, .08, .45))],
+    clock("h:mm", .5, .5, .5, "@ink", "pacifico"), clock("EEEE, MMMM d", .5, .84, .1, "@accent", "quicksand_bold")], radius=.22, frames=8)
+add("spinning_sun", "Sunny", "Animated", "small", [
+    text("☀️", .5, .38, .4, motion="spin:1"), clock("h:mm", .5, .76, .17, "@ink", "fredoka"), clock("EEEE", .5, .92, .06, "@accent", "quicksand_bold")], base="Butter", radius=.26, frames=8)
+add("love_rain", "Love rain", "Animated", "small", [
+    *[text("💗", x, .5, s_, motion=f"fall:1@{o}") for x, s_, o in ((.15, .1, 0), (.38, .13, .4), (.62, .09, .7), (.85, .12, .2))],
+    clock("h:mm", .5, .5, .26, "@ink", "playfair_bold"), text("♡", .5, .72, .09, "@accent", motion="pulse:1.5")], radius=.26, frames=8)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

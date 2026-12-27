@@ -25,6 +25,7 @@ import kotlin.math.max
  */
 object WidgetViews {
     const val MAX_SIZES = 4
+    const val MAX_FRAMES = 10
 
     /** The sizes (dp) the launcher is showing this widget at now. Falls back to the minimum size, then to the template's. */
     fun sizesOf(options: Bundle, t: Template): List<SizeF> {
@@ -36,7 +37,9 @@ object WidgetViews {
     }
 
     fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
-        val views = sizes.associateWith { one(ctx, t, input, it, onTap) }
+        // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory
+        val use = if (t.animated) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
+        val views = use.associateWith { one(ctx, t, input, it, onTap) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
@@ -47,9 +50,21 @@ object WidgetViews {
         var scale = dm.density
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
-        val bmp = CanvasRenderer.render(ctx, t, input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
         val rv = RemoteViews(ctx.packageName, R.layout.forge_widget)
-        rv.setImageViewBitmap(R.id.forge_art, bmp)
+        if (t.animated) {
+            val n = t.animFrames.coerceIn(2, MAX_FRAMES)
+            val fscale = scale * Math.sqrt(minOf(1.0, 0.8 / n)).toFloat() // all the frames together stay under the budget the single picture had
+            for (i in 0 until n) {
+                val frame = CanvasRenderer.render(ctx, t, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), (size.width * fscale).toInt(), (size.height * fscale).toInt(), nativeClocks = true)
+                val f = RemoteViews(ctx.packageName, R.layout.forge_frame)
+                f.setImageViewBitmap(R.id.forge_frame_img, frame)
+                rv.addView(R.id.forge_flip, f)
+            }
+            rv.setViewVisibility(R.id.forge_flip, View.VISIBLE); rv.setViewVisibility(R.id.forge_art, View.GONE)
+        } else {
+            val bmp = CanvasRenderer.render(ctx, t, input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
+            rv.setImageViewBitmap(R.id.forge_art, bmp)
+        }
         if (onTap != null) rv.setOnClickPendingIntent(R.id.forge_root, onTap)
         placeTaps(ctx, t, rv, size, input.vars)
         for ((face, clocks) in t.clocks.groupBy { it.font }) {

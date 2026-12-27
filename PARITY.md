@@ -16,7 +16,8 @@ The comparison is from the catalogue and the 27 previews inside the APK, not fro
 | music (iPod skins) | Now playing, vinyl, iPod photo | have (3 designs; not device-tested) |
 | fortune | `fortune_cookie/card/moon/tarot`, daily `{fortune}` `{lucky_number}` `{lucky_color}` `{mood}` | **added 2026-12-27** |
 | steps | Steps designs | have |
-| aquarium, animate, gif | none | **gap**: needs frame animation (RemoteViews cannot animate a bitmap; would redraw each minute at best) |
+| aquarium, animate | `fish_tank`, `fish_tank_wide`, `fish_night`, `lily_pond`, `heartbeat`, `star_sky`, `balloons`, `petals`, `spinning_sun`, `love_rain` (category Animated) | **added 2026-12-27**: 8 frames looped by a ViewFlipper in the widget, layer `motion` (bob, sway, swim, rise, fall, pulse, twinkle, spin); verified looping on the emulator home screen |
+| gif | none yet | gap: user GIFs as widgets (next) |
 | youtube | none | gap: network thumbnails, low value |
 | audio | none | gap: unclear what it is without running the app |
 | icon widget | icon layers, dock/quick-grid designs, tap actions on every layer | exceeds |

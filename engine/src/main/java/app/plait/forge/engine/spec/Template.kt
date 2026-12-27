@@ -33,6 +33,9 @@ sealed interface Layer {
     /** What a tap on this layer does in a widget, see [app.plait.forge.engine.icons.TapActions]; empty for nothing. */
     val tap: String get() = ""
 
+    /** A looping movement in an animated widget (`bob`, `sway`, `swim`, `swimr`, `rise`, `fall`, `pulse`, `twinkle`, `spin`, each as `name[:amount][@offset]`), see [app.plait.forge.engine.render.Motion]; empty for none. */
+    val motion: String get() = ""
+
     /** Text from variables (`{battery_pct}`, `{name}`); `\n` starts a new line. Drawn into the bitmap. */
     data class Text(
         val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
@@ -40,7 +43,7 @@ sealed interface Layer {
         override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
         /** A second colour: the text fades from [color] at the top to this at the bottom. */
         val color2: Ink? = null,
-        override val tap: String = "",
+        override val tap: String = "", override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A date or time pattern (`h:mm`, `EEE, MMM d`) shown by a native TextClock, so it ticks with no wakeups. Cannot rotate. */
@@ -67,7 +70,7 @@ sealed interface Layer {
         val spin: String = "",
         /** Where it turns, as canvas fractions; negative means its own centre. */
         val pivotX: Float = -1f, val pivotY: Float = -1f,
-        override val tap: String = "",
+        override val tap: String = "", override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A ring of small marks (clock ticks, a battery meter): [count] marks of [w] x [h] canvas-height fractions around a circle of diameter [size]. [value] names a 0..100 variable that lights that share of them; empty lights all. */
@@ -97,7 +100,7 @@ sealed interface Layer {
     data class Icon(
         val icon: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val weight: Float = 1f, override val rotate: Float = 0f, override val alpha: Float = 1f, override val tap: String = "",
-        val style: String = "",
+        val style: String = "", override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A month grid for today's month: weekday initials, the days, and today in a bubble. [w] and [h] are the grid's size. */
@@ -119,7 +122,7 @@ sealed interface Layer {
         /** Paint the picture one colour (an imported widget's "colorize"). */
         val tint: Ink? = null,
         /** With several photos (a gallery parameter): show the next one every this many minutes; 0 keeps the first. */
-        val cycleMin: Int = 0,
+        val cycleMin: Int = 0, override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
@@ -145,6 +148,8 @@ data class Template(
     val dir: String? = null,
     /** `auto` for a design of arbitrary colours (an import): its palette holds the original colours and Monet recolours them by lightness and hue. */
     val recolor: String? = null,
+    /** An animated widget: the picture is drawn as [animFrames] frames that loop (see the layers' `motion`). 0 for a still. */
+    val animFrames: Int = 0,
 ) {
     /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */
     val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { it.isNative(this) }
@@ -152,6 +157,8 @@ data class Template(
     private val bitmapClocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { !it.isNative(this) }
 
     /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
+    val animated: Boolean get() = animFrames > 1 && layers.any { it.motion.isNotEmpty() }
+
     val ticksEveryMinute: Boolean get() = bitmapClocks.any { MINUTE_FIELDS.containsMatchIn(it.format) } || layers.any { it is Layer.Shape && it.spin.isNotEmpty() }
 
     /** True when the bitmap shows something that changes: it must be redrawn on a schedule. */

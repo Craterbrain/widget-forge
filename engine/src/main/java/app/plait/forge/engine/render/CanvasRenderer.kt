@@ -8,7 +8,9 @@ import java.util.Locale
 import app.plait.forge.engine.icons.*
 
 /** What a render needs besides the template: variable values and the photos the person chose. */
-class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap(), val now: java.util.Calendar = java.util.Calendar.getInstance())
+class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap(), val now: java.util.Calendar = java.util.Calendar.getInstance(),
+    /** Where an animated design is in its loop, 0 up to 1; a still render is frame 0. */
+    val phase: Float = 0f)
 
 /** Draws a template onto a canvas. One path serves the gallery, the editor and widgets, so they cannot disagree. */
 object CanvasRenderer {
@@ -42,7 +44,8 @@ object CanvasRenderer {
         c.save(); c.clipPath(clip)
         p.shader = shader(t, t.bg, 0f, 0f, w.toFloat(), h.toFloat())
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-        for (l in t.layers) {
+        for (l0 in t.layers) {
+            val l = Motion.apply(l0, input.phase)
             p.reset(); p.isAntiAlias = true
             c.save()
             val spin = spinAngle(l, input.now)
