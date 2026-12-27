@@ -71,6 +71,10 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths"/>
         </provider>
+        <receiver android:name=".IconWidget" android:exported="true" android:label="Icon">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/icon_widget_info"/>
+        </receiver>
         <service android:name=".LiveMemoService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="A small overlay pill that shows the user's own memo over other apps, shown only when they turn it on."/>
         </service>

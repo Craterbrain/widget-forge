@@ -384,7 +384,9 @@ private fun HelpSheet(onDismiss: () -> Unit) {
         listOf(
             "Why does Android ask me every time?" to "Apps cannot place widgets or icons on your home screen by themselves. Android asks you to confirm each one, so a theme kit with four widgets asks four times. Nothing is saved until you confirm.",
             "My home app can't add widgets from here" to "Some home apps (certain Xiaomi, Sony and LG ones) don't allow it. Long-press an empty spot on your home screen, choose Widgets, find Widget Forge and drag one out. Or switch to a home app like Lawnchair or Nova Launcher.",
-            "Icons I made don't look like my other icons" to "Icons are shortcuts to your apps with a new picture. Hide the original icons by long-pressing them and choosing Remove, so only the new ones show.",
+            "Icons I made don't look like my other icons" to "New icons are placed next to your apps, not over them. Hide the originals by long-pressing them and choosing Remove (not Uninstall), so only the new ones show.",
+            "What is the small badge on my icon?" to "That is Android marking a shortcut as coming from Widget Forge, and apps cannot remove it. Choose \"Icon widgets\" when you place icons and there is no badge. The trade-off: some home apps won't let a widget sit in the bottom dock.",
+            "Do new icons show notification dots?" to "No. A replacement icon is only a picture that opens the app, so Android cannot put the app's notification dot on it.",
             "A widget shows an old photo or time" to "Open Widget Forge once: it refreshes every widget. If it still looks old, remove the widget and add it again.",
             "Is anything sent anywhere?" to "No account, no ads, no tracking. Only the things you turn on use the internet: weather for your city, a YouTube link you paste, Unsplash search with your own key.",
         ).forEach { (q, a) ->

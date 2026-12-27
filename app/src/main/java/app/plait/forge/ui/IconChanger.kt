@@ -11,9 +11,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import app.plait.forge.Photos
+import app.plait.forge.IconWidgets
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +47,48 @@ import kotlinx.coroutines.withContext
 
 private val SEEDS = listOf(0xFFE0508A, 0xFF8B5CF6, 0xFF3A9E5B, 0xFF3B82F6, 0xFFF59E0B, 0xFFFF6B4A).map { it.toInt() }
 
+/** What an icon's picture is made from. */
+sealed interface IconSrc {
+    /** The app's own glyph, lifted out and restyled. */
+    data object App : IconSrc
+    /** A glyph from the catalogue. */
+    data class Glyph(val id: String) : IconSrc
+    /** One of the person's own pictures, cropped to a square: [zoom] 1 and up, [dx] and [dy] -1..1 slide the window. */
+    data class Photo(val path: String, val zoom: Float = 1f, val dx: Float = 0f, val dy: Float = 0f) : IconSrc
+}
+
+/** One row of the pairing screen: a picture on the left, the app it opens on the right. */
+class IconEntry(pkg: String, val appLabel: String) {
+    var pkg by mutableStateOf(pkg)
+    var label by mutableStateOf(appLabel)
+    var showLabel by mutableStateOf(true)
+    var src by mutableStateOf<IconSrc>(IconSrc.App)
+    var checked by mutableStateOf(false)
+}
+
+private fun loadPhoto(path: String, max: Int = 1024): Bitmap? = runCatching {
+    val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; android.graphics.BitmapFactory.decodeFile(path, b)
+    var sample = 1; while (maxOf(b.outWidth, b.outHeight) / (sample * 2) >= max) sample *= 2
+    android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+}.getOrNull()
+
+private fun renderEntry(ctx: Context, e: IconEntry, style: IconMaker.Style, size: Int): Bitmap? = when (val s = e.src) {
+    IconSrc.App -> if (e.pkg.isNotEmpty()) IconMaker.render(ctx, e.pkg, style, size) else null
+    is IconSrc.Glyph -> IconMaker.renderGlyph(ctx, s.id, style, size, e.pkg.hashCode() and 0x7fffffff)
+    is IconSrc.Photo -> loadPhoto(s.path)?.let { IconMaker.renderPhoto(it, s.zoom, s.dx, s.dy, style, size) }
+}
+
+/** What is queued to be placed: everything rendered up front so editing while the system asks does not change it. */
+private class Placed(val pkg: String, val label: String, val showLabel: Boolean, val bitmap: Bitmap)
+
 /**
- * Replace the look of the phone's app icons: pick apps, a shape and a look, and each becomes a home-screen shortcut with a generated icon
- * (it works with any launcher). Colours come from Monet, or from one of a few colours.
+ * Replace the look of the phone's app icons, in two steps. First pair each picture with an app (and tweak a picture: its words, its glyph or your own photo);
+ * then choose how they are placed: as icon widgets (no badge, but some launchers keep widgets out of the dock) or as shortcuts (placed automatically, with a small badge).
  */
 @Composable
 fun IconChangerScreen() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val themeVersion = ForgeTheme.version
     var shape by remember { mutableStateOf(ShapeKind.RECT) }
     // a theme kit that was just applied asks for its icon style; the person still picks which apps change
@@ -59,69 +99,162 @@ fun IconChangerScreen() {
     var seed by remember { mutableStateOf<Int?>(kit?.second?.takeIf { it != 0 }) } // null: Monet from the app-wide setting
     var choosing by remember { mutableStateOf(false) }
     var scale by remember { mutableFloatStateOf(1f) }
+    var styleOpen by remember { mutableStateOf(false) }
     if (choosing) PaletteSheet(seed ?: ThemeSettings(ctx).seed, { choosing = false }) { seed = it }
-    val selected = remember { mutableStateListOf<String>() }
     val apps by produceState(emptyList<AppEntry>()) { value = withContext(Dispatchers.IO) { InstalledApps.list(ctx) } }
+    val entries = remember { mutableStateListOf<IconEntry>() }
+    LaunchedEffect(apps) { if (entries.isEmpty()) apps.forEach { entries += IconEntry(it.pkg, it.label) } }
     val dark = Monet.isDark(ctx)
     val style = remember(shape, look, seed, themeVersion, dark, scale, finish) {
         val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
         IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f), listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
     }
-    var queue by remember { mutableStateOf(emptyList<String>()) }
     var jellyMaker by remember { mutableStateOf(false) }
     if (jellyMaker) JellyMakerSheet(seed, finish.copy(shape = shape)) { jellyMaker = false }
+    var editing by remember { mutableStateOf<IconEntry?>(null) }
+    var binding by remember { mutableStateOf<IconEntry?>(null) }
+    var placing by remember { mutableStateOf(false) }
+    var queue by remember { mutableStateOf(emptyList<Placed>()) }
+    var asWidgets by remember { mutableStateOf(false) }
+
+    val addPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val path = withContext(Dispatchers.IO) { Photos.import(ctx, uri) }
+            if (path == null) { Toast.makeText(ctx, "That photo couldn't be opened", Toast.LENGTH_SHORT).show(); return@launch }
+            val e = IconEntry("", "").also { it.src = IconSrc.Photo(path); it.showLabel = false }
+            entries.add(0, e); binding = e
+        }
+    }
 
     fun pinNext() {
-        val pkg = queue.firstOrNull() ?: return
+        val p = queue.firstOrNull() ?: return
         queue = queue.drop(1)
-        val bitmap = IconMaker.render(ctx, pkg, style, 288)
-        val label = apps.firstOrNull { it.pkg == pkg }?.label ?: pkg
-        if (bitmap == null || !pinIcon(ctx, pkg, bitmap, label, "forge-icon-$pkg")) queue = emptyList()
+        val ok = if (asWidgets) IconWidgets.requestPin(ctx, p.pkg, p.label, p.showLabel, p.bitmap)
+        else pinIcon(ctx, p.pkg, p.bitmap, p.label.ifBlank { " " }.let { if (p.showLabel) it else " " }, "forge-icon-${p.pkg}-${p.hashCode()}")
+        if (!ok) { queue = emptyList(); Toast.makeText(ctx, "Your launcher can't add that from here. See Help.", Toast.LENGTH_LONG).show() }
     }
-    // the system asks about each shortcut in turn; when the person comes back, ask about the next
+    // the system asks about each icon in turn; when the person comes back, ask about the next
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() }
+
+    editing?.let { e -> EditIconSheet(e, style, onDismiss = { editing = null }, onRemove = { entries.remove(e); editing = null }, onBind = { binding = e }) }
+    binding?.let { e -> AppPickerSheet({ binding = null }) { pkg -> e.pkg = pkg; e.label = e.label.ifBlank { apps.firstOrNull { it.pkg == pkg }?.label ?: "" }; e.checked = true; binding = null } }
+    if (placing) PlaceIconsSheet(entries.count { it.checked && it.pkg.isNotEmpty() }, onDismiss = { placing = false }) { widgets ->
+        placing = false; asWidgets = widgets
+        val chosen = entries.filter { it.checked && it.pkg.isNotEmpty() }
+        scope.launch {
+            val items = withContext(Dispatchers.Default) { chosen.mapNotNull { e -> renderEntry(ctx, e, style, 288)?.let { Placed(e.pkg, e.label, e.showLabel, it) } } }
+            chosen.forEach { it.checked = false }
+            queue = items; pinNext()
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Give your apps a new look. Each one you choose becomes a shortcut on the home screen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Pair each picture with the app it opens. Tap a picture to change it, then choose how to place them.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, shape == k, { shape = k }) }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlaitFilterChip(if (styleOpen) "Style ▴" else "Style ▾", styleOpen, { styleOpen = !styleOpen })
                 IconMaker.Look.entries.forEach { l -> PlaitFilterChip(l.label, look == l, { look = l }) }
             }
-            if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
-            if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY)
-                SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
-            PlaitTonalButton({ jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                PlaitFilterChip("Monet", seed == null, { seed = null })
-                PlaitFilterChip(if (seed == null) "Custom…" else "#%06X".format(seed!! and 0xffffff), seed != null, { choosing = true })
-                SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {
-                    if (seed == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
+            if (styleOpen) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, shape == k, { shape = k }) }
+                }
+                if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
+                if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY)
+                    SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
+                PlaitTonalButton({ jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlaitFilterChip("Monet", seed == null, { seed = null })
+                    PlaitFilterChip(if (seed == null) "Custom…" else "#%06X".format(seed!! and 0xffffff), seed != null, { choosing = true })
+                    SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {
+                        if (seed == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                PlaitTonalButton({ addPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("+ My picture") }
+                PlaitTonalButton({ val all = entries.all { it.checked || it.pkg.isEmpty() }; entries.forEach { if (it.pkg.isNotEmpty()) it.checked = !all } }, Modifier.weight(1f)) { Text(if (entries.isNotEmpty() && entries.all { it.checked || it.pkg.isEmpty() }) "Clear all" else "Select all") }
             }
         }
-        LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(apps, key = { it.pkg }) { a ->
-                val on = a.pkg in selected
-                Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { if (on) selected.remove(a.pkg) else selected.add(a.pkg) }
-                    .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val bmp by produceState<Bitmap?>(null, a.pkg, style) { value = withContext(Dispatchers.Default) { IconMaker.render(ctx, a.pkg, style, 192) } }
-                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), a.label, Modifier.fillMaxSize()) } }
-                    Text(a.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(entries, key = { System.identityHashCode(it) }) { e ->
+                val appName = apps.firstOrNull { it.pkg == e.pkg }?.label
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (e.checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlaitCheckbox(e.checked, { e.checked = it && e.pkg.isNotEmpty(); if (it && e.pkg.isEmpty()) binding = e })
+                    val bmp by produceState<Bitmap?>(null, e.pkg, e.src, style) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, style, 160) } }
+                    Box(Modifier.size(60.dp).clip(MaterialTheme.shapes.medium).clickable { editing = e }, contentAlignment = Alignment.Center) {
+                        bmp?.let { Image(it.asImageBitmap(), "Edit this icon", Modifier.fillMaxSize()) } ?: Text("?", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text("→", Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable { binding = e }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (e.pkg.isNotEmpty()) IconGlyph("app:${e.pkg}", Color.Unspecified, Modifier.size(32.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(appName ?: if (e.pkg.isEmpty()) "Choose an app" else e.pkg, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (!e.showLabel) "no label" else e.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }
         Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
             PlaitBottomStrip {
-                PlaitTonalButton({ if (selected.size == apps.size) selected.clear() else { selected.clear(); selected.addAll(apps.map { it.pkg }) } }, Modifier.weight(1f)) {
-                    Text(if (selected.size == apps.size && apps.isNotEmpty()) "Clear" else "All")
-                }
-                PlaitFilledButton({ queue = selected.toList(); selected.clear(); pinNext() }, Modifier.weight(2f), enabled = selected.isNotEmpty()) {
-                    Text(if (queue.isNotEmpty()) "Adding… ${queue.size} left" else "Add ${selected.size} to home screen")
+                val n = entries.count { it.checked && it.pkg.isNotEmpty() }
+                PlaitFilledButton({ placing = true }, Modifier.weight(1f), enabled = n > 0 && queue.isEmpty()) {
+                    Text(if (queue.isNotEmpty()) "Adding… ${queue.size} left" else "Set $n icon${if (n == 1) "" else "s"}")
                 }
             }
         }
+    }
+}
+
+/** Change one icon: its words, whether it has any, what picture it uses, and which app it opens. */
+@Composable
+private fun EditIconSheet(e: IconEntry, style: IconMaker.Style, onDismiss: () -> Unit, onRemove: () -> Unit, onBind: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var glyphs by remember { mutableStateOf(false) }
+    if (glyphs) IconPickerSheet({ glyphs = false }) { id -> if (!id.startsWith("app:")) e.src = IconSrc.Glyph(id); glyphs = false }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { withContext(Dispatchers.IO) { Photos.import(ctx, uri) }?.let { e.src = IconSrc.Photo(it) } }
+    }
+    val bmp by produceState<Bitmap?>(null, e.src, style) { value = withContext(Dispatchers.Default) { renderEntry(ctx, e, style, 240) } }
+    PlaitScrollSheet(onDismiss, "Edit this icon") {
+        Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { bmp?.let { Image(it.asImageBitmap(), null, Modifier.size(112.dp)) } }
+        PlaitTextField(e.label, { e.label = it.take(20) }, "Words under the icon")
+        PlaitSwitchRow("Show the words", e.showLabel) { e.showLabel = it }
+        PlaitSegmented(listOf("App's own", "A glyph", "My picture"), when (e.src) { IconSrc.App -> 0; is IconSrc.Glyph -> 1; is IconSrc.Photo -> 2 }, { i ->
+            when (i) { 0 -> e.src = IconSrc.App; 1 -> glyphs = true; else -> pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        })
+        (e.src as? IconSrc.Photo)?.let { ph ->
+            SliderRow("Zoom", ph.zoom, 1f..3f, { e.src = ph.copy(zoom = it) }) { "%.1fx".format(it) }
+            SliderRow("Left / right", ph.dx, -1f..1f, { e.src = ph.copy(dx = it) }) { "" }
+            SliderRow("Up / down", ph.dy, -1f..1f, { e.src = ph.copy(dy = it) }) { "" }
+        }
+        PlaitTonalButton(onBind, Modifier.fillMaxWidth()) { Text(if (e.pkg.isEmpty()) "Choose the app it opens" else "Change the app it opens") }
+        PlaitTextButton("Remove this icon from the list", onRemove, Modifier.fillMaxWidth())
+    }
+}
+
+/** How the icons get onto the home screen, and what each way costs. */
+@Composable
+private fun PlaceIconsSheet(count: Int, onDismiss: () -> Unit, onPick: (widgets: Boolean) -> Unit) {
+    PlaitScrollSheet(onDismiss, "Place $count icon${if (count == 1) "" else "s"}") {
+        Text("Android doesn't let one app replace another app's icon, so these are new icons you place yourself. There are two ways:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlaitCard(Modifier.fillMaxWidth(), onClick = { onPick(true) }) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Icon widgets", style = MaterialTheme.typography.titleMedium)
+                Text("Clean: no badge on the icon. Android asks about each one, and some home apps won't let a widget sit in the bottom dock.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        PlaitCard(Modifier.fillMaxWidth(), onClick = { onPick(false) }) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Shortcuts", style = MaterialTheme.typography.titleMedium)
+                Text("Work anywhere, dock included, but Android puts a small Widget Forge badge on each one and asks about each.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("Good to know", style = MaterialTheme.typography.titleSmall)
+        Text("• The original icons stay until you long-press them and choose Remove (not Uninstall).\n• Replacement icons don't show notification dots.\n• A 4 × 6 home screen grid fits them best. If your home app blocks the dock or the grid, Lawnchair and Nova Launcher don't.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

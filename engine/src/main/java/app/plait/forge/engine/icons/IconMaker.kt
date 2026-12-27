@@ -83,6 +83,28 @@ object IconMaker {
         return bmp
     }
 
+    /** A catalogue glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
+    fun renderGlyph(ctx: Context, glyph: String, style: Style, size: Int = 288, pick: Int = 0): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        if (style.look == Look.JELLY) { Jelly.draw(ctx, c, glyph, size / 2f, size / 2f, size.toFloat(), style.jelly[pick % style.jelly.size], style.finish.copy(shape = style.shape)); return bmp }
+        val bold = style.look == Look.BOLD
+        val shape = CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f)
+        c.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (bold) style.boldTile else style.tile })
+        Icons.draw(ctx, c, glyph, size / 2f, size / 2f, size * 0.52f * style.scale, if (bold) style.boldGlyph else style.glyph)
+        return bmp
+    }
+
+    /** A picture the person chose, cropped to a square ([zoom] 1 and up, [dx] and [dy] -1..1 move the window) and cut to the style's shape. */
+    fun renderPhoto(src: Bitmap, zoom: Float, dx: Float, dy: Float, style: Style, size: Int = 288): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        val side = minOf(src.width, src.height) / zoom.coerceAtLeast(1f)
+        val left = (src.width - side) / 2 + dx.coerceIn(-1f, 1f) * (src.width - side) / 2
+        val top = (src.height - side) / 2 + dy.coerceIn(-1f, 1f) * (src.height - side) / 2
+        c.clipPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f))
+        c.drawBitmap(src, Rect(left.toInt(), top.toInt(), (left + side).toInt(), (top + side).toInt()), RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        return bmp
+    }
+
     private fun draw(d: Drawable, c: Canvas, l: Float, t: Float, r: Float, b: Float, grow: Float) {
         val cx = (l + r) / 2; val cy = (t + b) / 2; val hw = (r - l) / 2 * grow; val hh = (b - t) / 2 * grow
         d.setBounds((cx - hw).toInt(), (cy - hh).toInt(), (cx + hw).toInt(), (cy + hh).toInt()); d.draw(c)
