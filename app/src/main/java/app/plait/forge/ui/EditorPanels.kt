@@ -141,7 +141,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Clock).copy(alpha = v) } })
             }
             is Layer.Shape -> {
-                PlaitSegmented(listOf("Rounded", "Circle"), l.kind.ordinal, { k -> edit("kind") { (it as Layer.Shape).copy(kind = ShapeKind.entries[k]) } })
+                ShapeKindRow(l.kind) { k -> edit("kind") { (it as Layer.Shape).copy(kind = k) } }
                 ColorRow("Fill", l.fill.inks().first(), t) { c -> edit("fill") { s -> (s as Layer.Shape).copy(fill = when (val f = s.fill) { is Fill.Linear -> f.copy(colors = listOf(c) + f.colors.drop(1)); else -> Fill.Solid(c) }) } }
                 SliderRow("Width", l.w, 0.05f..1.5f, { v -> edit("w") { (it as Layer.Shape).copy(w = v) } })
                 SliderRow("Height", l.h, 0.05f..1.5f, { v -> edit("h") { (it as Layer.Shape).copy(h = v) } })
@@ -151,6 +151,17 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 SliderRow("Shadow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Shape).copy(shadow = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Shape).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Shape).copy(alpha = v) } })
+            }
+            is Layer.Calendar -> {
+                Text("This month, with today in a bubble.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                FontRow(l.font) { f -> edit("font") { (it as Layer.Calendar).copy(font = f) } }
+                ColorRow("Numbers", l.color, t) { c -> edit("color") { (it as Layer.Calendar).copy(color = c) } }
+                ColorRow("Today", l.accent, t) { c -> edit("accent") { (it as Layer.Calendar).copy(accent = c) } }
+                ColorRow("Today's number", l.onAccent, t) { c -> edit("onAccent") { (it as Layer.Calendar).copy(onAccent = c) } }
+                PlaitSwitchRow("Show weekday letters", l.weekdays) { v -> edit("weekdays") { (it as Layer.Calendar).copy(weekdays = v) } }
+                SliderRow("Width", l.w, 0.2f..1.5f, { v -> edit("w") { (it as Layer.Calendar).copy(w = v) } })
+                SliderRow("Height", l.h, 0.2f..1.5f, { v -> edit("h") { (it as Layer.Calendar).copy(h = v) } })
+                SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Calendar).copy(alpha = v) } })
             }
             is Layer.Ring -> {
                 Text("Fills as the value goes up.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -164,7 +175,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
             }
             is Layer.Image -> {
                 Text("The photo is chosen when the widget is added.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                PlaitSegmented(listOf("Rounded", "Circle"), l.kind.ordinal, { k -> edit("kind") { (it as Layer.Image).copy(kind = ShapeKind.entries[k]) } })
+                ShapeKindRow(l.kind) { k -> edit("kind") { (it as Layer.Image).copy(kind = k) } }
                 SliderRow("Width", l.w, 0.1f..1.5f, { v -> edit("w") { (it as Layer.Image).copy(w = v) } })
                 SliderRow("Height", l.h, 0.1f..1.5f, { v -> edit("h") { (it as Layer.Image).copy(h = v) } })
                 if (l.kind == ShapeKind.RECT) SliderRow("Corners", l.radius, 0f..0.5f, { v -> edit("radius") { (it as Layer.Image).copy(radius = v) } })
@@ -176,6 +187,13 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
         }
     }
 }
+
+@Composable
+fun ShapeKindRow(current: ShapeKind, onPick: (ShapeKind) -> Unit) =
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(ShapeKind.RECT to "Rounded", ShapeKind.ELLIPSE to "Circle", ShapeKind.HEART to "Heart", ShapeKind.ARCH to "Arch", ShapeKind.SCALLOP to "Flower")
+            .forEach { (k, n) -> PlaitFilterChip(n, current == k, { onPick(k) }) }
+    }
 
 @Composable
 fun PlaitSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) =

@@ -18,6 +18,7 @@ fun Layer.scaled(z: Float): Layer = when (this) {
     is Layer.Clock -> copy(size = (size * z).coerceIn(0.02f, 1.2f))
     is Layer.Shape -> copy(w = (w * z).coerceIn(0.02f, 2f), h = (h * z).coerceIn(0.02f, 2f))
     is Layer.Ring -> copy(w = (w * z).coerceIn(0.05f, 2f), h = (h * z).coerceIn(0.05f, 2f))
+    is Layer.Calendar -> copy(w = (w * z).coerceIn(0.1f, 2f), h = (h * z).coerceIn(0.1f, 2f))
     is Layer.Image -> copy(w = (w * z).coerceIn(0.05f, 2f), h = (h * z).coerceIn(0.05f, 2f))
 }
 
@@ -34,8 +35,9 @@ val Layer.title: String
     get() = when (this) {
         is Layer.Text -> "Text: " + text.replace("\n", " ").take(18)
         is Layer.Clock -> "Time: $format"
-        is Layer.Shape -> if (kind == ShapeKind.RECT) "Shape" else "Circle"
+        is Layer.Shape -> when (kind) { ShapeKind.RECT -> "Shape"; ShapeKind.ELLIPSE -> "Circle"; ShapeKind.HEART -> "Heart"; ShapeKind.ARCH -> "Arch"; ShapeKind.SCALLOP -> "Flower" }
         is Layer.Ring -> "Ring"
+        is Layer.Calendar -> "Calendar"
         is Layer.Image -> "Photo"
     }
 
@@ -43,6 +45,7 @@ val Layer.title: String
 fun layerBounds(ctx: Context, t: Template, l: Layer, vars: Map<String, String>, w: Int, h: Int): RectF = when (l) {
     is Layer.Shape -> boxOf(l.x, l.y, l.w, l.h, w, h)
     is Layer.Ring -> boxOf(l.x, l.y, l.w, l.h, w, h)
+    is Layer.Calendar -> boxOf(l.x, l.y, l.w, l.h, w, h)
     is Layer.Image -> boxOf(l.x, l.y, l.w, l.h, w, h)
     is Layer.Text -> textBox(ctx, t, if (l.caps) interpolate(l.text, vars).uppercase() else interpolate(l.text, vars), l.font, l.size, l.x, l.y, l.align, w, h)
     is Layer.Clock -> textBox(ctx, t, Vars.clockText(ctx, l).let { if (l.caps) it.uppercase() else it }, l.font, l.size, l.x, l.y, l.align, w, h)

@@ -8,7 +8,7 @@ enum class WidgetSize(val cellsW: Int, val cellsH: Int, val defaultWidthDp: Int,
 }
 
 enum class Align { LEFT, CENTER, RIGHT }
-enum class ShapeKind { RECT, ELLIPSE }
+enum class ShapeKind { RECT, ELLIPSE, HEART, ARCH, SCALLOP }
 
 /**
  * A colour in a template: `#rgb`, `#rrggbb`, `#aarrggbb`, or `@role` from the template's palette.
@@ -62,6 +62,15 @@ sealed interface Layer {
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
     }
 
+    /** A month grid for today's month: weekday initials, the days, and today in a bubble. [w] and [h] are the grid's size. */
+    data class Calendar(
+        override val x: Float, override val y: Float, val w: Float, val h: Float, val font: String, val color: Ink,
+        val accent: Ink, val onAccent: Ink, val weekdays: Boolean = true, override val alpha: Float = 1f,
+    ) : Layer {
+        override val rotate: Float get() = 0f
+        override fun at(x: Float, y: Float) = copy(x = x, y = y)
+    }
+
     /** The user's photo for parameter [param] (type `image`), cropped to fill. */
     data class Image(
         val param: String, override val x: Float, override val y: Float, val w: Float, val h: Float,
@@ -92,6 +101,8 @@ data class Template(
     val designAspect: Float? = null,
     /** The design's own folder (imported fonts and pictures). Set by [app.plait.forge.engine.Library]; not part of the JSON. */
     val dir: String? = null,
+    /** `auto` for a design of arbitrary colours (an import): its palette holds the original colours and Monet recolours them by lightness and hue. */
+    val recolor: String? = null,
 ) {
     /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */
     val clocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { it.isNative(this) }
@@ -103,7 +114,7 @@ data class Template(
 
     /** True when the bitmap shows something that changes: it must be redrawn on a schedule. */
     val needsRedraw: Boolean
-        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Ring || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
+        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Ring || it is Layer.Calendar || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
 
     /** Resolve an [Ink] to ARGB. An unknown role is hot magenta so a typo is visible, never invisible. */
     fun color(ink: Ink): Int = if (ink.startsWith("@")) palette[ink.drop(1)] ?: 0xFFFF00FF.toInt() else TemplateJson.parseColor(ink) ?: 0xFFFF00FF.toInt()
@@ -113,7 +124,7 @@ data class Template(
         return copy(palette = palette + c)
     }
 
-    companion object {
+        companion object {
         val VARIABLE = Regex("\\{(\\w+)\\}")
         /** Pattern letters that change within the hour or the day: hour, minute, second, am/pm. */
         val MINUTE_FIELDS = Regex("[hHkKmsa]")

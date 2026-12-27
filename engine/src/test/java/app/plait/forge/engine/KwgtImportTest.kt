@@ -9,6 +9,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class KwgtImportTest {
+    private val U = KwgtImport.UNIT // one Kustom unit in pixels, measured against real presets' own thumbnails
+
     private fun zip(files: Map<String, ByteArray>): ByteArray {
         val b = ByteArrayOutputStream()
         ZipOutputStream(b).use { z -> files.forEach { (n, d) -> z.putNextEntry(ZipEntry(n)); z.write(d); z.closeEntry() } }
@@ -24,8 +26,9 @@ class KwgtImportTest {
     @Test fun aDateExpressionBecomesALiveClock() {
         val r = import("""{"internal_type":"TextModule","text_expression":"${'$'}df(hh:mm)${'$'}","text_size":80,"paint_color":"#FFEEDDCC"}""")
         val c = r.template.layers.single() as Layer.Clock
-        assertEquals("hh:mm", c.format); assertEquals("#eeddcc", c.color)
-        assertEquals(0.5f, c.x, 0.001f); assertEquals(0.2f, c.size, 0.001f) // 80 of 400
+        assertEquals("hh:mm", c.format); assertEquals(0xFFEEDDCC.toInt(), r.template.color(c.color))
+        assertEquals("auto", r.template.recolor)
+        assertEquals(0.5f, c.x, 0.001f); assertEquals(80 * U / 400, c.size, 0.001f)
     }
 
     @Test fun batteryLevelBecomesAVariable() {
@@ -36,22 +39,22 @@ class KwgtImportTest {
     @Test fun shapesKeepSizePositionAndStroke() {
         val l = import("""{"internal_type":"ShapeModule","shape_type":"RECT","shape_width":100,"shape_height":200,"position_offset_x":40,"position_offset_y":-100,"paint_style":"STROKE","paint_stroke":4,"paint_color":"#FFFFFFFF"}""")
             .template.layers.single() as Layer.Shape
-        assertEquals(0.6f, l.x, 0.001f); assertEquals(0.25f, l.y, 0.001f)
-        assertEquals(0.25f, l.w, 0.001f); assertEquals(0.5f, l.h, 0.001f)
-        assertNotNull(l.stroke); assertEquals(0.01f, l.strokeWidth, 0.001f)
+        assertEquals(0.5f + 40 * U / 400, l.x, 0.001f); assertEquals(0.5f - 100 * U / 400, l.y, 0.001f)
+        assertEquals(100 * U / 400, l.w, 0.001f); assertEquals(200 * U / 400, l.h, 0.001f)
+        assertNotNull(l.stroke); assertEquals(4 * U / 400, l.strokeWidth, 0.001f)
     }
 
     @Test fun stacksPlaceChildrenOneAfterAnother() {
         val r = import("""{"internal_type":"StackLayerModule","config_stacking":"VERTICAL_CENTER","config_margin":0,"viewgroup_items":[
             {"internal_type":"ShapeModule","shape_width":100,"shape_height":100},{"internal_type":"ShapeModule","shape_width":100,"shape_height":100}]}""")
         val (a, b) = r.template.layers.map { it as Layer.Shape }
-        assertEquals(0.375f, a.y, 0.001f); assertEquals(0.625f, b.y, 0.001f)
+        assertEquals(0.5f - 50 * U / 400, a.y, 0.001f); assertEquals(0.5f + 50 * U / 400, b.y, 0.001f)
     }
 
     @Test fun rootScaleScalesEverything() {
         val r = KwgtImport.import(zip(mapOf("preset.json" to """{"preset_info":{"width":400,"height":400},"preset_root":{"internal_type":"RootLayerModule","config_scale_value":200,"viewgroup_items":[
             {"internal_type":"ShapeModule","shape_width":50,"shape_height":50}]}}""".toByteArray())))
-        assertEquals(0.25f, (r.template.layers.single() as Layer.Shape).w, 0.001f)
+        assertEquals(50 * 2 * U / 400, (r.template.layers.single() as Layer.Shape).w, 0.001f)
     }
 
     @Test fun embeddedFontsAndPicturesTravelWithTheDesign() {
@@ -71,6 +74,23 @@ class KwgtImportTest {
             {"internal_type":"WeirdModule"}""")
         assertEquals(1, r.template.layers.size)
         assertEquals(3, r.notes.count { it.level == KwgtImport.Level.SKIPPED })
+    }
+
+    @Test fun groupsAreCentredAsABlock() {
+        // two children both offset -100 sideways inside one overlap: the block is placed by its middle, so both land on the group's offset
+        val r = import("""{"internal_type":"OverlapLayerModule","position_offset_x":0,"viewgroup_items":[
+            {"internal_type":"ShapeModule","shape_type":"CIRCLE","shape_width":40,"position_offset_x":-100},
+            {"internal_type":"ShapeModule","shape_type":"CIRCLE","shape_width":10,"position_offset_x":-100}]}""")
+        r.template.layers.forEach { assertEquals(0.5f, (it as Layer.Shape).x, 0.001f) }
+    }
+
+    @Test fun iconsComeFromTheFontsOwnMap() {
+        val map = """{"icons":[{"properties":{"name":"star","code":61445}},{"properties":{"name":"heart","code":61444}}]}"""
+        val r = import("""{"internal_type":"FontIconModule","icon_icon":"heart","icon_size":30,"icon_set":"kfile://x/icons/awesome.ttf"}""",
+            mapOf("icons/awesome.ttf" to byteArrayOf(1), "icons/awesome.json" to map.toByteArray()))
+        val t = r.template.layers.single() as Layer.Text
+        assertEquals(String(Character.toChars(61444)), t.text); assertEquals("file:icons/awesome.ttf", t.font)
+        assertTrue(r.files.containsKey("icons/awesome.ttf"))
     }
 
     @Test fun capsAndSpacingAreKept() {

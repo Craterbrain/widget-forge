@@ -45,6 +45,7 @@ object TemplateJson {
         val t = Template(
             id, name, o.optString("category", "Mine"), size, fill(o.opt("bg"), "#202020"), f(o, "radius", 0.16f),
             layers, palette, colorways, params, font, if (o.has("designAspect")) f(o, "designAspect").takeIf { it > 0f } else null,
+            recolor = o.optString("recolor").ifBlank { null },
         )
         (listOf(t.bg.inks()) + layers.map { it.inks() }).flatten().filter { !it.startsWith("@") && parseColor(it) == null }
             .distinct().forEach { problems += "bad color '$it'" }
@@ -65,19 +66,23 @@ object TemplateJson {
                 Layer.Clock(fmt, l.optString("format24").ifBlank { derive24(fmt) }, f(l, "x"), f(l, "y"), f(l, "size", 0.1f),
                     l.optString("color", "#ffffff"), face, align(l), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"))
             }
-            "rect", "ellipse" -> Layer.Shape(
-                if (type == "rect") ShapeKind.RECT else ShapeKind.ELLIPSE, f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "radius"),
+            "calendar" -> Layer.Calendar(f(l, "x"), f(l, "y"), f(l, "w", 0.8f), f(l, "h", 0.6f), face, l.optString("color", "#000000"),
+                l.optString("accent", "#ff4f86"), l.optString("onAccent", "#ffffff"), l.optBoolean("weekdays", true), f(l, "alpha", 1f))
+            "rect", "ellipse", "heart", "arch", "scallop" -> Layer.Shape(
+                shapeKind(type), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "radius"),
                 fill(l.opt("fill") ?: l.opt("color"), "#ffffff"), l.optString("stroke").ifBlank { null }, f(l, "strokeWidth"),
                 f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f),
             )
             "ring" -> Layer.Ring(f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "stroke", 0.08f), l.optString("color", "#ffffff"),
                 l.optString("value"), f(l, "alpha", 1f))
             "image" -> Layer.Image(l.optString("param"), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"),
-                if (l.optString("shape") == "ellipse") ShapeKind.ELLIPSE else ShapeKind.RECT, f(l, "radius"),
+                shapeKind(l.optString("shape", "rect")), f(l, "radius"),
                 l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"))
             else -> { problems += "layer $i: unknown type '$type'"; null }
         }
     }
+
+    private fun shapeKind(s: String) = when (s) { "ellipse" -> ShapeKind.ELLIPSE; "heart" -> ShapeKind.HEART; "arch" -> ShapeKind.ARCH; "scallop" -> ShapeKind.SCALLOP; else -> ShapeKind.RECT }
 
     private fun fill(v: Any?, d: String): Fill = when (v) {
         is JSONObject -> {
@@ -119,6 +124,7 @@ object TemplateJson {
         o.put("schema", SCHEMA_VERSION).put("name", t.name).put("category", t.category).put("size", t.size.name.lowercase())
         o.put("radius", t.radius).put("bg", fillJson(t.bg)).put("font", t.font)
         t.designAspect?.let { o.put("designAspect", it) }
+        t.recolor?.let { o.put("recolor", it) }
         if (t.palette.isNotEmpty()) o.put("palette", JSONObject().also { p -> t.palette.forEach { (k, v) -> p.put(k, hex(v)) } })
         if (t.colorways.isNotEmpty()) o.put("colorways", JSONObject().also { cw ->
             t.colorways.forEach { (n, m) -> cw.put(n, JSONObject().also { p -> m.forEach { (k, v) -> p.put(k, hex(v)) } }) }
@@ -141,7 +147,8 @@ object TemplateJson {
         when (l) {
             is Layer.Text -> { put("type", "text").put("text", l.text).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.shadow != 0f) put("shadow", l.shadow); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); common() }
             is Layer.Clock -> { put("type", "clock").put("format", l.format).put("format24", l.format24).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); common() }
-            is Layer.Shape -> { put("type", if (l.kind == ShapeKind.RECT) "rect" else "ellipse").put("w", l.w).put("h", l.h).put("radius", l.radius).put("fill", fillJson(l.fill)); l.stroke?.let { put("stroke", it).put("strokeWidth", l.strokeWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); common() }
+            is Layer.Shape -> { put("type", l.kind.name.lowercase().let { if (it == "rect" || it == "ellipse") it else it }).put("w", l.w).put("h", l.h).put("radius", l.radius).put("fill", fillJson(l.fill)); l.stroke?.let { put("stroke", it).put("strokeWidth", l.strokeWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); common() }
+            is Layer.Calendar -> { put("type", "calendar").put("w", l.w).put("h", l.h).put("font", l.font).put("color", l.color).put("accent", l.accent).put("onAccent", l.onAccent).put("weekdays", l.weekdays); common() }
             is Layer.Ring -> { put("type", "ring").put("w", l.w).put("h", l.h).put("stroke", l.stroke).put("color", l.color).put("value", l.value); common() }
             is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); common() }
         }
@@ -155,5 +162,6 @@ fun Layer.inks(): List<Ink> = when (this) {
     is Layer.Clock -> listOf(color)
     is Layer.Shape -> fill.inks() + listOfNotNull(stroke)
     is Layer.Ring -> listOf(color)
+    is Layer.Calendar -> listOf(color, accent, onAccent)
     is Layer.Image -> listOfNotNull(border)
 }

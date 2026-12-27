@@ -184,6 +184,10 @@ private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit) 
             PlaitLabelTile("Date", PlaitIcon.Calendar, { add(Layer.Clock("EEE, MMM d", "EEE, MMM d", .5f, .5f, .1f, "@accent", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Shape", PlaitIcon.Category, { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Circle", PlaitIcon.FiberManualRecord, { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Heart", PlaitIcon.Favorite, { add(Layer.Shape(ShapeKind.HEART, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent")), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Arch", PlaitIcon.CropSquare, { add(Layer.Shape(ShapeKind.ARCH, .5f, .5f, .4f, .6f, 0f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Flower", PlaitIcon.Spark, { add(Layer.Shape(ShapeKind.SCALLOP, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .6f), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Month", PlaitIcon.Today, { add(Layer.Calendar(.5f, .55f, .8f, .65f, "quicksand", "@ink", "@accent", "#ffffff"), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Photo", PlaitIcon.Image, {
                 val id = nextParamId(t, "photo")
                 add(Layer.Image(id, .5f, .5f, .6f, .6f, ShapeKind.RECT, .1f)) { it.copy(params = it.params + Param(id, ParamType.IMAGE, "Photo")) }

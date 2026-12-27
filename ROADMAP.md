@@ -28,13 +28,27 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
   Next: caps and spacing controls in the editor, text-ask toggle polish, colourway editing, reorder by drag.
 - **M2.5 KWGT import (first pass 2026-12-26).** `.kwgt` -> template: text, date/time (live), battery, shapes, battery ring, pictures and fonts inside the file,
   stacks, root scale, caps and spacing; opens from Files (VIEW intent) or Mine > Import. Formula-driven things (weather, music, conditions) are left out and listed.
-  Known gaps: stack heights are estimated, so tall strips sit off-centre (kuper strip); curved text is straight; FontIcon modules (icon fonts), gradients,
-  rotation and `paint_mode` are skipped; very tall designs make a huge preview. Verify against more presets before trusting positions.
+  Calibrated against the samples' own thumbnails (`tools/kwgt-compare.sh`): one Kustom unit = 2.225 px (within 0.2% on two presets);
+  a group's content is placed as a block by its middle; icon fonts and their names come from the file; stacks honour padding; outer shadows are one soft shadow.
+  `kuper type` and `kuper strip` now match their thumbnails in layout and fonts. Known gaps: formula-driven parts (weather icons, the calendar grid of `kuper calendar`,
+  music) are dropped and reported; `position_anchor`, gradients, rotation, `paint_mode`, curved text (drawn straight) are not handled; the unit constant was
+  measured on one author's presets, so check a preset from another author.
+- **M2.6 Monet colour (2026-12-26).** `engine/.../theme/Monet.kt`: five tonal families from the wallpaper (Android's own `system_*` colours) or from one picked colour
+  (OKLCH, no library); six standard roles for the library designs; `Recolor` maps an imported design's arbitrary colours onto the palette by lightness and hue
+  (greys to neutrals, most-used hue to accent 1, then 3, then 2; transparency kept). Settings (palette icon): Own colours / Wallpaper / My colour, and "Use Monet on all my widgets".
+  Per widget: a Monet swatch, a Pick swatch (any colour) and the design's own colourways. The app UI follows a custom colour through a new optional
+  `colorScheme` parameter on `PlaitTheme` (**uncommitted change in `~/Projects/plait-design`**). Widgets in Monet redraw every 15 min so they follow the wallpaper and light/dark;
+  opening the app refreshes them at once. The launcher icon is adaptive with a monochrome layer (themed icons). Not yet: icon packs / shortcuts in Monet.
 - **M3 Content layers.** Icon layer (Iconoir/Tabler SVG paths), photo slideshow/flip, gradients on text, more fonts, imported-font picker.
 - **M4 Data sources (each opt-in).** Countdown done as params; calendar/schedule (READ_CALENDAR), music (MediaSession), steps (Health Connect), weather (Open-Meteo).
 - **M5 Share.** `.forge` pack = zip(spec + assets); git-hosted catalog; export of your own designs.
 - **M6 Extras.** Generated + Met CC0 wallpapers (`WALLPAPERS.md`), themed shortcuts, video wallpaper.
 - **Release.** Own signing key, GitHub release APK, F-Droid metadata. Not tried on a phone yet.
+
+## Widget Club look (from its Play screenshots and the bundled previews)
+Photo-first designs, glass cards over photos, polaroid stacks, heart/arch/flower photo crops, CD and vinyl discs, retro TV, iPod, serif month calendars, themed packs
+(coquette cherries, ocean, cottage, kawaii, starry night). 52 designs now; the new ones need a photo param (placeholder heart until chosen). Not yet: music players
+(need M4), animated GIF/aquarium widgets, 3D glossy stickers, weather.
 
 ## Known gaps today
 Pinned widgets on the emulator launcher drop on every app update (reinstall, re-pin: `tools/emu-pin.sh`). No widget-picker previews. Photo widgets untested with a real photo.

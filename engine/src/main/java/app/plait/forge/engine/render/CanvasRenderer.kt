@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
+import java.util.Locale
 
 /** What a render needs besides the template: variable values and the photos the person chose. */
 class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap())
@@ -49,6 +50,7 @@ object CanvasRenderer {
                 is Layer.Clock -> if (!(nativeClocks && l.isNative(t))) text(ctx, c, p, t, Vars.clockText(ctx, l), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, 0f, w, h, null, l.caps, l.spacing)
                 is Layer.Shape -> shape(c, p, t, l, w, h)
                 is Layer.Ring -> ring(c, p, t, l, input.vars, w, h)
+                is Layer.Calendar -> calendar(ctx, c, p, t, l, w, h)
                 is Layer.Image -> image(ctx, c, p, t, l, input, w, h)
             }
             c.restore()
@@ -106,10 +108,77 @@ object CanvasRenderer {
         p.alpha = (255 * l.alpha).toInt()
         if (l.shadow > 0f) p.setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000)
         val rr = l.radius * minOf(rect.width(), rect.height())
-        if (l.kind == ShapeKind.ELLIPSE) c.drawOval(rect, p) else c.drawRoundRect(rect, rr, rr, p)
+        if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, p) else c.drawPath(shapePath(l.kind, rect, rr), p)
         if (l.stroke != null && l.strokeWidth > 0f) {
             val s = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = l.strokeWidth * minOf(w, h); color = t.color(l.stroke); alpha = (255 * l.alpha).toInt() }
-            if (l.kind == ShapeKind.ELLIPSE) c.drawOval(rect, s) else c.drawRoundRect(rect, rr, rr, s)
+            if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, s) else c.drawPath(shapePath(l.kind, rect, rr), s)
+        }
+    }
+
+    /** The outline of a shape inside [r]: a rounded box, a circle, a heart, an arch (a window) or a scalloped flower. */
+    fun shapePath(kind: ShapeKind, r: RectF, radius: Float): Path = Path().apply {
+        val w = r.width(); val h = r.height()
+        when (kind) {
+            ShapeKind.RECT -> addRoundRect(r, radius, radius, Path.Direction.CW)
+            ShapeKind.ELLIPSE -> addOval(r, Path.Direction.CW)
+            ShapeKind.HEART -> {
+                // two lobes and a point, from the usual cubic heart scaled to the box
+                moveTo(r.left + w * 0.5f, r.top + h * 0.95f)
+                cubicTo(r.left - w * 0.15f, r.top + h * 0.55f, r.left + w * 0.02f, r.top - h * 0.05f, r.left + w * 0.5f, r.top + h * 0.28f)
+                cubicTo(r.left + w * 0.98f, r.top - h * 0.05f, r.right + w * 0.15f, r.top + h * 0.55f, r.left + w * 0.5f, r.top + h * 0.95f)
+                close()
+            }
+            ShapeKind.ARCH -> {
+                val rad = w / 2
+                moveTo(r.left, r.bottom); lineTo(r.left, r.top + rad)
+                arcTo(RectF(r.left, r.top, r.right, r.top + w), 180f, 180f, false)
+                lineTo(r.right, r.bottom); close()
+            }
+            ShapeKind.SCALLOP -> {
+                // eight bumps round a circle, merged into one outline
+                val n = 8; val cx = r.centerX(); val cy = r.centerY(); val rr = minOf(w, h) / 2
+                val bump = rr * 0.32f; val ring = rr - bump
+                addCircle(cx, cy, ring, Path.Direction.CW)
+                for (i in 0 until n) {
+                    val a = Math.PI * 2 * i / n
+                    val b = Path().apply { addCircle(cx + (Math.cos(a) * ring).toFloat(), cy + (Math.sin(a) * ring).toFloat(), bump, Path.Direction.CW) }
+                    op(b, Path.Op.UNION)
+                }
+            }
+        }
+    }
+
+    private fun calendar(ctx: Context, c: Canvas, p: Paint, t: Template, l: Layer.Calendar, w: Int, h: Int) {
+        val rect = RectF((l.x - l.w / 2) * w, (l.y - l.h / 2) * h, (l.x + l.w / 2) * w, (l.y + l.h / 2) * h)
+        val today = java.time.LocalDate.now()
+        val first = java.time.temporal.WeekFields.of(Locale.getDefault()).firstDayOfWeek
+        val start = today.withDayOfMonth(1)
+        val lead = ((start.dayOfWeek.value - first.value) + 7) % 7
+        val weekRows = (lead + today.lengthOfMonth() + 6) / 7
+        val lines = weekRows + if (l.weekdays) 1 else 0
+        val cw = rect.width() / 7; val ch = rect.height() / lines
+        val unit = minOf(cw, ch)
+        p.typeface = Assets.typeface(ctx, l.font, t.dir); p.textAlign = Paint.Align.CENTER; p.textSize = unit * 0.46f
+        val fm = p.fontMetrics; val base = -(fm.ascent + fm.descent) / 2
+        var row = 0
+        if (l.weekdays) {
+            p.color = t.color(l.color); p.alpha = (110 * l.alpha).toInt()
+            for (i in 0 until 7) {
+                val d = first.plus(i.toLong())
+                c.drawText(d.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()), rect.left + cw * (i + 0.5f), rect.top + ch * 0.5f + base, p)
+            }
+            row = 1
+        }
+        for (day in 1..today.lengthOfMonth()) {
+            val idx = lead + day - 1
+            val cx = rect.left + cw * (idx % 7 + 0.5f); val cy = rect.top + ch * (row + idx / 7 + 0.5f)
+            if (day == today.dayOfMonth) {
+                p.color = t.color(l.accent); p.alpha = (255 * l.alpha).toInt()
+                c.drawCircle(cx, cy, unit * 0.46f, p)
+                p.color = t.color(l.onAccent)
+            } else p.color = t.color(l.color)
+            p.alpha = (255 * l.alpha).toInt()
+            c.drawText("$day", cx, cy + base, p)
         }
     }
 
@@ -127,7 +196,7 @@ object CanvasRenderer {
     private fun image(ctx: Context, c: Canvas, p: Paint, t: Template, l: Layer.Image, input: RenderInput, w: Int, h: Int) {
         val rect = RectF((l.x - l.w / 2) * w, (l.y - l.h / 2) * h, (l.x + l.w / 2) * w, (l.y + l.h / 2) * h)
         val rr = l.radius * minOf(rect.width(), rect.height())
-        val path = Path().apply { if (l.kind == ShapeKind.ELLIPSE) addOval(rect, Path.Direction.CW) else addRoundRect(rect, rr, rr, Path.Direction.CW) }
+        val path = shapePath(l.kind, rect, rr)
         if (l.shadow > 0f) {
             val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000) }
             c.drawPath(path, sp)
@@ -143,11 +212,12 @@ object CanvasRenderer {
             p.alpha = (255 * l.alpha).toInt(); p.isFilterBitmap = true
             c.drawBitmap(bmp, null, dst, p)
         } else {
-            p.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, 0x33FFFFFF.toInt(), 0x22888888, Shader.TileMode.CLAMP)
+            val a = t.palette["accent"] ?: 0xFFB0B0C0.toInt(); val b = t.palette["bg2"] ?: 0xFFE0E0EA.toInt()
+            p.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, (a and 0xFFFFFF) or 0xAA000000.toInt(), (b and 0xFFFFFF) or 0xFF000000.toInt(), Shader.TileMode.CLAMP)
             c.drawRect(rect, p)
-            p.reset(); p.isAntiAlias = true; p.textAlign = Paint.Align.CENTER; p.textSize = minOf(rect.width(), rect.height()) * 0.3f
-            p.alpha = 150
-            c.drawText("📷", rect.centerX(), rect.centerY() + p.textSize * 0.35f, p)
+            p.reset(); p.isAntiAlias = true; p.textAlign = Paint.Align.CENTER; p.textSize = minOf(rect.width(), rect.height()) * 0.34f
+            p.color = 0xCCFFFFFF.toInt()
+            c.drawText("♡", rect.centerX(), rect.centerY() + p.textSize * 0.33f, p)
         }
         c.restore()
         if (l.border != null && l.borderWidth > 0f) {

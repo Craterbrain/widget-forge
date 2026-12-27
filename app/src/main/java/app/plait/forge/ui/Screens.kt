@@ -36,6 +36,10 @@ import app.plait.forge.engine.Library
 import app.plait.forge.engine.kwgt.KwgtImport
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
+import app.plait.forge.engine.theme.ColorSource
+import app.plait.forge.engine.theme.Monet
+import app.plait.forge.engine.theme.ThemeSettings
+import app.plait.forge.engine.theme.Theming
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -111,6 +115,35 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
     }
 }
 
+/** Where the app's and the widgets' colours come from: the wallpaper, or a colour of the person's own. */
+@Composable
+private fun ColourSettings(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val v = ForgeTheme.version
+    val s = remember(v) { ThemeSettings(ctx) }
+    var pick by remember { mutableStateOf(false) }
+    var applied by remember { mutableStateOf(false) }
+    PlaitScrollSheet(onDismiss, "Colours") {
+        Text("The app and every “Monet” widget use these colours.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlaitSegmented(listOf("Own colours", "Wallpaper", "My colour"), s.source.ordinal, { i ->
+            ForgeTheme.change(ctx) { it.source = ColorSource.entries[i] }
+        })
+        val tones = Theming.tones(ctx, Monet.WALLPAPER, s) ?: Monet.system(ctx)
+        if (s.source != ColorSource.OFF) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))) {
+                listOf(95f, 85f, 70f, 50f, 30f, 15f).forEach { tone -> Box(Modifier.weight(1f).height(36.dp).background(Color(tones.at(Monet.A1, tone)))) }
+            }
+        }
+        if (s.source == ColorSource.CUSTOM) PlaitTonalButton({ pick = true }, Modifier.fillMaxWidth()) { Text("Choose my colour") }
+        if (pick) ColorSheet(s.seed, { pick = false }) { hex -> TemplateJson.parseColor(hex)?.let { c -> ForgeTheme.change(ctx) { it.seed = c } } }
+        PlaitFilledButton({
+            val store = WidgetStore(ctx)
+            Widgets.ids(ctx).forEach { id -> store.get(id)?.let { store.put(id, it.copy(colorway = Monet.WALLPAPER)) } }
+            Widgets.updateAll(ctx); Redraw.schedule(ctx); applied = true
+        }, Modifier.fillMaxWidth()) { Text(if (applied) "Done" else "Use Monet on all my widgets") }
+    }
+}
+
 @Composable
 private fun ImportReport(r: KwgtImport.Result, onOpen: () -> Unit) {
     PlaitScrollSheet(onOpen, "Imported “${r.template.name}”") {
@@ -143,12 +176,17 @@ private val CATEGORIES = listOf("All", "Clocks", "Dates", "Photos", "Countdown",
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit) {
+    val ctx = LocalContext.current
+    var settings by remember { mutableStateOf(false) }
+    val themeVersion = ForgeTheme.version
+    val defaultWay = remember(themeVersion) { ThemeSettings(ctx).defaultColorway }
+    if (settings) ColourSettings(onDismiss = { settings = false })
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var category by rememberSaveable { mutableStateOf("All") }
     val builtIn = remember { lib.builtIn() }
     val mine = remember(mineVersion) { lib.mine() }
     Scaffold(
-        topBar = { PlaitAppBar("Widget Forge", root = true) },
+        topBar = { PlaitAppBar("Widget Forge", root = true, actions = { PlaitIconButton(PlaitIcon.Palette, "Colours", { settings = true }) }) },
         bottomBar = {
             PlaitNavigationBar {
                 PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")
@@ -170,7 +208,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
             ) {
                 items(list, key = { it.id }, span = { GridItemSpan(if (it.size == WidgetSize.SMALL) 1 else 2) }) { t ->
                     Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable { onOpen(t.id) }) {
-                        TemplatePreview(t, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
+                        TemplatePreview(remember(t, defaultWay, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t, defaultWay) }, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
                         Spacer(Modifier.height(6.dp))
                         Text(t.name, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
                     }
@@ -189,9 +227,12 @@ enum class Mode { PIN, USE, SAVE }
 private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () -> Unit, onCommit: (Instance) -> Unit, onEdit: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var colorway by remember { mutableStateOf(start?.colorway) }
+    val themeVersion = ForgeTheme.version
+    val settings = remember(themeVersion) { ThemeSettings(ctx) }
+    var colorway by remember { mutableStateOf(if (start != null) start.colorway else settings.defaultColorway) }
+    var customWay by remember { mutableStateOf(false) }
     val values = remember { mutableStateMapOf<String, String>().apply { start?.values?.let { putAll(it) } } }
-    val t = remember(t0, colorway) { t0.withColorway(colorway) }
+    val t = remember(t0, colorway, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t0, colorway) }
     var picking by remember { mutableStateOf<String?>(null) }
     var dateFor by remember { mutableStateOf<Param?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -216,14 +257,23 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     ) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Spacer(Modifier.height(4.dp))
-            TemplatePreview(t, values, Modifier.fillMaxWidth(if (t.size == WidgetSize.SMALL) 0.7f else 1f).align(Alignment.CenterHorizontally), widthPx = 900)
-            if (t0.colorways.isNotEmpty()) {
-                SectionLabel("Colours")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // a tall design (a strip) must not push everything else off the screen: cap the preview's height
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val w = minOf(maxWidth * (if (t.size == WidgetSize.SMALL) 0.7f else 1f), 380.dp * t.aspect())
+                TemplatePreview(t, values, Modifier.width(w).align(Alignment.Center), widthPx = 900)
+            }
+            SectionLabel("Colours")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val dark = Monet.isDark(ctx)
+                Swatch("Monet", Monet.roles(Theming.tones(ctx, Monet.WALLPAPER, settings)!!, dark), colorway == Monet.WALLPAPER) { colorway = Monet.WALLPAPER }
+                val seedNow = colorway?.takeIf { it.startsWith(Monet.SEED_PREFIX) }
+                Swatch("Pick…", seedNow?.let { Monet.roles(Monet.tonesFor(ctx, it)!!, dark) } ?: mapOf("bg1" to 0xFFF3E6FF.toInt(), "bg2" to 0xFFFFE0EC.toInt(), "accent" to 0xFF8B5CF6.toInt()), seedNow != null) { customWay = true }
+                if (t0.recolor != "auto") {
                     Swatch(null, t0.palette, colorway == null) { colorway = null }
                     t0.colorways.forEach { (name, c) -> Swatch(name, t0.palette + c, colorway == name) { colorway = name } }
-                }
+                } else Swatch("Original", mapOf("bg1" to 0xFF2B2150.toInt(), "bg2" to 0xFF0F0B26.toInt(), "accent" to (t0.palette.values.firstOrNull() ?: 0xFFFFFFFF.toInt())), colorway == null) { colorway = null }
             }
+            if (customWay) ColorSheet(0xFFE0508A.toInt(), { customWay = false }) { hex -> TemplateJson.parseColor(hex)?.let { colorway = Monet.seedId(it) } }
             t0.params.forEach { p ->
                 when (p.type) {
                     ParamType.TEXT -> PlaitTextField(values[p.id] ?: p.default, { values[p.id] = it }, p.label, singleLine = !p.default.contains("\n"),

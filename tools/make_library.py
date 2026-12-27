@@ -29,12 +29,20 @@ def clock(fmt, x, y, size, color="@ink", font="quicksand", align="center", **k):
 def rect(x, y, w, h, fill="@card", radius=0.2, **k): return dict(type="rect", x=x, y=y, w=w, h=h, fill=fill, radius=radius, **k)
 def ell(x, y, w, h, fill="@accent", **k): return dict(type="ellipse", x=x, y=y, w=w, h=h, fill=fill, **k)
 def ring(x, y, d, value, color="@accent", stroke=0.12): return dict(type="ring", x=x, y=y, w=d, h=d, stroke=stroke, color=color, value=value)
+def shape(kind, x, y, w, h, fill="@accent", **k): return dict(type=kind, x=x, y=y, w=w, h=h, fill=fill, radius=0, **k)
 def image(param, x, y, w, h, **k): return dict(type="image", param=param, x=x, y=y, w=w, h=h, **k)
+def cal(x, y, w, h, font="quicksand", color="@ink", accent="@accent", on="#ffffff", **k): return dict(type="calendar", x=x, y=y, w=w, h=h, font=font, color=color, accent=accent, onAccent=on, **k)
+GLASS = ("#38ffffff", "#80ffffff")
+def glass(x, y, w, h, radius=0.2, **k): return rect(x, y, w, h, GLASS[0], radius, stroke=GLASS[1], strokeWidth=0.006, **k)
+import math
+def polaroid(param, x, y, rot, w=0.5, h=0.58):
+    d = h * 0.07; a = math.radians(rot)
+    return [rect(x, y, w, h, "#ffffff", .03, shadow=.02, rotate=rot), image(param, round(x + d * math.sin(a), 3), round(y - d * math.cos(a), 3), w - .08, h - .17, radius=.02, rotate=rot)]
 
 T = []
-def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None):
+def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None, base="Strawberry"):
     T.append(dict(schema=1, id=id, name=name, category=cat, size=size, radius=radius, bg=fill or bg(), font="quicksand",
-                  palette=BASE, colorways=COLORWAYS, params=params or [], layers=layers))
+                  palette=COLORWAYS[base], colorways=COLORWAYS, params=params or [], layers=layers))
 
 # ---------------- Clocks ----------------
 add("soft_time", "Soft time", "Clocks", "small", [
@@ -186,6 +194,91 @@ add("todo", "To-do", "Notes", "large", [
     *[rect(.5, .3 + i * .1, .78, .004, "@accent", .0, alpha=.35) for i in range(7)],
     text("{items}", .13, .57, .062, "@oncard", "caveat", align="left")],
     [dict(id="items", type="text", label="Your list", default="finish essay\nbuy sparkly pens\ncall bestie\nskincare ✨\nplay music\nwater plants")], radius=0.1)
+
+# ---------------- Widget Club-style: photos, glass, shapes, themes ----------------
+PHOTO = lambda i="photo", label="Photo": dict(id=i, type="image", label=label)
+add("being_together", "Being together", "Countdown", "small", [
+    image("photo", .5, .5, 1, 1), rect(.5, .5, 1, 1, "#66000000", 0),
+    text("Being together", .5, .2, .105, "#ffffff", "cormorant_italic"), text("{start_since}", .5, .52, .36, "#ffffff", "playfair"),
+    text("Days", .5, .8, .12, "#ffffff", "cormorant_italic")],
+    [PHOTO(), dict(id="start", type="date", label="Since", default="2026-02-14")], radius=0.18)
+add("polaroid_stack", "Polaroid stack", "Photos", "small",
+    polaroid("p1", .36, .5, -10) + polaroid("p2", .66, .46, 8) + polaroid("p3", .5, .62, -2) + [text("♡", .86, .12, .1, "@accent")],
+    [PHOTO("p1", "Photo 1"), PHOTO("p2", "Photo 2"), PHOTO("p3", "Photo 3")])
+add("heart_photo", "Heart", "Photos", "small", [
+    image("photo", .5, .52, .84, .78, shape="heart", border="#ffffff", borderWidth=.022, shadow=.02), text("✧", .12, .14, .1, "@accent"), text("✦", .9, .86, .09, "@accent")], [PHOTO()])
+add("arch_window", "Arch window", "Photos", "small", [
+    ell(.5, .5, .8, .8, "@card", alpha=.55), image("photo", .5, .52, .5, .8, shape="arch", border="@card", borderWidth=.025, shadow=.02),
+    text("🌷", .84, .82, .13, rotate=12), text("🌷", .17, .84, .1, rotate=-14)], [PHOTO()])
+add("arch_duo", "Arch duo", "Photos", "medium", [
+    image("a", .28, .5, .3, .9, shape="arch", border="@card", borderWidth=.012, shadow=.015), image("b", .64, .56, .3, .9, shape="arch", border="@card", borderWidth=.012, shadow=.015),
+    text("✦", .9, .2, .12, "@accent"), text("✧", .46, .85, .1, "@accent")], [PHOTO("a", "Left photo"), PHOTO("b", "Right photo")], radius=.2)
+add("cd_disc", "CD", "Photos", "small", [
+    ell(.5, .5, .9, .9, "#ffffff", alpha=.9, shadow=.02), image("photo", .5, .5, .84, .84, shape="ellipse"),
+    ell(.5, .5, .84, .84, dict(colors=["#99ffffff", "#00ffffff", "#66ffffff"], angle=40)),
+    ell(.5, .5, .62, .62, "#00000000", stroke="#55ffffff", strokeWidth=.004), ell(.5, .5, .2, .2, "@bg1", stroke="#ffffff", strokeWidth=.01)], [PHOTO()], radius=.22, fill=bg(135, "@accent", "@bg2"))
+add("vinyl", "Vinyl", "Photos", "small", [
+    ell(.46, .52, .86, .86, "#16161a", shadow=.02),
+    *[ell(.46, .52, d, d, "#00000000", stroke="#22ffffff", strokeWidth=.003) for d in (.76, .68, .6, .52)],
+    image("photo", .46, .52, .34, .34, shape="ellipse"), ell(.46, .52, .045, .045, "@bg1"),
+    ell(.46, .52, .86, .86, dict(colors=["#30ffffff", "#00ffffff", "#18ffffff"], angle=35)),
+    rect(.82, .3, .03, .5, "#e6e6ea", .5, rotate=-24, shadow=.01), ell(.9, .52, .09, .09, "#cfcfd6", shadow=.01), ell(.74, .09, .1, .1, "#cfcfd6")], [PHOTO()], radius=.2)
+add("month_serif", "Month", "Dates", "small", [
+    clock("MMMM", .08, .13, .12, "@ink", "cormorant_italic", "left"), clock("yyyy", .92, .13, .09, "@accent", "quicksand_bold", "right"),
+    cal(.5, .6, .88, .66, "playfair")], radius=.18)
+add("month_big", "Month spread", "Dates", "large", [
+    clock("MMM", .07, .09, .08, "@accent", "quicksand_bold", "left"), clock("d", .07, .27, .28, "@ink", "playfair_bold", "left"),
+    clock("EEEE", .07, .45, .05, "@ink", "cormorant_italic", "left"), text("✿", .9, .1, .08, "@accent"),
+    cal(.5, .73, .88, .46, "playfair")], radius=.1)
+add("glass_clock", "Glass clock", "Clocks", "medium", [
+    image("photo", .5, .5, 1, 1), glass(.5, .5, .86, .72, .22),
+    clock("h:mm", .5, .42, .46, "#ffffff", "playfair"), clock("EEEE, MMMM d", .5, .78, .13, "#ffffff", "quicksand")], [PHOTO()], radius=.2)
+add("glass_days", "Glass days", "Countdown", "small", [
+    image("photo", .5, .5, 1, 1), glass(.5, .52, .82, .7, .2),
+    text("{event}", .5, .27, .1, "#ffffff", "quicksand_bold"), text("{day_days}", .5, .56, .34, "#ffffff", "playfair"), text("days to go", .5, .82, .09, "#ffffff", "quicksand")],
+    [PHOTO(), dict(id="event", type="text", label="Event", default="Summer"), dict(id="day", type="date", label="Date", default="+80")], radius=.2)
+add("photo_lock", "Lock screen", "Clocks", "large", [
+    image("photo", .5, .5, 1, 1), rect(.5, .5, 1, 1, dict(colors=["#00000000", "#00000000", "#99000000"], angle=90), 0),
+    clock("h:mm", .5, .7, .24, "#ffffff", "unbounded"), clock("EEEE, MMMM d", .5, .86, .045, "#ffffff", "quicksand_bold")], [PHOTO()], radius=.1)
+add("coquette_cherry", "Cherry bow", "Clocks", "small", [
+    text("🍒", .17, .2, .2, rotate=-14), text("🍒", .86, .82, .17, rotate=12), text("🎀", .5, .15, .17),
+    clock("h:mm", .5, .52, .3, "@ink", "playfair_italic"), clock("EEE d MMM", .5, .77, .095, "@accent", "cormorant_italic"),
+    text("· · ·", .5, .92, .07, "@accent")], base="Cherry")
+add("ocean_bubble", "Ocean", "Clocks", "small", [
+    ell(.2, .22, .26, .26, "#33ffffff", stroke="#88ffffff", strokeWidth=.006), ell(.82, .78, .2, .2, "#33ffffff", stroke="#88ffffff", strokeWidth=.006),
+    text("🐠", .82, .2, .18, rotate=-10), text("🫧", .16, .8, .14), text("🫧", .3, .9, .08),
+    clock("h:mm", .5, .5, .26, "@ink", "fredoka"), clock("EEE, MMM d", .5, .72, .09, "@accent", "quicksand_bold")], base="Sky")
+add("cottage_date", "Cottage", "Dates", "small", [
+    image("photo", .5, .5, 0, 0) if False else ell(.5, .52, .8, .8, "@card", alpha=.8),
+    text("🍄", .16, .2, .16, rotate=-10), text("🌿", .86, .2, .15, rotate=15), text("🌼", .85, .84, .13), text("🌼", .15, .84, .1),
+    clock("EEE", .5, .3, .1, "@accent", "quicksand_bold"), clock("d", .5, .56, .34, "@oncard", "dmserif"), clock("MMMM", .5, .78, .1, "@oncard", "cormorant_italic")], base="Matcha")
+add("kawaii_bunny", "Bunny", "Clocks", "small", [
+    text("🐰", .5, .3, .34), text("🍓", .84, .14, .12, rotate=15), text("🍓", .14, .84, .1, rotate=-15), text("♡", .86, .86, .1, "@accent"),
+    clock("h:mm", .5, .72, .2, "@ink", "quicksand_bold"), clock("EEE d", .5, .9, .07, "@accent", "quicksand_bold")], base="Strawberry")
+add("starry_night", "Starry night", "Clocks", "medium", [
+    text("🌙", .14, .5, .42), text("✦", .3, .2, .12, "@accent"), text("✧", .92, .18, .1, "@accent"), text("✦", .88, .82, .08, "@accent"), clock("h:mm", .64, .44, .5, "@ink", "sacramento"), clock("EEEE d MMMM", .64, .84, .11, "@accent", "quicksand_bold")], base="Midnight", fill=bg(160, "@bg1", "@bg2"))
+add("flower_date", "Flower date", "Dates", "small", [
+    shape("scallop", .5, .5, .9, .9, "@accent", shadow=.02), ell(.5, .5, .64, .64, "@card", alpha=.9),
+    clock("d", .5, .46, .34, "@oncard", "shrikhand"), clock("MMM", .5, .72, .11, "@accent", "quicksand_bold")], radius=.22)
+add("flower_battery", "Flower battery", "Battery", "small", [
+    shape("scallop", .5, .5, .9, .9, "@accent", shadow=.02), ell(.5, .5, .64, .64, "@card", alpha=.92),
+    text("{battery_pct}", .5, .46, .17, "@oncard", "fredoka"), text("charge", .5, .68, .08, "@accent", "quicksand_bold")], radius=.22)
+add("mirror_frame", "Mirror", "Photos", "small", [
+    shape("scallop", .5, .5, .94, .94, "@card", shadow=.02), image("photo", .5, .5, .66, .66, shape="ellipse", border="@accent", borderWidth=.012), text("✨", .8, .2, .1)], [PHOTO()])
+add("love_note", "Love note", "Notes", "medium", [
+    glass(.5, .5, .9, .8, .22), shape("heart", .09, .2, .1, .1, "@accent"), shape("heart", .93, .84, .07, .07, "@accent"),
+    text("{note}", .5, .5, .2, "@ink", "caveat")], [dict(id="note", type="text", label="Your note", default="you're my favourite\nperson ever")], base="Lavender")
+add("retro_tv", "Retro TV", "Photos", "small", [
+    rect(.38, .1, .02, .22, "@oncard", .5, rotate=-28), rect(.62, .1, .02, .22, "@oncard", .5, rotate=28),
+    rect(.5, .58, .86, .66, "@card", .14, shadow=.02), rect(.4, .58, .56, .5, "@ink", .1), image("photo", .4, .58, .52, .46, radius=.08),
+    ell(.82, .48, .09, .09, "@accent"), ell(.82, .66, .09, .09, "@bg2", stroke="@accent", strokeWidth=.006)], [PHOTO()])
+add("ipod_photo", "iPod", "Photos", "small", [
+    rect(.5, .5, .62, .92, dict(colors=["@card", "@bg2"], angle=120), .12, shadow=.02), rect(.5, .28, .5, .34, "@ink", .04), image("photo", .5, .28, .46, .3, radius=.03),
+    ell(.5, .7, .46, .46, "@bg1", stroke="@bg2", strokeWidth=.006), ell(.5, .7, .17, .17, "@card", stroke="@bg2", strokeWidth=.006),
+    text("⏮", .3, .7, .06, "@oncard"), text("⏭", .7, .7, .06, "@oncard"), text("▶", .5, .53, .05, "@oncard")], [PHOTO()], base="Sky")
+add("photo_clock_big", "Photo & time", "Clocks", "large", [
+    image("photo", .5, .38, .88, .66, radius=.05, shadow=.012), clock("h:mm", .5, .78, .16, "@ink", "playfair_bold"), clock("EEEE, MMMM d", .5, .91, .045, "@accent", "quicksand_bold"),
+    text("♡", .88, .08, .06, "@accent")], [PHOTO()], radius=.1)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

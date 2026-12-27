@@ -10,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.plait.design.PlaitTheme
+import app.plait.forge.ui.ForgeRoot
 import app.plait.forge.ui.ForgeApp
 
 class MainActivity : ComponentActivity() {
@@ -24,7 +24,10 @@ class MainActivity : ComponentActivity() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             .takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
         takeImport(intent)
-        setContent { PlaitTheme { ForgeApp(widgetId = id, configuring = false, onDone = { finish() }, importUri = importUri) } }
+        // Opening the app is a good moment to bring every placed widget up to date (wallpaper colours, light/dark, a changed design).
+        Widgets.updateAll(this)
+        Thread { Widgets.publishPreviews(applicationContext) }.start()
+        setContent { ForgeRoot { ForgeApp(widgetId = id, configuring = false, onDone = { finish() }, importUri = importUri) } }
     }
 
     override fun onNewIntent(intent: Intent) {

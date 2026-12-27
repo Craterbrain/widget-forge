@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.appwidget.AppWidgetProviderInfo
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -16,6 +17,8 @@ import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
 import app.plait.forge.engine.spec.ParamType
 import app.plait.forge.engine.spec.Template
+import app.plait.forge.engine.theme.Monet
+import app.plait.forge.engine.theme.Theming
 import java.util.Calendar
 
 abstract class ForgeProvider : AppWidgetProvider() {
@@ -47,7 +50,7 @@ object Widgets {
     }
 
     /** The template a widget shows, with its colourway applied. */
-    fun templateOf(lib: Library, i: Instance): Template? = lib.get(i.template)?.withColorway(i.colorway)
+    fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { Theming.apply(ctx, it, i.colorway) }
 
     fun inputFor(ctx: Context, t: Template, i: Instance) = RenderInput(
         Vars.collect(ctx, t.params, i.values),
@@ -58,13 +61,26 @@ object Widgets {
         val store = WidgetStore(ctx)
         // A pinned widget may never see the config screen, so it claims the template chosen in the app.
         val inst = store.get(id) ?: store.takePending()?.also { store.put(id, it) } ?: return
-        val t = templateOf(Library(ctx), inst) ?: return
+        val t = templateOf(ctx, Library(ctx), inst) ?: return
         val sizes = WidgetViews.sizesOf(mgr.getAppWidgetOptions(id), t)
         val tap = PendingIntent.getActivity(
             ctx, id, Intent(ctx, MainActivity::class.java).setData(Uri.parse("forge://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         mgr.updateAppWidget(id, WidgetViews.build(ctx, t, inputFor(ctx, t, inst), sizes, tap))
+    }
+
+    /** What the launcher's widget picker shows for each size: one of our own designs, drawn now (Android 15+; older systems show the icon). */
+    fun publishPreviews(ctx: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 35) return
+        val lib = Library(ctx); val mgr = AppWidgetManager.getInstance(ctx)
+        val picks = mapOf(SmallWidget::class.java to "b:soft_time", MediumWidget::class.java to "b:glass_clock", LargeWidget::class.java to "b:month_big")
+        for ((cls, id) in picks) runCatching {
+            val t = Theming.apply(ctx, lib.get(id) ?: return@runCatching, Monet.WALLPAPER)
+            val sizes = listOf(android.util.SizeF(t.size.defaultWidthDp.toFloat(), t.size.defaultHeightDp.toFloat()))
+            val rv = WidgetViews.build(ctx, t, RenderInput(Vars.collect(ctx, t.params, emptyMap())), sizes)
+            mgr.setWidgetPreview(ComponentName(ctx, cls), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, rv)
+        }
     }
 
     fun updateAll(ctx: Context) {
@@ -74,8 +90,11 @@ object Widgets {
 
     fun redrawNeed(ctx: Context): Need {
         val store = WidgetStore(ctx); val lib = Library(ctx)
-        val ts = ids(ctx).mapNotNull { id -> store.get(id)?.let { templateOf(lib, it) } }
-        return when { ts.any { it.ticksEveryMinute } -> Need.MINUTE; ts.any { it.needsRedraw } -> Need.SLOW; else -> Need.NONE }
+        val insts = ids(ctx).mapNotNull { store.get(it) }
+        val ts = insts.mapNotNull { templateOf(ctx, lib, it) }
+        // a widget in Monet colours must follow the wallpaper and light/dark, so it is redrawn now and then too
+        val follows = insts.any { it.colorway == Monet.WALLPAPER || it.colorway?.startsWith(Monet.SEED_PREFIX) == true }
+        return when { ts.any { it.ticksEveryMinute } -> Need.MINUTE; follows || ts.any { it.needsRedraw } -> Need.SLOW; else -> Need.NONE }
     }
 }
 
