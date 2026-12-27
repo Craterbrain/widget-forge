@@ -58,19 +58,19 @@ fun IconGlyph(icon: String, color: Color, modifier: Modifier = Modifier, weight:
 
 /** Pick an icon: six styles with a search box, or one of the phone's apps. */
 @Composable
-fun IconPickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, onPick: (String) -> Unit) {
     val ctx = LocalContext.current
-    var tab by remember { mutableStateOf("iconoir") }
+    var tab by remember { mutableStateOf(initialSet ?: "iconoir") }
     var query by remember { mutableStateOf("") }
     PlaitSheet(onDismiss, "Choose an icon") {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icons.SET_IDS.forEach { id -> PlaitFilterChip(Icons.LABELS[id] ?: id, tab == id, { tab = id }) }
-            PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
+            if (initialSet == null) PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
         }
         if (tab == "apps") AppList(onPick = { onPick("app:$it") })
         else {
             PlaitTextField(query, { query = it }, null, placeholder = "Search: heart, cake, camera, cloud…")
-            val names by produceState(emptyList<String>(), tab, query) {
+            val names by key(tab) { produceState(emptyList<String>(), tab, query) {
                 value = withContext(Dispatchers.Default) {
                     val all = Icons.set(ctx, tab)?.names.orEmpty(); val q = query.trim().lowercase().replace(' ', '-')
                     if (q.isEmpty()) {
@@ -80,7 +80,7 @@ fun IconPickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                         all.sortedWith(compareBy({ rank[core(it)] ?: 999 }, { it })).take(420)
                     } else all.filter { it.replace('_', '-').contains(q) }.sortedBy { it.length }.take(420)
                 }
-            }
+            } }
             val ink = MaterialTheme.colorScheme.onSurface
             LazyVerticalGrid(GridCells.Adaptive(56.dp), Modifier.fillMaxWidth().height(380.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(names, key = { it }) { n ->

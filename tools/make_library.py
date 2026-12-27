@@ -405,6 +405,104 @@ add("steps_wide", "Steps, wide", "Data", "medium", [
     ring(.2, .5, .78, "steps_pct", "@accent", .1), text("{steps_pct}%", .2, .5, .17, "@ink", "fredoka"),
     text("{steps}", .62, .38, .36, "@ink", "playfair_bold", align="left"), text("of {steps_goal} steps today", .46, .78, .12, "@accent", "quicksand_bold", align="left")], radius=.24)
 
+# Record grooves, a spindle and a date ticket
+add("after_hours", "After hours", "Clocks", "medium", [
+    ell(.19,.5,.54,1.227,"@ink"),
+    *[ell(.19,.5,d,round(d*250/110,4),"@ink",stroke="@bg1",strokeWidth=.005)
+      for d in (.42,.36,.30,.24)],
+    ell(.19,.5,.185,.42), ell(.19,.5,.033,.075,"@ink"),
+    clock("HH:mm",.711,.405,.32,"@ink","fredoka"),
+    rect(.71,.716,.382,.18,"@ink",.5),
+    clock("EEE  ·  d MMM",.71,.716,.093,"@bg1","quicksand_bold")
+], base="Cherry")
+
+# A sun rising behind layers of cut paper
+add("alpine", "Alpine", "Clocks", "small", [
+    clock("HH:mm",.5,.22,.231,font="playfair_bold"),
+    clock("EEEE",.5,.428,.092,font="quicksand_bold"),
+    ell(.64,.735,.396,.396),
+    *[rect(.64,y,.39,.014,"@bg2",0) for y in (.66,.70,.74,.78)],
+    ell(.18,1.08,1.42,.92,"@ink",alpha=.54),
+    ell(.97,1.12,1.46,.84,"@ink"),
+    ell(.09,1.29,1.37,1,"@ink")
+], base="Peach",radius=.22)
+
+# A camera dial with a live battery counter
+add("aperture", "Aperture", "Clocks", "small", [
+    ell(.5,.5,.94,.94,"@ink"),
+    ticks(.5,.5,.86,60,.006,.035,"@bg1",alpha=.6),
+    ticks(.5,.5,.86,12,.016,.069,"@bg1",round=True),
+    ring(.5,.5,.676,"battery","@accent",.04),
+    clock("MMM d",.5,.345,.077,"@bg1","quicksand_bold"),
+    clock("HH:mm",.5,.49,.177,"@bg1","fredoka"),
+    text("{battery_pct}",.5,.65,.083,"@bg1","quicksand_bold")
+], base="Midnight",radius=.5)
+
+# ---------------- Flip clocks, fortunes, reminders (parity with Widget Club's flip / fortune / reminder kinds) ----------------
+def flipcard(x, y, w, h, fill="@card", pin="@accent"):
+    return [rect(x, y, w, h, fill, .1, shadow=.012), rect(x, y, w, .012, "@bg2", 0, alpha=.9),
+            ell(round(x - w / 2 + .005, 4), y, .018, .03, pin, alpha=.8), ell(round(x + w / 2 - .005, 4), y, .018, .03, pin, alpha=.8)]
+add("flip_soft", "Flip clock", "Clocks", "small", [
+    *flipcard(.27, .5, .42, .62), *flipcard(.73, .5, .42, .62),
+    clock("hh", .27, .5, .31, "@oncard", "fredoka"), clock("mm", .73, .5, .31, "@oncard", "fredoka"),
+    clock("EEE d", .5, .87, .075, "@accent", "quicksand_bold"), clock("a", .5, .14, .07, "@accent", "quicksand_bold")], radius=.24)
+add("flip_wide", "Flip clock, wide", "Clocks", "medium", [
+    *flipcard(.2, .5, .34, .78), *flipcard(.6, .5, .34, .78),
+    clock("hh", .2, .5, .5, "@oncard", "fredoka"), clock("mm", .6, .5, .5, "@oncard", "fredoka"),
+    clock("EEE", .89, .34, .2, "@accent", "quicksand_bold"), clock("d", .89, .6, .3, "@ink", "fredoka")], radius=.22)
+add("flip_heart", "Flip heart", "Clocks", "small", [
+    text("♡", .5, .12, .13, "@accent"),
+    *flipcard(.27, .54, .42, .56, "@accent", "@card"), *flipcard(.73, .54, .42, .56, "@accent", "@card"),
+    clock("hh", .27, .54, .29, "#ffffff", "fredoka"), clock("mm", .73, .54, .29, "#ffffff", "fredoka"),
+    clock("EEEE", .5, .9, .075, "@ink", "quicksand_bold")], radius=.26)
+add("flip_calendar", "Flip page", "Dates", "small", [
+    rect(.5, .5, .72, .8, "@card", .1, shadow=.015), rect(.5, .2, .72, .22, "@accent", .1), rect(.5, .28, .72, .06, "@accent", 0),
+    clock("MMM", .5, .2, .11, "#ffffff", "quicksand_bold", caps=True, spacing=.08),
+    clock("d", .5, .58, .46, "@oncard", "fredoka"), clock("EEEE", .5, .86, .075, "@accent", "quicksand_bold"),
+    ell(.3, .08, .06, .06, "@ink"), ell(.7, .08, .06, .06, "@ink")], radius=.2)
+add("flip_photo", "Flip & photo", "Photos", "medium", [
+    image("photo", .5, .5, 1, 1, radius=.2),
+    rect(.5, .5, 1, 1, "#33000000", .2),
+    *flipcard(.3, .5, .26, .56, "#d9ffffff", "#00000000"), *flipcard(.64, .5, .26, .56, "#d9ffffff", "#00000000"),
+    clock("hh", .3, .5, .38, "@oncard", "fredoka"), clock("mm", .64, .5, .38, "@oncard", "fredoka"),
+    clock("EEE d", .89, .5, .13, "#ffffff", "quicksand_bold")],
+    [dict(id="photo", type="image", label="Photo")], radius=.2)
+add("flip_neon", "Neon flip", "Clocks", "small", [
+    *flipcard(.27, .5, .42, .62, "#14121f", "#00e5ff"), *flipcard(.73, .5, .42, .62, "#14121f", "#00e5ff"),
+    clock("hh", .27, .5, .27, "#ffffff", "unbounded"), clock("mm", .73, .5, .27, "#00e5ff", "unbounded"),
+    clock("EEE d MMM", .5, .87, .06, "@ink", "unbounded", alpha=.85)], base="Y2K", radius=.24)
+
+add("fortune_cookie", "Fortune cookie", "Notes", "small", [
+    text("🥠", .5, .24, .28), text("{fortune}", .5, .62, .095, "@ink", "quicksand_bold"),
+    text("today's fortune", .5, .92, .06, "@accent", "quicksand_bold", caps=True, spacing=.06)], radius=.24)
+add("fortune_card", "Fortune card", "Notes", "medium", [
+    rect(.5, .5, .95, .88, "@card", .12, stroke="@accent", strokeWidth=.008),
+    text("✦  F O R T U N E  ✦", .5, .15, .1, "@accent", "quicksand_bold"),
+    text("{fortune_wide}", .5, .5, .17, "@oncard", "playfair_italic"),
+    text("lucky number {lucky_number}  ·  {lucky_color}", .5, .86, .085, "@accent", "quicksand_bold")], radius=.22)
+add("fortune_moon", "Moon fortune", "Notes", "small", [
+    ell(.8, .16, .36, .36, "@accent", alpha=.25), text("🌙", .24, .2, .2), text("✦", .85, .75, .09, "@accent"), text("✧", .15, .75, .07, "@card"),
+    text("{vibe}", .5, .5, .13, "@ink", "pacifico"),
+    text("lucky {lucky_number}", .5, .72, .1, "@accent", "quicksand_bold"), text("{lucky_color}", .5, .86, .075, "@ink", "quicksand")], base="Midnight", radius=.26)
+add("fortune_tarot", "Tarot card", "Notes", "large", [
+    rect(.5, .5, .62, .94, "@card", .08, stroke="@accent", strokeWidth=.006, shadow=.015),
+    rect(.5, .5, .56, .88, "#00000000", .06, stroke="@accent", strokeWidth=.003),
+    text("{mood_emoji}", .5, .27, .22), text("{mood}", .5, .46, .07, "@accent", "pacifico"),
+    text("{fortune}", .5, .62, .042, "@oncard", "playfair_italic"),
+    text("✦ {lucky_number} ✦", .5, .83, .045, "@accent", "quicksand_bold"), text("lucky {lucky_color}", .5, .9, .03, "@oncard", "quicksand")], radius=.1)
+
+add("reminder", "Reminder", "Notes", "medium", [
+    rect(.5, .5, .94, .84, "@card", .2, shadow=.012), rect(.07, .5, .02, .5, "@accent", .5),
+    icon("material-fill:notifications", .13, .3, .22, "@accent"),
+    text("{what}", .55, .36, .2, "@oncard", "fredoka"),
+    text("in {when_days} days  ·  {when_date}", .55, .68, .12, "@accent", "quicksand_bold")],
+    [dict(id="what", type="text", label="Don't forget", default="Call grandma"), dict(id="when", type="date", label="When", default="+3")], radius=.22)
+add("reminder_check", "Checkbox", "Notes", "small", [
+    rect(.5, .5, .9, .9, "@card", .2, shadow=.012), rect(.24, .3, .2, .2, "@accent", .3),
+    icon("material-fill:check", .24, .3, .15, "#ffffff"),
+    text("{what}", .5, .62, .12, "@oncard", "fredoka"), text("{when_date}", .5, .86, .07, "@accent", "quicksand_bold")],
+    [dict(id="what", type="text", label="Task", default="Water the plants"), dict(id="when", type="date", label="Due", default="+1")], radius=.24)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

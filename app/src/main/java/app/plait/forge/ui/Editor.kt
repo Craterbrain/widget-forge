@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
 import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.theme.Monet
 import app.plait.forge.engine.render.CanvasRenderer
 import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.layerBounds
@@ -287,6 +288,10 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
         }
         if (t.palette.isNotEmpty()) {
             SectionLabel("Palette (every colourway of this design shares these roles)")
+            var generating by remember { mutableStateOf(false) }
+            PlaitTonalButton({ generating = true }, Modifier.fillMaxWidth()) { Text("Generate from a root colour") }
+            if (generating) PaletteSheet(t.palette["accent"] ?: 0xFF8855DD.toInt(), { generating = false }, t,
+                saveVariant = { variant -> change(variant, "") })
             t.palette.keys.sorted().forEach { role ->
                 ColorRow(role, "#" + "%06x".format(t.palette[role]!! and 0xFFFFFF), t) { c ->
                     TemplateJson.parseColor(c)?.let { change(t.copy(palette = t.palette + (role to it)), "pal$role") }

@@ -164,7 +164,7 @@ private fun ColourSettings(onDismiss: () -> Unit) {
             }
         }
         if (s.source == ColorSource.CUSTOM) PlaitTonalButton({ pick = true }, Modifier.fillMaxWidth()) { Text("Choose my colour") }
-        if (pick) ColorSheet(s.seed, { pick = false }) { hex -> TemplateJson.parseColor(hex)?.let { c -> ForgeTheme.change(ctx) { it.seed = c } } }
+        if (pick) PaletteSheet(s.seed, { pick = false }) { c -> ForgeTheme.change(ctx) { it.seed = c } }
         PlaitFilledButton({
             val store = WidgetStore(ctx)
             Widgets.ids(ctx).forEach { id -> store.get(id)?.let { store.put(id, it.copy(colorway = Monet.WALLPAPER)) } }
@@ -316,13 +316,13 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                 val dark = Monet.isDark(ctx)
                 Swatch("Monet", Monet.roles(Theming.tones(ctx, Monet.WALLPAPER, settings)!!, dark), colorway == Monet.WALLPAPER) { colorway = Monet.WALLPAPER }
                 val seedNow = colorway?.takeIf { it.startsWith(Monet.SEED_PREFIX) }
-                Swatch("Pick…", seedNow?.let { Monet.roles(Monet.tonesFor(ctx, it)!!, dark) } ?: mapOf("bg1" to 0xFFF3E6FF.toInt(), "bg2" to 0xFFFFE0EC.toInt(), "accent" to 0xFF8B5CF6.toInt()), seedNow != null) { customWay = true }
+                Swatch("Custom", seedNow?.let { Monet.roles(Monet.tonesFor(ctx, it)!!, dark) } ?: mapOf("bg1" to 0xFFF3E6FF.toInt(), "bg2" to 0xFFFFE0EC.toInt(), "accent" to 0xFF8B5CF6.toInt()), seedNow != null) { customWay = true }
                 if (t0.recolor != "auto") {
                     Swatch(null, t0.palette, colorway == null) { colorway = null }
                     t0.colorways.forEach { (name, c) -> Swatch(name, t0.palette + c, colorway == name) { colorway = name } }
                 } else Swatch("Original", mapOf("bg1" to 0xFF2B2150.toInt(), "bg2" to 0xFF0F0B26.toInt(), "accent" to (t0.palette.values.firstOrNull() ?: 0xFFFFFFFF.toInt())), colorway == null) { colorway = null }
             }
-            if (customWay) ColorSheet(0xFFE0508A.toInt(), { customWay = false }) { hex -> TemplateJson.parseColor(hex)?.let { colorway = Monet.seedId(it) } }
+            if (customWay) PaletteSheet(colorway?.takeIf { it.startsWith(Monet.SEED_PREFIX) }?.let(Monet::parseSeed) ?: settings.seed, { customWay = false }, t0, values) { colorway = Monet.seedId(it) }
             t0.params.forEach { p ->
                 when (p.type) {
                     ParamType.TEXT -> PlaitTextField(values[p.id] ?: p.default, { values[p.id] = it }, p.label, singleLine = !p.default.contains("\n"),

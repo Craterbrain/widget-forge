@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.plait.design.*
+import app.plait.forge.engine.icons.JellyStyle
 import app.plait.forge.engine.icons.IconMaker
 import app.plait.forge.engine.spec.ShapeKind
 import app.plait.forge.engine.theme.Monet
@@ -50,23 +51,29 @@ fun IconChangerScreen() {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
     var shape by remember { mutableStateOf(ShapeKind.RECT) }
+    var finish by remember { mutableStateOf(JellyStyle()) }
     var look by remember { mutableStateOf(IconMaker.Look.GLYPH) }
     var seed by remember { mutableStateOf<Int?>(null) } // null: Monet from the app-wide setting
+    var choosing by remember { mutableStateOf(false) }
+    var scale by remember { mutableFloatStateOf(1f) }
+    if (choosing) PaletteSheet(seed ?: ThemeSettings(ctx).seed, { choosing = false }) { seed = it }
     val selected = remember { mutableStateListOf<String>() }
     val apps by produceState(emptyList<AppEntry>()) { value = withContext(Dispatchers.IO) { InstalledApps.list(ctx) } }
     val dark = Monet.isDark(ctx)
-    val style = remember(shape, look, seed, themeVersion, dark) {
+    val style = remember(shape, look, seed, themeVersion, dark, scale, finish) {
         val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
-        IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, 98f), listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) })
+        IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f), listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
     }
     var queue by remember { mutableStateOf(emptyList<String>()) }
     var jellyMaker by remember { mutableStateOf(false) }
-    if (jellyMaker) JellyMakerSheet(seed) { jellyMaker = false }
+    if (jellyMaker) JellyMakerSheet(seed, finish.copy(shape = shape)) { jellyMaker = false }
 
     fun pinNext() {
         val pkg = queue.firstOrNull() ?: return
         queue = queue.drop(1)
-        if (!pin(ctx, pkg, style, apps.firstOrNull { it.pkg == pkg }?.label ?: pkg)) { queue = emptyList() }
+        val bitmap = IconMaker.render(ctx, pkg, style, 288)
+        val label = apps.firstOrNull { it.pkg == pkg }?.label ?: pkg
+        if (bitmap == null || !pinIcon(ctx, pkg, bitmap, label, "forge-icon-$pkg")) queue = emptyList()
     }
     // the system asks about each shortcut in turn; when the person comes back, ask about the next
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() }
@@ -80,9 +87,13 @@ fun IconChangerScreen() {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconMaker.Look.entries.forEach { l -> PlaitFilterChip(l.label, look == l, { look = l }) }
             }
+            if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
+            if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY)
+                SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
             PlaitTonalButton({ jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlaitFilterChip("Monet", seed == null, { seed = null })
+                PlaitFilterChip(if (seed == null) "Custom…" else "#%06X".format(seed!! and 0xffffff), seed != null, { choosing = true })
                 SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {
                     if (seed == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
             }
@@ -111,13 +122,10 @@ fun IconChangerScreen() {
     }
 }
 
-/** Ask the launcher to pin a shortcut that opens [pkg] with a generated icon. False if the launcher cannot. */
-private fun pin(ctx: Context, pkg: String, style: IconMaker.Style, label: String): Boolean {
+internal fun pinIcon(ctx: Context, pkg: String, bmp: Bitmap, label: String, shortcutId: String): Boolean {
     val sm = ctx.getSystemService(ShortcutManager::class.java)
     if (!sm.isRequestPinShortcutSupported) { Toast.makeText(ctx, "Your launcher can't add shortcuts from here.", Toast.LENGTH_LONG).show(); return false }
-    val launch = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return true
-    val bmp = IconMaker.render(ctx, pkg, style, 288) ?: return true
-    val info = ShortcutInfo.Builder(ctx, "forge-icon-$pkg").setShortLabel(label).setIcon(GIcon.createWithBitmap(bmp)).setIntent(launch.setAction(android.content.Intent.ACTION_MAIN)).build()
-    sm.requestPinShortcut(info, null)
-    return true
+    val launch = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: run { Toast.makeText(ctx, "That app can't be opened.", Toast.LENGTH_LONG).show(); return false }
+    val info = ShortcutInfo.Builder(ctx, shortcutId).setShortLabel(label).setIcon(GIcon.createWithBitmap(bmp)).setIntent(launch.setAction(android.content.Intent.ACTION_MAIN)).build()
+    return sm.requestPinShortcut(info, null)
 }

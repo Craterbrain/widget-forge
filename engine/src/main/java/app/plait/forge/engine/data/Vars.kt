@@ -41,7 +41,7 @@ object Vars {
             "charge_icon" to if (charging) "battery_charging_full" else app.plait.forge.engine.icons.Icons.batteryIcon(batteryPct),
             "year_pct" to "${today.dayOfYear * 100 / days}", "year" to "$year",
             "day_of_year" to "${today.dayOfYear}", "days_left_in_year" to "${days - today.dayOfYear}",
-        )
+        ) + Fortune.vars(today)
     }
 
     fun paramVars(params: List<Param>, values: Map<String, String>, today: LocalDate): Map<String, String> = buildMap {

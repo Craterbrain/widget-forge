@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import app.plait.design.*
+import app.plait.forge.engine.icons.JellyStyle
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.render.Assets
 import app.plait.forge.engine.spec.*
@@ -174,8 +175,12 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 PlaitTonalButton(changeIcon, Modifier.fillMaxWidth()) {
                     IconGlyph(l.icon, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Change icon")
                 }
-                if (!isApp) PlaitSwitchRow("Jelly", l.style.startsWith("jelly")) { on -> edit("jelly") { (it as Layer.Icon).copy(style = if (on) "jelly" else "", color = if (on && it.color == "@ink") "@accent" else it.color) } }
-                if (l.style.startsWith("jelly")) PlaitSwitchRow("On a glossy tile", l.style == "jelly-tile") { on -> edit("jellytile") { (it as Layer.Icon).copy(style = if (on) "jelly-tile" else "jelly") } }
+                if (!isApp) JellyControls(JellyStyle.parse(l.style)) { finish ->
+                    edit("jelly") {
+                        val icon = it as Layer.Icon
+                        icon.copy(style = finish.key, color = if (finish.key.isNotEmpty() && icon.color == "@ink") "@accent" else icon.color)
+                    }
+                }
                 SliderRow("Size", l.size, 0.05f..0.9f, { v -> edit("size") { (it as Layer.Icon).copy(size = v) } })
                 if (!isApp) ColorRow(if (l.style.startsWith("jelly")) "Jelly colour" else "Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
                 if (l.icon.substringBefore(':') in setOf("iconoir")) SliderRow("Line weight", l.weight, 0.5f..2.5f, { v -> edit("weight") { (it as Layer.Icon).copy(weight = v) } })

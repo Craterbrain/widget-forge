@@ -6,6 +6,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MonetTest {
+    @Test fun greyRootsKeepBothPalettesNeutral() {
+        for (root in listOf(0xff000000.toInt(), 0xff808080.toInt(), 0xffffffff.toInt())) {
+            val tones = Monet.fromSeed(root)
+            for (dark in listOf(false, true)) {
+                val roles = Monet.roles(tones, dark)
+                assertTrue(roles.values.all { chroma(it) < .005f })
+                assertTrue(kotlin.math.abs(lightness(roles.getValue("ink")) - lightness(roles.getValue("bg1"))) > .5f)
+            }
+        }
+    }
+
     private fun lightness(argb: Int) = toOklab(argb)[0]
     private fun chroma(argb: Int) = toOklch(argb)[1]
     private val pink = Monet.fromSeed(0xFFE0508A.toInt())

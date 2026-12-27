@@ -14,9 +14,9 @@ import app.plait.forge.engine.spec.ShapeKind
  * layer when it has one, else from the silhouette of its foreground; [Look.BOLD] the same glyph in the tile's contrast colour on a strong tile.
  */
 object IconMaker {
-    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold"), JELLY("Jelly") }
+    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold"), AURORA("Aurora"), INLAY("Inlay"), JELLY("Jelly") }
 
-    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int, val jelly: List<Int> = listOf(boldTile))
+    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int, val jelly: List<Int> = listOf(boldTile), val scale: Float = 1f, val finish: JellyStyle = JellyStyle())
 
     val SHAPES = listOf(ShapeKind.RECT to "Rounded", ShapeKind.ELLIPSE to "Circle", ShapeKind.SCALLOP to "Flower", ShapeKind.HEXAGON to "Hexagon", ShapeKind.HEART to "Heart", ShapeKind.ARCH to "Arch")
 
@@ -38,21 +38,46 @@ object IconMaker {
             Look.JELLY -> {
                 // each app gets one of the palette's colours, always the same one
                 val color = style.jelly[(pkg.hashCode() and 0x7fffffff) % style.jelly.size]
-                val mask = glyph(d, Color.WHITE, (size * 0.5f).toInt())?.let { Bitmap.createScaledBitmap(it, (size * 0.75f).toInt(), (size * 0.75f).toInt(), true) }
-                if (mask != null) Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape, glyphMask = mask)
-                else { // no glyph to lift out: the app's own icon on a jelly tile, smaller
-                    Jelly.drawTile(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color, style.shape)
-                    c.save(); c.clipPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f), size * 0.12f)); draw(d, c, size * 0.28f, size * 0.28f, size * 0.72f, size * 0.72f, 1f); c.restore()
-                }
+                val mask = glyph(d, Color.WHITE, size)
+                Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), color,
+                    style.finish.copy(shape = style.shape), glyphMask = mask)
+                mask?.recycle()
+                // Legacy apps have no separable foreground. Keep their identifying artwork.
+                if (mask == null) draw(d, c, size * .29f, size * .29f, size * .71f, size * .71f, 1f)
             }
-            Look.GLYPH, Look.BOLD -> {
+            Look.GLYPH, Look.BOLD, Look.AURORA, Look.INLAY -> {
                 val bold = style.look == Look.BOLD
-                p.color = if (bold) style.boldTile else style.tile; c.drawPath(shape, p)
+                p.color = if (bold) style.boldTile else style.tile
+                if (style.look == Look.AURORA) {
+                    p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(),
+                        intArrayOf(style.tile, style.jelly.last(), style.tile), null, Shader.TileMode.CLAMP)
+                }
+                c.drawPath(shape, p)
+                c.save()
+                c.clipPath(shape)
+                if (style.look == Look.INLAY) {
+                    p.color = style.glyph
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = size * .036f
+                    c.drawPath(shape, p)
+                    c.save()
+                    c.scale(.90f, .90f, size / 2f, size / 2f)
+                    p.strokeWidth = size * .012f
+                    c.drawPath(shape, p)
+                    c.restore()
+                }
+                val zoom = style.scale * when (style.shape) {
+                    ShapeKind.HEART -> .73f
+                    ShapeKind.RECT -> 1f
+                    else -> .9f
+                }
+                c.scale(zoom, zoom, size / 2f, size / 2f)
                 val glyph = glyph(d, if (bold) style.boldGlyph else style.glyph, (size * 0.56f).toInt())
                 if (glyph != null) c.drawBitmap(glyph, (size - glyph.width) / 2f, (size - glyph.height) / 2f, null)
                 else { // an icon with no glyph to lift out: the original, smaller, on the tile
-                    c.save(); c.clipPath(shape); draw(d, c, size * 0.2f, size * 0.2f, size * 0.8f, size * 0.8f, 1f); c.restore()
+                    draw(d, c, size * .24f, size * .24f, size * .76f, size * .76f, 1f)
                 }
+                c.restore()
             }
         }
         return bmp
@@ -66,7 +91,7 @@ object IconMaker {
     /** The app's glyph as a single colour: its themed monochrome layer, or the shape of its adaptive foreground. Null if it has neither. */
     fun glyph(d: Drawable, color: Int, px: Int): Bitmap? {
         if (d !is AdaptiveIconDrawable) return null
-        val layer = d.monochrome ?: d.foreground ?: return null
+        val layer = (if (android.os.Build.VERSION.SDK_INT >= 33) d.monochrome else null) ?: d.foreground ?: return null
         // an adaptive layer is 108 dp with the visible window in the middle 72 dp, so draw it larger than the target and crop to that window
         val full = (px * 108f / 72f).toInt()
         val src = Bitmap.createBitmap(full, full, Bitmap.Config.ARGB_8888)

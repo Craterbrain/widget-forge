@@ -91,8 +91,8 @@ sealed interface Layer {
     /**
      * An icon from the bundled catalogue (`set:name`, e.g. `iconoir:heart`, `phosphor-fill:cat`, `material:alarm`), or `app:<package>` for an
      * installed app's own icon. [icon] may name a variable (`material:{battery_icon}`) so it changes with the phone. A square of [size] x the
-     * canvas height. [weight] scales the line of an outline set. With [style] `jelly` the icon is a glossy candy tile in [color] with the glyph
-     * on it (see [app.plait.forge.engine.icons.Jelly]); [size] is then the tile.
+     * canvas height. [weight] scales the line of an outline set. [style] stores the glyph and
+     * background finishes using [app.plait.forge.engine.icons.JellyStyle.key].
      */
     data class Icon(
         val icon: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,

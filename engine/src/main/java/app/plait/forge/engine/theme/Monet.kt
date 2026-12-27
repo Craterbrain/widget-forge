@@ -74,8 +74,8 @@ object Monet {
     fun fromSeed(seed: Int): Tones {
         val lch = toOklch(seed)
         val hue = lch[2]
-        val chroma = lch[1].coerceIn(0.06f, 0.14f)
-        val specs = listOf(hue to chroma, hue to chroma * 0.35f, (hue + 60f) % 360f to chroma * 0.6f, hue to 0.012f, hue to 0.024f)
+        val chroma = lch[1].coerceAtMost(0.14f)
+        val specs = listOf(hue to chroma, hue to chroma * 0.35f, (hue + 60f) % 360f to chroma * 0.6f, hue to min(chroma, 0.012f), hue to min(chroma, 0.024f))
         return Tones(specs.map { (h, c) -> IntArray(13) { i -> oklch(toneToL(Tones.TONES[i]), c, h) } })
     }
 

@@ -5,7 +5,7 @@ import android.graphics.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
 import java.util.Locale
-import app.plait.forge.engine.icons.Icons
+import app.plait.forge.engine.icons.*
 
 /** What a render needs besides the template: variable values and the photos the person chose. */
 class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap(), val now: java.util.Calendar = java.util.Calendar.getInstance())
@@ -193,8 +193,11 @@ object CanvasRenderer {
         val id = interpolate(l.icon, vars)
         val box = l.size * h
         val color = t.color(l.color).let { (it and 0x00FFFFFF) or ((((it ushr 24) * l.alpha).toInt()) shl 24) }
-        if (l.style == "jelly-tile" && !id.startsWith("app:")) { app.plait.forge.engine.icons.Jelly.drawTile(ctx, c, id, l.x * w, l.y * h, box, t.color(l.color), alpha = l.alpha, weight = l.weight); return }
-        if (l.style == "jelly" && !id.startsWith("app:")) { app.plait.forge.engine.icons.Jelly.draw(ctx, c, id, l.x * w, l.y * h, box, t.color(l.color), alpha = l.alpha, weight = l.weight); return }
+        val finish = JellyStyle.parse(l.style)
+        if (finish.key.isNotEmpty() && !id.startsWith("app:")) {
+            Jelly.draw(ctx, c, id, l.x * w, l.y * h, box, t.color(l.color), finish, l.alpha, l.weight)
+            return
+        }
         if (id.startsWith("app:")) { Icons.drawApp(ctx, c, id.drop(4), l.x * w, l.y * h, box, (255 * l.alpha).toInt()); return }
         if (!Icons.draw(ctx, c, id, l.x * w, l.y * h, box, color, l.weight)) {
             // an icon the catalogue no longer has: a small outline square, so the gap is visible and findable

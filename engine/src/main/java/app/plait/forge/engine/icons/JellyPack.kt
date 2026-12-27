@@ -15,7 +15,7 @@ object JellyPack {
      * [colors] are used in turn by glyph name, so one colour gives a plain set and several give a mixed one. [progress] gets (done, total);
      * return false from [keepGoing] to stop (the zip is then deleted). Returns the number written.
      */
-    fun export(ctx: Context, setId: String, colors: List<Int>, size: Int, out: File, progress: (Int, Int) -> Unit = { _, _ -> }, keepGoing: () -> Boolean = { true }): Int {
+    fun export(ctx: Context, setId: String, colors: List<Int>, size: Int, out: File, style: JellyStyle, progress: (Int, Int) -> Unit = { _, _ -> }, keepGoing: () -> Boolean = { true }): Int {
         val names = Icons.set(ctx, setId)?.names.orEmpty()
         var done = 0
         ZipOutputStream(out.outputStream().buffered()).use { z ->
@@ -23,7 +23,7 @@ object JellyPack {
                 if (!keepGoing()) break
                 val id = "$setId:$name"
                 val color = colors[(name.hashCode() and 0x7fffffff) % colors.size]
-                val b = Jelly.bitmap(ctx, id, color, size)
+                val b = Jelly.bitmap(ctx, id, color, size, style)
                 z.putNextEntry(ZipEntry("$setId/$name.png"))
                 b.compress(Bitmap.CompressFormat.PNG, 100, z); z.closeEntry(); b.recycle()
                 progress(++done, names.size)

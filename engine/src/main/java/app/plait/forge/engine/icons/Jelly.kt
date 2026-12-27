@@ -6,109 +6,71 @@ import androidx.core.graphics.ColorUtils
 import app.plait.forge.engine.render.CanvasRenderer
 import app.plait.forge.engine.spec.ShapeKind
 
-/**
- * Jelly icons: a glossy, squishy candy tile in one colour with a glyph from the catalogue on it. Everything is derived from that one
- * colour (a Monet tone, a role in the design's palette), so a recolour or a new wallpaper changes the whole icon.
- *
- * Layers, bottom to top: soft drop shadow, body gradient (light top to deep bottom), dark inner edge for thickness, bounce light at the
- * bottom, glossy highlight on top, then the glyph with its own shadow and a brighter top half.
- */
+/** Catalogue paths, adaptive glyphs and tile shapes all feed the same alpha-mask renderer. */
 object Jelly {
-    /** Draws a jelly tile of [box] px centred at ([cx], [cy]); [glyph] is a catalogue id (`set:name`), or [glyphMask] an app's glyph as a white-on-clear bitmap; neither gives a plain tile. */
-    fun drawTile(ctx: Context, c: Canvas, glyph: String, cx: Float, cy: Float, box: Float, color: Int, shape: ShapeKind = ShapeKind.RECT, alpha: Float = 1f, weight: Float = 1f, glyphMask: Bitmap? = null) {
-        val a = ((color ushr 24) * alpha).toInt().coerceIn(0, 255)
-        val base = vivid(color or (0xFF shl 24))
-        val body = box * 0.86f // leave room for the shadow
-        val half = body / 2
-        val r = RectF(cx - half, cy - half - box * 0.02f, cx + half, cy + half - box * 0.02f)
-        val path = CanvasRenderer.shapePath(shape, r, body * 0.36f)
-        val layer = c.saveLayerAlpha(cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2, a)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        val deep = shade(base, 0.62f); val glow = lighter(base, 0.45f)
-        // light passing through: a wide, soft shadow in the jelly's own colour, not grey
-        p.color = ColorUtils.setAlphaComponent(deep, 120)
-        p.maskFilter = BlurMaskFilter(box * 0.07f, BlurMaskFilter.Blur.NORMAL)
-        c.save(); c.translate(0f, box * 0.05f); c.drawPath(path, p); c.restore()
-        p.maskFilter = null
-
-        // body: translucent, so the middle glows and the edge is the deepest, most saturated part
-        p.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(lighter(base, 0.18f), base, shade(base, 0.86f)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-        c.drawPath(path, p); p.shader = null
-
-        c.save(); c.clipPath(path)
-        // deep, saturated edge, blurred wide so there is no line, just depth
-        p.style = Paint.Style.STROKE; p.strokeWidth = box * 0.2f
-        p.color = ColorUtils.setAlphaComponent(deep, 175)
-        p.maskFilter = BlurMaskFilter(box * 0.1f, BlurMaskFilter.Blur.NORMAL)
-        c.drawPath(path, p)
-        p.style = Paint.Style.FILL; p.maskFilter = null
-        // the glowing core: light scattering inside, strongest low in the body
-        p.shader = RadialGradient(cx, r.top + body * 0.62f, body * 0.52f, intArrayOf(ColorUtils.setAlphaComponent(glow, 215), ColorUtils.setAlphaComponent(glow, 70), Color.TRANSPARENT), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(r, p); p.shader = null
-        // a soft, wide sheen on top: blurred, low contrast
-        val g = RectF(r.left + body * 0.12f, r.top + body * 0.06f, r.right - body * 0.12f, r.top + body * 0.42f)
-        p.shader = LinearGradient(0f, g.top, 0f, g.bottom, ColorUtils.setAlphaComponent(Color.WHITE, 120), ColorUtils.setAlphaComponent(Color.WHITE, 0), Shader.TileMode.CLAMP)
-        p.maskFilter = BlurMaskFilter(body * 0.035f, BlurMaskFilter.Blur.NORMAL)
-        c.drawRoundRect(g, body * 0.25f, body * 0.25f, p); p.shader = null
-        // one small soft glint, not a hard dot
-        p.color = ColorUtils.setAlphaComponent(Color.WHITE, 190)
-        p.maskFilter = BlurMaskFilter(body * 0.018f, BlurMaskFilter.Blur.NORMAL)
-        c.drawOval(RectF(r.left + body * 0.2f, r.top + body * 0.1f, r.left + body * 0.34f, r.top + body * 0.16f), p)
-        p.maskFilter = null
-        c.restore()
-
-        if (glyphMask != null) drawMask(c, glyphMask, cx, r.centerY() + body * 0.01f, body * 0.5f, base)
-        else if (glyph.isNotEmpty()) drawGlyph(ctx, c, glyph, cx, r.centerY() + body * 0.01f, body * 0.5f, base, weight)
-        c.restoreToCount(layer)
+    private data class TileKey(val size: Int, val color: Int, val shape: ShapeKind, val finish: Backdrop)
+    private val tiles = object : android.util.LruCache<TileKey, Bitmap>(4 * 1024 * 1024) {
+        override fun sizeOf(key: TileKey, value: Bitmap) = value.byteCount
     }
 
-    private fun drawGlyph(ctx: Context, c: Canvas, glyph: String, cx: Float, cy: Float, g: Float, base: Int, weight: Float) {
-        val side = (g * 1.5f).toInt().coerceAtLeast(8)
-        val mask = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        if (!Icons.draw(ctx, Canvas(mask), glyph, side / 2f, side / 2f, g, Color.WHITE, weight * 1.25f)) { mask.recycle(); return }
-        drawMask(c, mask, cx, cy, g, base)
-        mask.recycle()
+    private fun tile(key: TileKey): Bitmap {
+        tiles.get(key)?.let { return it }
+        val n = key.size
+        val mask = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val path = CanvasRenderer.shapePath(key.shape, RectF(.1f*n, .1f*n, .9f*n, .9f*n), .22f*n)
+        val flat = key.finish == Backdrop.FLAT
+        Canvas(mask).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (flat) lighter(key.color, .82f) else Color.WHITE
+        })
+        val result = if (flat) mask else blob(mask, key.shape.name, vivid(key.color))
+        tiles.put(key, result)
+        return result
     }
 
-    /** [mask]'s shape, scaled to about [g] px, as the jelly glyph. */
-    private fun drawMask(c: Canvas, src: Bitmap, cx: Float, cy: Float, g: Float, base: Int) {
-        val side = (g * 1.5f).toInt().coerceAtLeast(8)
-        val mask = if (src.width == side) src else Bitmap.createScaledBitmap(src, side, side, true)
-        val left = cx - side / 2f; val top = cy - side / 2f
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        // the glyph's shadow, deep and soft
-        p.colorFilter = PorterDuffColorFilter(ColorUtils.setAlphaComponent(shade(base, 0.45f), 120), PorterDuff.Mode.SRC_IN)
-        p.maskFilter = BlurMaskFilter(g * 0.07f, BlurMaskFilter.Blur.NORMAL)
-        c.drawBitmap(mask, left, top + g * 0.05f, p)
-        // the glyph: pale tint of the colour, brighter in its top half
-        p.maskFilter = null
-        p.colorFilter = PorterDuffColorFilter(ColorUtils.setAlphaComponent(mix(base, Color.WHITE, 0.78f), 240), PorterDuff.Mode.SRC_IN)
-        c.drawBitmap(mask, left, top, p)
-        // brighter towards the top, fading out smoothly
-        val sl = c.saveLayer(left, top, left + side, top + side, null)
-        p.colorFilter = PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN)
-        c.drawBitmap(mask, left, top, p)
-        val fade = Paint().apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-            shader = LinearGradient(0f, top, 0f, top + side * 0.7f, Color.WHITE, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+    fun draw(ctx: Context, c: Canvas, glyph: String, cx: Float, cy: Float, box: Float, color: Int,
+             style: JellyStyle, alpha: Float = 1f, weight: Float = 1f, glyphMask: Bitmap? = null) {
+        val n = box.toInt().coerceIn(32, 640)
+        val tiled = style.background != Backdrop.NONE
+        val base = color or -0x1000000
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        fun place(bitmap: Bitmap, side: Float) {
+            val r = side / 2
+            c.drawBitmap(bitmap, null, RectF(cx-r, cy-r, cx+r, cy+r), paint)
         }
-        c.drawRect(left, top, left + side, top + side, fade)
-        c.restoreToCount(sl)
-        if (mask !== src) mask.recycle()
-    }
-
-    /**
-     * The glyph itself as a piece of jelly (no tile): bloated and rounded like a poured sweet, a clear pale rim around a saturated body,
-     * a lighter glowing core, sharp highlights along the upper-left edges, a few air bubbles and a coloured shadow. Draws into a square of [box] px at ([cx], [cy]).
-     * Give a catalogue [glyph] id or a white-on-clear [glyphMask] (an app's glyph).
-     */
-    fun draw(ctx: Context, c: Canvas, glyph: String, cx: Float, cy: Float, box: Float, color: Int, shape: ShapeKind = ShapeKind.RECT, alpha: Float = 1f, weight: Float = 1f, glyphMask: Bitmap? = null) {
-        val n = box.toInt().coerceAtLeast(16)
-        val b = blob(ctx, glyph, glyphMask, vivid(color or (0xFF shl 24)), n, weight) ?: return
-        val p = Paint(Paint.FILTER_BITMAP_FLAG).apply { this.alpha = (alpha * 255).toInt().coerceIn(0, 255) }
-        c.drawBitmap(b, null, RectF(cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2), p)
-        b.recycle()
+        if (alpha < 1f) c.saveLayerAlpha(cx-box/2, cy-box/2, cx+box/2, cy+box/2, (255*alpha).toInt().coerceIn(0,255))
+        try {
+            if (tiled) place(tile(TileKey(n, base, style.shape, style.background)), box)
+            if (glyph.isEmpty() && glyphMask == null) return
+            val scale = when {
+                !tiled -> 1f
+                style.shape == ShapeKind.HEART -> .45f
+                style.shape == ShapeKind.RECT -> .67f
+                else -> .59f
+            }
+            val side = box * scale
+            val ink = when (style.background) {
+                Backdrop.NONE -> base
+                Backdrop.FLAT -> shade(base, .72f)
+                Backdrop.JELLY -> shade(base, .36f)
+            }
+            val m = (n * scale).toInt().coerceAtLeast(32)
+            val raw = Bitmap.createBitmap(m, m, Bitmap.Config.ARGB_8888)
+            val target = Canvas(raw)
+            val tint = if (style.glossyGlyph) Color.WHITE else ink
+            if (glyphMask != null) {
+                val p = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN) }
+                target.drawBitmap(glyphMask, null, RectF(.11f*m, .11f*m, .89f*m, .89f*m), p)
+            } else if (!Icons.draw(ctx, target, glyph, m/2f, m/2f, .78f*m, tint, weight * if (style.glossyGlyph) 1.9f else 1f)) {
+                raw.recycle()
+                return
+            }
+            val jellyColor = if (tiled) shade(vivid(base), .53f) else vivid(base)
+            val result = if (style.glossyGlyph) blob(raw, glyph, jellyColor) else raw
+            place(result, side)
+            result.recycle()
+        } finally {
+            if (alpha < 1f) c.restore()
+        }
     }
 
     private fun thresh(src: Bitmap, cutoff: Float, k: Float = 16f): Bitmap {
@@ -141,28 +103,25 @@ object Jelly {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun tinted(src: Bitmap, color: Int, dx: Float = 0f, dy: Float = 0f, into: Canvas, mode: PorterDuff.Mode? = null) {
+    private fun tinted(src: Bitmap, color: Int, dx: Float = 0f, dy: Float = 0f, into: Canvas) {
         into.drawBitmap(src, dx, dy, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
         })
     }
 
-    private fun blob(ctx: Context, glyph: String, glyphMask: Bitmap?, base: Int, n: Int, weight: Float): Bitmap? {
-        val g = n * 0.78f
-        val raw = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        if (glyphMask != null) Canvas(raw).drawBitmap(glyphMask, null, RectF((n - g) / 2, (n - g) / 2, (n + g) / 2, (n + g) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
-        else if (!Icons.draw(ctx, Canvas(raw), glyph, n / 2f, n / 2f, g, Color.WHITE, weight * 1.9f)) { raw.recycle(); return null }
-        val wob = raw
-        val soft = blurred(wob, n * 0.03f)
+    /** Consumes the mask. Only the returned image survives. */
+    private fun blob(raw: Bitmap, glyph: String, base: Int): Bitmap {
+        val n = raw.width
+        val soft = blurred(raw, n * 0.03f)
         val body = thresh(soft, 0.5f); val rim = thresh(soft, 0.2f)
-        val heavy = blurred(wob, n * 0.055f)
+        val heavy = blurred(raw, n * 0.055f)
         val core = thresh(heavy, 0.9f, 10f)
-        val deepBlur = blurred(wob, n * 0.12f)
+        val deepBlur = blurred(raw, n * 0.12f)
         val inner = thresh(deepBlur, 0.97f, 10f)
-        soft.recycle(); heavy.recycle(); deepBlur.recycle(); wob.recycle()
+        soft.recycle(); heavy.recycle(); deepBlur.recycle(); raw.recycle()
         val out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
-        val deep = shade(base, 0.7f); val glow = lighter(base, 0.55f)
+        val glow = lighter(base, 0.55f)
 
         // the coloured shadow it casts
         val sh = blurred(rim, n * 0.025f)
@@ -205,9 +164,9 @@ object Jelly {
     private fun hueShift(c: Int, deg: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[0] = (h[0] + deg + 360f) % 360f; return Color.HSVToColor(h) }
 
     /** A square bitmap of a jelly icon, for a pinned shortcut or a preview. */
-    fun bitmap(ctx: Context, glyph: String, color: Int, size: Int = 288, shape: ShapeKind = ShapeKind.RECT, tile: Boolean = false): Bitmap {
+    fun bitmap(ctx: Context, glyph: String, color: Int, size: Int = 288, style: JellyStyle = JellyStyle()): Bitmap {
         val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        if (tile) drawTile(ctx, Canvas(b), glyph, size / 2f, size / 2f, size.toFloat(), color, shape) else draw(ctx, Canvas(b), glyph, size / 2f, size / 2f, size.toFloat(), color, shape)
+        draw(ctx, Canvas(b), glyph, size / 2f, size / 2f, size.toFloat(), color, style)
         return b
     }
 
@@ -223,5 +182,4 @@ object Jelly {
     /** Same hue, lighter and softer: towards white by [t] but keeping some of the colour. */
     private fun lighter(c: Int, t: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[1] = h[1] * (1f - t * 0.75f); h[2] = h[2] + (1f - h[2]) * t; return Color.HSVToColor(h) }
 
-    private fun mix(a: Int, b: Int, t: Float) = ColorUtils.blendARGB(a, b, t)
 }

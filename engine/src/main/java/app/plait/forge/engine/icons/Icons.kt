@@ -33,6 +33,21 @@ object Icons {
 
     fun split(icon: String): Pair<String, String> = icon.substringBefore(':', "") to icon.substringAfter(':', icon)
 
+    /** Preserve a motif when switching libraries, including common naming differences. */
+    fun inSet(ctx: Context, glyph: String, setId: String): String? {
+        val paths = set(ctx, setId)?.paths ?: return null
+        val name = split(glyph).second
+        val alias = when (name) {
+            "heart" -> "favorite"
+            "favorite" -> "heart"
+            "home" -> "house"
+            "house" -> "home"
+            else -> null
+        }
+        return listOfNotNull(name, alias, name.replace('-', '_'), name.replace('_', '-'), "star")
+            .firstOrNull { it in paths }?.let { "$setId:$it" }
+    }
+
     @Synchronized private fun path(ctx: Context, setId: String, name: String): Pair<IconSet, Path>? {
         val s = set(ctx, setId) ?: return null
         val d = s.paths[name] ?: return null

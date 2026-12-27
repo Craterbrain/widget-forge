@@ -1,0 +1,25 @@
+# Widget Club parity
+
+Source: Widget Club 3.14.36's own catalogue (`~/Projects/widgetclub-teardown/unz/assets/widget_catalog`: 20 kinds, 151 designs) and `FINDINGS.md`.
+Widget Club itself would not run for me: it enforces Google Play licensing (`com.pairip.licensecheck`), so it needs a signed-in Google account that got it from Play.
+The comparison is from the catalogue and the 27 previews inside the APK, not from using the app.
+
+| Widget Club kind | Widget Forge | Status |
+|---|---|---|
+| clock, time, date, calendar | Clocks, Dates, month grids, analog, native + drawn fonts | have, more designs + editor |
+| flip clock | `flip_*` (soft, wide, heart, page, photo, neon) | **added 2026-12-27**, static cards (no flip animation) |
+| photo, play (photo), slideshow | Photos, galleries, slideshow cycle, Unsplash search | have, exceeds |
+| weather | Weather designs (Open-Meteo, no location permission) | have |
+| countdown, anniversary | Countdown designs, days together | have |
+| memo, reminder, schedule | Notes, `reminder`, `reminder_check`, Up next (calendar) | have (reminders added 2026-12-27) |
+| battery | Battery designs, rings, ticks | have |
+| music (iPod skins) | Now playing, vinyl, iPod photo | have (3 designs; not device-tested) |
+| fortune | `fortune_cookie/card/moon/tarot`, daily `{fortune}` `{lucky_number}` `{lucky_color}` `{mood}` | **added 2026-12-27** |
+| steps | Steps designs | have |
+| aquarium, animate, gif | none | **gap**: needs frame animation (RemoteViews cannot animate a bitmap; would redraw each minute at best) |
+| youtube | none | gap: network thumbnails, low value |
+| audio | none | gap: unclear what it is without running the app |
+| icon widget | icon layers, dock/quick-grid designs, tap actions on every layer | exceeds |
+| video live wallpaper, Live Memo island, subject cutout, LUT camera | Walls tab (stills) | gap, separate products |
+
+Where Forge goes beyond: own editor with layers, Monet recolouring everywhere, KWGT import, `.forge` packs and community catalogs, tap actions on every layer, icon changer and jelly icon sets, Unsplash search, no ads, no account, no tracking.
