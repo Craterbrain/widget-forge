@@ -4,6 +4,7 @@
  "name": "Y2K star",
  "category": "Clocks",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.26,
  "bg": {
   "colors": [

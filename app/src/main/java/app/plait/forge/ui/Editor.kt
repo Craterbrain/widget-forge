@@ -54,6 +54,7 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
     var lastKey by remember { mutableStateOf("") }
     var lastAt by remember { mutableLongStateOf(0L) }
     var leaving by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<Int?>(null) } // -1 = a new icon, otherwise the layer whose icon changes
     val dirty = undo.isNotEmpty()
 
     fun change(new: Template, key: String = "") {
@@ -98,16 +99,24 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                     .verticalScroll(rememberScrollState()).padding(16.dp),
             ) {
                 when (tab) {
-                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }) { i ->
+                    0 -> LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addTextParam = { i ->
                         val l = t.layers[i] as Layer.Text
                         val id = nextParamId(t, "text")
                         change(t.copy(params = t.params + Param(id, ParamType.TEXT, "Words", l.text), layers = t.layers.toMutableList().also { it[i] = l.copy(text = "{$id}") }))
-                    }
-                    1 -> AddPanel(t, { l, ex -> addLayer(l, ex) })
+                    })
+                    1 -> AddPanel(t, { l, ex -> addLayer(l, ex) }, onIcon = { picking = -1 })
                     2 -> LayersPanel(t, sel, { sel = it; tab = 0 }, ::change) { sel = it }
                     3 -> DesignPanel(t, ::change)
                 }
             }
+        }
+    }
+    picking?.let { target ->
+        IconPickerSheet({ picking = null }) { id ->
+            val app = id.startsWith("app:")
+            if (target < 0) addLayer(Layer.Icon(id, .5f, .5f, .24f, "@ink", tap = if (app) id else ""))
+            else editLayer(target, "icon") { (it as Layer.Icon).copy(icon = id, tap = if (app && it.tap.isEmpty()) id else it.tap) }
+            picking = null
         }
     }
     if (leaving) PlaitDialog("Leave without saving?", "Leave", { leaving = false; onClose() }, { leaving = false }, dismiss = "Keep editing", destructive = true) {
@@ -175,7 +184,7 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
 private fun Color.toArgb() = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
 @Composable
-private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit) {
+private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, onIcon: () -> Unit) {
     val none: (Template) -> Template = { it }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -184,6 +193,9 @@ private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit) 
             PlaitLabelTile("Date", PlaitIcon.Calendar, { add(Layer.Clock("EEE, MMM d", "EEE, MMM d", .5f, .5f, .1f, "@accent", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Shape", PlaitIcon.Category, { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Circle", PlaitIcon.FiberManualRecord, { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Icon", PlaitIcon.Spark, onIcon, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Ticks", PlaitIcon.Timelapse, { add(Layer.Ticks(.5f, .5f, .8f, 12, .012f, .05f, "@ink"), none) }, width = 40.dp, height = 40.dp)
+            PlaitLabelTile("Hand", PlaitIcon.Timer, { add(Layer.Shape(ShapeKind.RECT, .5f, .36f, .03f, .28f, .5f, Fill.Solid("@ink"), spin = "minute", pivotX = .5f, pivotY = .5f), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Heart", PlaitIcon.Favorite, { add(Layer.Shape(ShapeKind.HEART, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Arch", PlaitIcon.CropSquare, { add(Layer.Shape(ShapeKind.ARCH, .5f, .5f, .4f, .6f, 0f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
             PlaitLabelTile("Flower", PlaitIcon.Spark, { add(Layer.Shape(ShapeKind.SCALLOP, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .6f), none) }, width = 40.dp, height = 40.dp)

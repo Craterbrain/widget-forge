@@ -4,6 +4,7 @@
  "name": "Flower battery",
  "category": "Battery",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.22,
  "bg": {
   "colors": [

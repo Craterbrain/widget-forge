@@ -4,6 +4,7 @@
  "name": "Mood",
  "category": "Notes",
  "size": "medium",
+ "designAspect": 2.2727,
  "radius": 0.22,
  "bg": {
   "colors": [

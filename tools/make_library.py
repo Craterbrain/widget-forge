@@ -30,6 +30,9 @@ def rect(x, y, w, h, fill="@card", radius=0.2, **k): return dict(type="rect", x=
 def ell(x, y, w, h, fill="@accent", **k): return dict(type="ellipse", x=x, y=y, w=w, h=h, fill=fill, **k)
 def ring(x, y, d, value, color="@accent", stroke=0.12): return dict(type="ring", x=x, y=y, w=d, h=d, stroke=stroke, color=color, value=value)
 def shape(kind, x, y, w, h, fill="@accent", **k): return dict(type=kind, x=x, y=y, w=w, h=h, fill=fill, radius=0, **k)
+def icon(name, x, y, size, color="@ink", tap="", **k): return dict(type="icon", icon=name, x=x, y=y, size=size, color=color, tap=tap, **k)
+def ticks(x, y, size, count, w, h, color="@ink", **k): return dict(type="ticks", x=x, y=y, size=size, count=count, w=w, h=h, color=color, **k)
+def hand(spin, length, w, color, **k): return dict(type="rect", x=.5, y=round(.5 - length / 2, 4), w=w, h=length, fill=color, radius=.5, spin=spin, pivotX=.5, pivotY=.5, **k)
 def image(param, x, y, w, h, **k): return dict(type="image", param=param, x=x, y=y, w=w, h=h, **k)
 def cal(x, y, w, h, font="quicksand", color="@ink", accent="@accent", on="#ffffff", **k): return dict(type="calendar", x=x, y=y, w=w, h=h, font=font, color=color, accent=accent, onAccent=on, **k)
 GLASS = ("#38ffffff", "#80ffffff")
@@ -41,7 +44,8 @@ def polaroid(param, x, y, rot, w=0.5, h=0.58):
 
 T = []
 def add(id, name, cat, size, layers, params=None, radius=0.2, fill=None, base="Strawberry"):
-    T.append(dict(schema=1, id=id, name=name, category=cat, size=size, radius=radius, bg=fill or bg(), font="quicksand",
+    # the design keeps its own shape (a 2x2 is a square, a 4x2 is wide) however the launcher's cell is proportioned
+    T.append(dict(schema=1, id=id, name=name, category=cat, size=size, designAspect={"small": 1.0, "medium": round(250 / 110, 4), "large": 1.0}[size], radius=radius, bg=fill or bg(), font="quicksand",
                   palette=COLORWAYS[base], colorways=COLORWAYS, params=params or [], layers=layers))
 
 # ---------------- Clocks ----------------
@@ -279,6 +283,38 @@ add("ipod_photo", "iPod", "Photos", "small", [
 add("photo_clock_big", "Photo & time", "Clocks", "large", [
     image("photo", .5, .38, .88, .66, radius=.05, shadow=.012), clock("h:mm", .5, .78, .16, "@ink", "playfair_bold"), clock("EEEE, MMMM d", .5, .91, .045, "@accent", "quicksand_bold"),
     text("♡", .88, .08, .06, "@accent")], [PHOTO()], radius=.1)
+
+# ---------------- Icons that do things, and analog clocks ----------------
+def tile(x, y, d, ar, fill="@card", **k): return rect(x, y, round(d / ar, 4), d, fill, .5, **k)   # a round button: d is a canvas-height fraction, ar the canvas shape
+add("dock_four", "Quick dock", "Icons", "medium", [
+    glass(.5, .5, .96, .84, .3),
+    *[tile(x, .5, .54, 2.27, "@card", shadow=.012) for x in (.135, .378, .622, .865)],
+    icon("phosphor-fill:camera", .135, .5, .3, "@accent", "act:camera"), icon("phosphor-fill:phone", .378, .5, .3, "@accent", "act:phone"),
+    icon("phosphor-fill:chat-circle", .622, .5, .3, "@accent", "act:messages"), icon("phosphor-fill:music-notes", .865, .5, .3, "@accent", "act:music")], radius=.3)
+add("quick_grid", "Quick actions", "Icons", "small", [
+    *[tile(x, y, .4, 1, "@card", shadow=.012) for x, y in ((.27, .27), (.73, .27), (.27, .73), (.73, .73))],
+    icon("iconoir:camera", .27, .27, .24, "@ink", "act:camera"), icon("iconoir:alarm", .73, .27, .24, "@ink", "act:alarms"),
+    icon("iconoir:map-pin", .27, .73, .24, "@ink", "act:maps"), icon("iconoir:settings", .73, .73, .24, "@ink", "act:settings")], radius=.22)
+add("speed_dial", "Speed dial", "Icons", "small", [
+    image("photo", .5, .34, .52, .52, shape="ellipse", border="#ffffff", borderWidth=.018, shadow=.015),
+    text("{who}", .5, .69, .105, "@ink", "pacifico"),
+    tile(.3, .87, .2, 1, "@accent"), tile(.7, .87, .2, 1, "@accent"),
+    icon("phosphor-fill:phone", .3, .87, .12, "#ffffff", "tel:{phone}"), icon("phosphor-fill:chat-circle-dots", .7, .87, .12, "#ffffff", "sms:{phone}")],
+    [PHOTO(), dict(id="who", type="text", label="Name", default="Mum"), dict(id="phone", type="text", label="Phone number", default="")], radius=.22)
+add("charge_icon", "Charge", "Battery", "small", [
+    ell(.5, .45, .66, .66, "@card", alpha=.7), icon("material-fill:{charge_icon}", .5, .45, .46, "@accent"),
+    text("{battery_pct}", .5, .86, .13, "@ink", "fredoka")], radius=.22)
+add("analog_soft", "Analog, soft", "Clocks", "small", [
+    ell(.5, .5, .9, .9, "@card", shadow=.015), ticks(.5, .5, .78, 12, .014, .05, "@accent", round=True),
+    text("♡", .5, .27, .08, "@accent", alpha=.7),
+    hand("hour", .21, .05, "@ink"), hand("minute", .31, .032, "@accent"), ell(.5, .5, .07, .07, "@ink")], radius=.28)
+add("analog_ticks", "Analog, minimal", "Clocks", "small", [
+    ticks(.5, .5, .86, 60, .006, .03, "@ink", alpha=.55), ticks(.5, .5, .86, 12, .014, .06, "@ink"),
+    hand("hour", .22, .028, "@ink"), hand("minute", .34, .018, "@ink"), ell(.5, .5, .045, .045, "@accent")], radius=.25)
+add("icon_strip", "Icon strip", "Icons", "medium", [
+    rect(.5, .5, .94, .74, "@card", .5, shadow=.012),
+    icon("phosphor-fill:heart", .12, .5, .34, "@accent"), icon("iconoir:star", .31, .5, .34, "@ink"), icon("phosphor-fill:cloud", .5, .5, .34, "@accent"),
+    icon("iconoir:half-moon", .69, .5, .34, "@ink"), icon("phosphor-fill:sparkle", .88, .5, .34, "@accent")], radius=.3)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

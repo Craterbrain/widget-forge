@@ -8,7 +8,7 @@ enum class WidgetSize(val cellsW: Int, val cellsH: Int, val defaultWidthDp: Int,
 }
 
 enum class Align { LEFT, CENTER, RIGHT }
-enum class ShapeKind { RECT, ELLIPSE, HEART, ARCH, SCALLOP }
+enum class ShapeKind { RECT, ELLIPSE, HEART, ARCH, SCALLOP, TRIANGLE, RTRIANGLE, HEXAGON, ARC, SLICE }
 
 /**
  * A colour in a template: `#rgb`, `#rrggbb`, `#aarrggbb`, or `@role` from the template's palette.
@@ -30,6 +30,9 @@ sealed interface Layer {
     val alpha: Float
     fun at(x: Float, y: Float): Layer
 
+    /** What a tap on this layer does in a widget, see [app.plait.forge.engine.icons.TapActions]; empty for nothing. */
+    val tap: String get() = ""
+
     /** Text from variables (`{battery_pct}`, `{name}`); `\n` starts a new line. Drawn into the bitmap. */
     data class Text(
         val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
@@ -42,6 +45,8 @@ sealed interface Layer {
         val format: String, val format24: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val font: String = DEFAULT_FONT, val align: Align = Align.CENTER, override val alpha: Float = 1f,
         val caps: Boolean = false, val spacing: Float = 0f,
+        /** Show the time this many minutes from now (a clock for the next or previous minute); a native TextClock cannot, so it is drawn. */
+        val shiftMin: Int = 0,
     ) : Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
@@ -51,7 +56,23 @@ sealed interface Layer {
         val kind: ShapeKind, override val x: Float, override val y: Float, val w: Float, val h: Float,
         val radius: Float, val fill: Fill, val stroke: Ink? = null, val strokeWidth: Float = 0f, val shadow: Float = 0f,
         override val rotate: Float = 0f, override val alpha: Float = 1f,
+        /** Sweep of an arc or slice, degrees from the top. */
+        val sweep: Float = 360f,
+        /** `hour` or `minute`: turn with the clock (an analog hand), about the pivot. [rotate] is added to it. */
+        val spin: String = "",
+        /** Where it turns, as canvas fractions; negative means its own centre. */
+        val pivotX: Float = -1f, val pivotY: Float = -1f,
+        override val tap: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
+
+    /** A ring of small marks (clock ticks, a battery meter): [count] marks of [w] x [h] canvas-height fractions around a circle of diameter [size]. [value] names a 0..100 variable that lights that share of them; empty lights all. */
+    data class Ticks(
+        override val x: Float, override val y: Float, val size: Float, val count: Int, val w: Float, val h: Float, val color: Ink,
+        val round: Boolean = false, val value: String = "", override val alpha: Float = 1f,
+    ) : Layer {
+        override val rotate: Float get() = 0f
+        override fun at(x: Float, y: Float) = copy(x = x, y = y)
+    }
 
     /** A progress ring; `value` names a variable holding 0..100. */
     data class Ring(
@@ -61,6 +82,16 @@ sealed interface Layer {
         override val rotate: Float get() = 0f
         override fun at(x: Float, y: Float) = copy(x = x, y = y)
     }
+
+    /**
+     * An icon from the bundled catalogue (`set:name`, e.g. `iconoir:heart`, `phosphor-fill:cat`, `material:alarm`), or `app:<package>` for an
+     * installed app's own icon. [icon] may name a variable (`material:{battery_icon}`) so it changes with the phone. A square of [size] x the
+     * canvas height. [weight] scales the line of an outline set.
+     */
+    data class Icon(
+        val icon: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
+        val weight: Float = 1f, override val rotate: Float = 0f, override val alpha: Float = 1f, override val tap: String = "",
+    ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A month grid for today's month: weekday initials, the days, and today in a bubble. [w] and [h] are the grid's size. */
     data class Calendar(
@@ -77,7 +108,9 @@ sealed interface Layer {
         val kind: ShapeKind = ShapeKind.RECT, val radius: Float = 0f, val border: Ink? = null, val borderWidth: Float = 0f,
         val shadow: Float = 0f, override val rotate: Float = 0f, override val alpha: Float = 1f,
         /** A picture that ships inside the design (an imported widget's bitmap), as a path under the design's folder. Wins over [param]. */
-        val src: String = "",
+        val src: String = "", override val tap: String = "",
+        /** Paint the picture one colour (an imported widget's "colorize"). */
+        val tint: Ink? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
@@ -110,11 +143,11 @@ data class Template(
     private val bitmapClocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { !it.isNative(this) }
 
     /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
-    val ticksEveryMinute: Boolean get() = bitmapClocks.any { MINUTE_FIELDS.containsMatchIn(it.format) }
+    val ticksEveryMinute: Boolean get() = bitmapClocks.any { MINUTE_FIELDS.containsMatchIn(it.format) } || layers.any { it is Layer.Shape && it.spin.isNotEmpty() }
 
     /** True when the bitmap shows something that changes: it must be redrawn on a schedule. */
     val needsRedraw: Boolean
-        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Ring || it is Layer.Calendar || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
+        get() = bitmapClocks.isNotEmpty() || layers.any { it is Layer.Shape && it.spin.isNotEmpty() } || layers.any { it is Layer.Ring || it is Layer.Calendar || (it is Layer.Icon && it.icon.contains('{')) || (it is Layer.Text && VARIABLE.containsMatchIn(it.text)) }
 
     /** Resolve an [Ink] to ARGB. An unknown role is hot magenta so a typo is visible, never invisible. */
     fun color(ink: Ink): Int = if (ink.startsWith("@")) palette[ink.drop(1)] ?: 0xFFFF00FF.toInt() else TemplateJson.parseColor(ink) ?: 0xFFFF00FF.toInt()
@@ -132,6 +165,6 @@ data class Template(
 }
 
 /** Native only when a TextClock can do everything the layer asks: a system face, plain case and spacing, and a design that fills the widget. */
-fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && t.designAspect == null
+fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && shiftMin == 0 && t.designAspect == null
 
 const val DEFAULT_FONT = "quicksand"

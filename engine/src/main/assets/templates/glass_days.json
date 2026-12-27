@@ -4,6 +4,7 @@
  "name": "Glass days",
  "category": "Countdown",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.2,
  "bg": {
   "colors": [

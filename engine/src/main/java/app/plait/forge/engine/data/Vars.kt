@@ -17,14 +17,16 @@ object Vars {
     fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now()): Map<String, String> {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
-        return builtins(pct, today) + paramVars(params, values, today)
+        return builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
     }
 
-    fun builtins(batteryPct: Int, today: LocalDate): Map<String, String> {
+    fun builtins(batteryPct: Int, today: LocalDate, charging: Boolean = false): Map<String, String> {
         val year = today.year
         val days = if (today.isLeapYear) 366 else 365
         return mapOf(
             "battery" to "$batteryPct", "battery_pct" to "$batteryPct%",
+            "battery_icon" to app.plait.forge.engine.icons.Icons.batteryIcon(batteryPct),
+            "charge_icon" to if (charging) "battery_charging_full" else app.plait.forge.engine.icons.Icons.batteryIcon(batteryPct),
             "year_pct" to "${today.dayOfYear * 100 / days}", "year" to "$year",
             "day_of_year" to "${today.dayOfYear}", "days_left_in_year" to "${days - today.dayOfYear}",
         )
@@ -57,7 +59,7 @@ object Vars {
 
     /** What a native clock layer shows, for previews that cannot use a TextClock. */
     fun clockText(ctx: Context, l: app.plait.forge.engine.spec.Layer.Clock, now: Date = Date()): String =
-        clockText(if (android.text.format.DateFormat.is24HourFormat(ctx)) l.format24 else l.format, now)
+        clockText(if (android.text.format.DateFormat.is24HourFormat(ctx)) l.format24 else l.format, if (l.shiftMin == 0) now else Date(now.time + l.shiftMin * 60_000L))
 
     fun clockText(format: String, now: Date = Date()): String =
         runCatching { SimpleDateFormat(format, Locale.getDefault()).format(now) }.getOrDefault(format)

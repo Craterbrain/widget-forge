@@ -39,6 +39,18 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
   Per widget: a Monet swatch, a Pick swatch (any colour) and the design's own colourways. The app UI follows a custom colour through a new optional
   `colorScheme` parameter on `PlaitTheme` (**uncommitted change in `~/Projects/plait-design`**). Widgets in Monet redraw every 15 min so they follow the wallpaper and light/dark;
   opening the app refreshes them at once. The launcher icon is adaptive with a monochrome layer (themed icons). Not yet: icon packs / shortcuts in Monet.
+- **M2.7 Icons, KWGT depth, icon changer (2026-12-26).**
+  *Icons:* 4,700 icons in six styles (Iconoir outline/solid, Phosphor rounded/bubbly, Material rounded/solid; `tools/make_icons.py`), an `icon` layer (stroke or fill,
+  line weight, tint, tilt), any installed app's own icon, icons that follow the battery (`{battery_icon}`, `{charge_icon}`), and **tap actions** on icons, images and shapes:
+  open an app, call or message a number (`tel:{phone}` reads a field filled in when adding the widget), a website, or camera, alarms, calendar, maps, settings...
+  Editor: picker with search and a My apps tab; "when tapped" chooser. A tap on the camera icon of a placed widget opens the camera (emulator).
+  *KWGT:* numeric formula evaluator (`gv`, `si`, `if`, `mu`, arithmetic) so presets that size everything from a `side` global import correctly; colours from globals and `ce(alpha)`;
+  analog hands (rotating containers, pivot, hour/minute; second hands are left out), tick rings, triangles/hexagons/arcs/slices, `df(x, r1m)` time offsets, merged live
+  date patterns, caps and spacing, anchors, padding shift, Material icon names mapped to our catalogue, `colorize` tint, a text with no expression = the time.
+  Corpus (54 presets, 3 authors): 52 import. Left out and reported: weather/music (no data yet), formula-chosen pictures/icons, PATH shapes, second hands.
+  *Icon changer* (Icons tab): pick apps, a shape (rounded, circle, flower, hexagon, heart, arch), a look (original, glyph from the app's themed/monochrome layer, bold) and Monet or a colour;
+  each becomes a pinned shortcut with a generated icon (works on any launcher; the system asks about each, and the app asks the next on return).
+  *Not done:* exporting a real icon-pack APK (Blueprint-style, for launchers that apply packs), applying packs to all apps at once, a credits screen for `NOTICE.md`.
 - **M3 Content layers.** Icon layer (Iconoir/Tabler SVG paths), photo slideshow/flip, gradients on text, more fonts, imported-font picker.
 - **M4 Data sources (each opt-in).** Countdown done as params; calendar/schedule (READ_CALENDAR), music (MediaSession), steps (Health Connect), weather (Open-Meteo).
 - **M5 Share.** `.forge` pack = zip(spec + assets); git-hosted catalog; export of your own designs.
@@ -47,7 +59,7 @@ that behave like real widgets. Reference teardown: `../widgetclub-teardown/FINDI
 
 ## Widget Club look (from its Play screenshots and the bundled previews)
 Photo-first designs, glass cards over photos, polaroid stacks, heart/arch/flower photo crops, CD and vinyl discs, retro TV, iPod, serif month calendars, themed packs
-(coquette cherries, ocean, cottage, kawaii, starry night). 52 designs now; the new ones need a photo param (placeholder heart until chosen). Not yet: music players
+(coquette cherries, ocean, cottage, kawaii, starry night). 59 designs now (icons, analog clocks, docks); the photo ones need a photo param (placeholder heart until chosen). Not yet: music players
 (need M4), animated GIF/aquarium widgets, 3D glossy stickers, weather.
 
 ## Known gaps today

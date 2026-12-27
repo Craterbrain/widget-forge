@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Spacer
 import app.plait.design.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.render.Assets
@@ -109,7 +110,7 @@ fun AlignRow(current: Align, onPick: (Align) -> Unit) =
 
 /** The controls for the selected layer. [edit] replaces layer [index] with what the lambda returns, merging fast changes into one undo step. */
 @Composable
-fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit) {
+fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit, addTextParam: (Int) -> Unit, changeIcon: () -> Unit = {}) {
     val l = t.layers.getOrNull(index)
     if (l == null) { Text("Tap something on the widget to edit it, or add a layer.", color = MaterialTheme.colorScheme.onSurfaceVariant); return }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,14 +144,45 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
             is Layer.Shape -> {
                 ShapeKindRow(l.kind) { k -> edit("kind") { (it as Layer.Shape).copy(kind = k) } }
                 ColorRow("Fill", l.fill.inks().first(), t) { c -> edit("fill") { s -> (s as Layer.Shape).copy(fill = when (val f = s.fill) { is Fill.Linear -> f.copy(colors = listOf(c) + f.colors.drop(1)); else -> Fill.Solid(c) }) } }
+                if (l.kind == ShapeKind.ARC || l.kind == ShapeKind.SLICE) SliderRow("Sweep", l.sweep, 10f..360f, { v -> edit("sweep") { (it as Layer.Shape).copy(sweep = v) } }) { "${it.toInt()}°" }
                 SliderRow("Width", l.w, 0.05f..1.5f, { v -> edit("w") { (it as Layer.Shape).copy(w = v) } })
                 SliderRow("Height", l.h, 0.05f..1.5f, { v -> edit("h") { (it as Layer.Shape).copy(h = v) } })
                 if (l.kind == ShapeKind.RECT) SliderRow("Corners", l.radius, 0f..0.5f, { v -> edit("radius") { (it as Layer.Shape).copy(radius = v) } })
                 ColorRow("Outline", l.stroke ?: "@accent", t) { c -> edit("stroke") { s -> (s as Layer.Shape).copy(stroke = c, strokeWidth = if (s.strokeWidth == 0f) 0.012f else s.strokeWidth) } }
                 SliderRow("Outline size", l.strokeWidth, 0f..0.05f, { v -> edit("sw") { (it as Layer.Shape).copy(strokeWidth = v) } })
                 SliderRow("Shadow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Shape).copy(shadow = v) } })
-                SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Shape).copy(rotate = v) } }) { "${it.toInt()}°" }
+                SliderRow("Tilt", l.rotate, -180f..180f, { v -> edit("rotate") { (it as Layer.Shape).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Shape).copy(alpha = v) } })
+                Text("Turns with the clock (an analog hand)", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("" to "No", "hour" to "Hour hand", "minute" to "Minute hand").forEach { (v, n) ->
+                        PlaitFilterChip(n, l.spin == v, { edit("spin") { (it as Layer.Shape).copy(spin = v, pivotX = if (v.isEmpty()) -1f else 0.5f, pivotY = if (v.isEmpty()) -1f else 0.5f) } })
+                    }
+                }
+                if (l.spin.isNotEmpty()) Text("Make it point up from the middle of the widget; it turns about the middle.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TapEditor(l.tap) { spec -> edit("tap") { (it as Layer.Shape).copy(tap = spec) } }
+            }
+            is Layer.Icon -> {
+                val isApp = l.icon.startsWith("app:")
+                PlaitTonalButton(changeIcon, Modifier.fillMaxWidth()) {
+                    IconGlyph(l.icon, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Change icon")
+                }
+                SliderRow("Size", l.size, 0.05f..0.9f, { v -> edit("size") { (it as Layer.Icon).copy(size = v) } })
+                if (!isApp) ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
+                if (l.icon.substringBefore(':') in setOf("iconoir")) SliderRow("Line weight", l.weight, 0.5f..2.5f, { v -> edit("weight") { (it as Layer.Icon).copy(weight = v) } })
+                SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Icon).copy(rotate = v) } }) { "${it.toInt()}°" }
+                SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Icon).copy(alpha = v) } })
+                TapEditor(l.tap) { spec -> edit("tap") { (it as Layer.Icon).copy(tap = spec) } }
+            }
+            is Layer.Ticks -> {
+                Text("A ring of marks: clock ticks, or a meter that fills as the battery does.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                SliderRow("Marks", l.count.toFloat(), 4f..72f, { v -> edit("count") { (it as Layer.Ticks).copy(count = v.toInt()) } }) { "${it.toInt()}" }
+                SliderRow("Size", l.size, 0.2f..1.4f, { v -> edit("size") { (it as Layer.Ticks).copy(size = v) } })
+                SliderRow("Mark width", l.w, 0.004f..0.06f, { v -> edit("w") { (it as Layer.Ticks).copy(w = v) } })
+                SliderRow("Mark length", l.h, 0.01f..0.15f, { v -> edit("h") { (it as Layer.Ticks).copy(h = v) } })
+                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Ticks).copy(color = c) } }
+                PlaitSwitchRow("Round ends", l.round) { v -> edit("round") { (it as Layer.Ticks).copy(round = v) } }
+                PlaitSwitchRow("Fill with the battery", l.value == "battery") { v -> edit("value") { (it as Layer.Ticks).copy(value = if (v) "battery" else "") } }
             }
             is Layer.Calendar -> {
                 Text("This month, with today in a bubble.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -191,8 +223,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
 @Composable
 fun ShapeKindRow(current: ShapeKind, onPick: (ShapeKind) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(ShapeKind.RECT to "Rounded", ShapeKind.ELLIPSE to "Circle", ShapeKind.HEART to "Heart", ShapeKind.ARCH to "Arch", ShapeKind.SCALLOP to "Flower")
-            .forEach { (k, n) -> PlaitFilterChip(n, current == k, { onPick(k) }) }
+        ShapeKind.entries.forEach { k -> PlaitFilterChip(if (k == ShapeKind.RECT) "Rounded" else k.label, current == k, { onPick(k) }) }
     }
 
 @Composable

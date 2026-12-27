@@ -4,6 +4,7 @@
  "name": "Photo card",
  "category": "Photos",
  "size": "large",
+ "designAspect": 1.0,
  "radius": 0.1,
  "bg": {
   "colors": [

@@ -1,0 +1,38 @@
+{
+ "iconoir": {
+  "label": "Outline",
+  "license": "MIT (c) 2021 Luca Burgio",
+  "source": "https://github.com/iconoir-icons/iconoir",
+  "icons": 1383
+ },
+ "iconoir-solid": {
+  "label": "Solid",
+  "license": "MIT (c) 2021 Luca Burgio",
+  "source": "https://github.com/iconoir-icons/iconoir",
+  "icons": 288
+ },
+ "phosphor": {
+  "label": "Rounded",
+  "license": "MIT (c) 2023 Phosphor Icons",
+  "source": "https://github.com/phosphor-icons/core",
+  "icons": 778
+ },
+ "phosphor-fill": {
+  "label": "Filled",
+  "license": "MIT (c) 2023 Phosphor Icons",
+  "source": "https://github.com/phosphor-icons/core",
+  "icons": 778
+ },
+ "material": {
+  "label": "Rounded",
+  "license": "Apache-2.0 (c) Google",
+  "source": "https://github.com/google/material-design-icons",
+  "icons": 239
+ },
+ "material-fill": {
+  "label": "Filled",
+  "license": "Apache-2.0 (c) Google",
+  "source": "https://github.com/google/material-design-icons",
+  "icons": 239
+ }
+}

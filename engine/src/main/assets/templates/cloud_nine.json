@@ -4,6 +4,7 @@
  "name": "Cloud nine",
  "category": "Clocks",
  "size": "large",
+ "designAspect": 1.0,
  "radius": 0.14,
  "bg": {
   "colors": [

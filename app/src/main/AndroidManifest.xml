@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- to list the apps a person can put on a widget (launcher apps only, not every package) -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    </queries>
+
     <application
         android:label="Widget Forge"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"

@@ -120,3 +120,118 @@ class KwgtImportTest {
         assertTrue(r.files.keys.none { it.contains("..") })
     }
 }
+
+class KwgtImportMoreTest {
+    private val U = KwgtImport.UNIT
+    private fun zip(files: Map<String, ByteArray>): ByteArray {
+        val b = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(b).use { z -> files.forEach { (n, d) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(d); z.closeEntry() } }
+        return b.toByteArray()
+    }
+    private fun import(root: String, globals: String = "{}", w: Int = 400, h: Int = 400, hasIcon: (String) -> Boolean = { true }) =
+        KwgtImport.import(zip(mapOf("preset.json" to """{"preset_info":{"width":$w,"height":$h},"preset_root":{"internal_type":"RootLayerModule","globals_list":$globals,"viewgroup_items":[$root]}}""".toByteArray())), hasIcon = hasIcon)
+
+    @Test fun mixedDatesAndWordsStayOneLivePattern() {
+        val c = import("""{"internal_type":"TextModule","text_expression":"${'$'}df(EEE)${'$'} the ${'$'}df(d)${'$'}"}""").template.layers.single() as Layer.Clock
+        assertEquals("EEE' the 'd", c.format)
+    }
+
+    @Test fun upperCaseWrapperBecomesCaps() {
+        val c = import("""{"internal_type":"TextModule","text_expression":"${'$'}tc(up, df(MMM))${'$'}"}""").template.layers.single() as Layer.Clock
+        assertTrue(c.caps); assertEquals("MMM", c.format)
+    }
+
+    @Test fun anOffsetDateIsTheNextOrPreviousMinute() {
+        val next = import("""{"internal_type":"TextModule","text_expression":"${'$'}df(mm, r1m)${'$'}"}""").template.layers.single() as Layer.Clock
+        val prev = import("""{"internal_type":"TextModule","text_expression":"${'$'}df(mm, a1m)${'$'}"}""").template.layers.single() as Layer.Clock
+        assertEquals(1, next.shiftMin); assertEquals(-1, prev.shiftMin); assertEquals("mm", next.format)
+    }
+
+    @Test fun aTextWithNoExpressionShowsTheTime() {
+        val c = import("""{"internal_type":"TextModule","text_size":50}""").template.layers.single() as Layer.Clock
+        assertEquals("hh:mm", c.format)
+    }
+
+    @Test fun sizesFollowGlobalsAndFormulas() {
+        // side = the smaller of the canvas sides, in units; a shape as wide as `side` fills it
+        val g = """{"side":{"type":"NUMBER","toggles":10,"global_formula":"${'$'}if(si(rwidth)>si(rheight), si(rheight), si(rwidth))${'$'}"}}"""
+        val r = import("""{"internal_type":"ShapeModule","shape_type":"CIRCLE","shape_width":5,"internal_toggles":{"shape_width":100},"internal_globals":{"shape_width":"side"}}""", g, 400, 600)
+        val s = r.template.layers.single() as Layer.Shape
+        assertEquals(1f, s.w, 0.01f) // the full width of a 400 x 600 canvas
+    }
+
+    @Test fun coloursFollowGlobalsAndKeepTheirTransparency() {
+        val g = """{"fg":{"type":"COLOR","toggles":10,"global_formula":"${'$'}if(si(darkmode)=1, #FFFFFFFF, #FF1B1B1D)${'$'}"},"soft":{"type":"COLOR","toggles":10,"global_formula":"${'$'}ce(gv(fg), alpha, 50)${'$'}"}}"""
+        val r = import("""{"internal_type":"ShapeModule","shape_width":10,"shape_height":10,"internal_toggles":{"paint_color":100},"internal_globals":{"paint_color":"soft"}}""", g)
+        val fill = (r.template.layers.single() as Layer.Shape).fill as Fill.Solid
+        assertEquals(0x80FFFFFF.toInt(), r.template.color(fill.color))
+    }
+
+    @Test fun analogHandsTurnAboutTheirContainer() {
+        val hand = """{"internal_type":"OverlapLayerModule","config_rotate_mode":"CLOCK_MINUTE","viewgroup_items":[
+            {"internal_type":"ShapeModule","shape_type":"RECT","shape_width":10,"shape_height":100,"position_padding_bottom":90}]}"""
+        val s = import(hand).template.layers.single() as Layer.Shape
+        assertEquals("minute", s.spin)
+        assertEquals(0.5f, s.pivotX, 0.001f); assertEquals(0.5f, s.pivotY, 0.001f) // the container's middle
+        assertTrue("the hand reaches up from the pivot", s.y < 0.5f)
+        assertTrue(import(hand).template.ticksEveryMinute)
+    }
+
+    @Test fun secondHandsAreLeftOutAndSaid() {
+        val r = import("""{"internal_type":"OverlapLayerModule","config_rotate_mode":"CLOCK_SECOND","viewgroup_items":[{"internal_type":"ShapeModule","shape_width":10,"shape_height":10}]}
+            ,{"internal_type":"ShapeModule","shape_width":5,"shape_height":5}""")
+        assertEquals(1, r.template.layers.size)
+        assertTrue(r.notes.any { it.text.contains("Second hands") })
+    }
+
+    @Test fun moreShapesAndTicks() {
+        val r = import("""{"internal_type":"ShapeModule","shape_type":"EXAGON","shape_width":10,"shape_height":10},
+            {"internal_type":"ShapeModule","shape_type":"TRIANGLE","shape_width":10,"shape_height":10},
+            {"internal_type":"ShapeModule","shape_type":"ARC","shape_width":50,"shape_height":50,"shape_angle":90,"paint_stroke":4},
+            {"internal_type":"ProgressModule","style_style":"CIRCLE","progress_mode":"SHAPES","progress_progress":"CUSTOM","progress_count":12,"progress_max":12,"progress_level":12,"style_size":100,"style_width":2,"style_height":8}""")
+        val kinds = r.template.layers.filterIsInstance<Layer.Shape>().map { it.kind }
+        assertEquals(listOf(ShapeKind.HEXAGON, ShapeKind.TRIANGLE, ShapeKind.ARC), kinds)
+        assertEquals(90f, r.template.layers.filterIsInstance<Layer.Shape>().last().sweep, 0.01f)
+        assertEquals(12, r.template.layers.filterIsInstance<Layer.Ticks>().single().count)
+    }
+
+    @Test fun materialNamesBecomeIconsWhenOurCatalogueHasThem() {
+        val has = { id: String -> id == "material-fill:skip_next" }
+        val ok = import("""{"internal_type":"FontIconModule","icon_icon":"skip_next","icon_size":30}""", hasIcon = has).template.layers.single() as Layer.Icon
+        assertEquals("material-fill:skip_next", ok.icon)
+        assertTrue(runCatching { import("""{"internal_type":"FontIconModule","icon_icon":"nonexistent_icon"}""", hasIcon = has) }.isFailure)
+    }
+}
+
+class IconSpecTest {
+    @Test fun iconAndTicksRoundTrip() {
+        val t = TemplateJson.parse("x", """{"name":"x","palette":{"ink":"#000"},"layers":[
+            {"type":"icon","icon":"iconoir:heart","x":0.3,"y":0.4,"size":0.2,"color":"@ink","weight":1.4,"tap":"tel:+15551234"},
+            {"type":"ticks","x":0.5,"y":0.5,"size":0.9,"count":60,"w":0.004,"h":0.02,"color":"@ink","round":true},
+            {"type":"hexagon","x":0.5,"y":0.5,"w":0.3,"h":0.3,"fill":"@ink","spin":"hour","pivotX":0.5,"pivotY":0.5}]}""").template!!
+        val again = TemplateJson.parse("x", TemplateJson.toJson(t)).template!!
+        assertEquals(t.layers, again.layers)
+        assertEquals("tel:+15551234", (again.layers[0] as Layer.Icon).tap)
+    }
+
+    @Test fun tapActionsAcceptOnlyWhatTheyKnow() {
+        val v = app.plait.forge.engine.icons.TapActions
+        assertTrue(v.valid("act:camera")); assertTrue(v.valid("app:com.example.x")); assertTrue(v.valid("tel:+1 (555) 123-4567")); assertTrue(v.valid("url:https://example.org/x"))
+        assertFalse(v.valid("act:nuke")); assertFalse(v.valid("tel:abc")); assertFalse(v.valid("url:javascript:alert(1)")); assertFalse(v.valid("url:file:///etc/passwd")); assertFalse(v.valid("content://x")); assertFalse(v.valid(""))
+    }
+
+    @Test fun theBundledCatalogueIsWellFormed() {
+        val dir = java.io.File("src/main/assets/icons")
+        val sets = dir.listFiles { f -> f.name.endsWith(".json") && f.name != "LICENSES.json" }!!
+        assertTrue("six icon sets", sets.size >= 6)
+        for (f in sets) {
+            val o = org.json.JSONObject(f.readText()); val icons = o.getJSONObject("icons")
+            assertTrue("${f.name} has icons", icons.length() > 100)
+            assertEquals(4, o.getJSONArray("vb").length())
+            assertTrue(o.getString("license").isNotBlank())
+            icons.keys().forEach { k -> val d = icons.getString(k); assertTrue("${f.name}/$k", d.startsWith("M") || d.startsWith("m")) }
+        }
+        val lic = org.json.JSONObject(java.io.File(dir, "LICENSES.json").readText())
+        assertEquals(sets.map { it.nameWithoutExtension }.toSet(), lic.keys().asSequence().toSet())
+    }
+}

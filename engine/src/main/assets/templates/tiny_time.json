@@ -4,6 +4,7 @@
  "name": "Tiny time",
  "category": "Clocks",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.3,
  "bg": {
   "colors": [

@@ -4,6 +4,7 @@
  "name": "Being together",
  "category": "Countdown",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.18,
  "bg": {
   "colors": [

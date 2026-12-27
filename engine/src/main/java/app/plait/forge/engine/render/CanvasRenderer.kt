@@ -5,9 +5,10 @@ import android.graphics.*
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.spec.*
 import java.util.Locale
+import app.plait.forge.engine.icons.Icons
 
 /** What a render needs besides the template: variable values and the photos the person chose. */
-class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap())
+class RenderInput(val vars: Map<String, String>, val photos: Map<String, String> = emptyMap(), val now: java.util.Calendar = java.util.Calendar.getInstance())
 
 /** Draws a template onto a canvas. One path serves the gallery, the editor and widgets, so they cannot disagree. */
 object CanvasRenderer {
@@ -44,13 +45,20 @@ object CanvasRenderer {
         for (l in t.layers) {
             p.reset(); p.isAntiAlias = true
             c.save()
-            if (l.rotate != 0f) c.rotate(l.rotate, l.x * w, l.y * h)
+            val spin = spinAngle(l, input.now)
+            if (l.rotate != 0f || spin != 0f) {
+                val s = l as? Layer.Shape
+                val px = if (s != null && s.pivotX >= 0f) s.pivotX * w else l.x * w; val py = if (s != null && s.pivotY >= 0f) s.pivotY * h else l.y * h
+                c.rotate(l.rotate + spin, px, py)
+            }
             when (l) {
                 is Layer.Text -> text(ctx, c, p, t, interpolate(l.text, input.vars), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, l.shadow, w, h, null, l.caps, l.spacing)
                 is Layer.Clock -> if (!(nativeClocks && l.isNative(t))) text(ctx, c, p, t, Vars.clockText(ctx, l), l.x, l.y, l.size, l.color, l.font, l.align, l.alpha, 0f, w, h, null, l.caps, l.spacing)
                 is Layer.Shape -> shape(c, p, t, l, w, h)
                 is Layer.Ring -> ring(c, p, t, l, input.vars, w, h)
                 is Layer.Calendar -> calendar(ctx, c, p, t, l, w, h)
+                is Layer.Icon -> icon(ctx, c, t, l, input.vars, w, h)
+                is Layer.Ticks -> ticks(c, p, t, l, input.vars, w, h)
                 is Layer.Image -> image(ctx, c, p, t, l, input, w, h)
             }
             c.restore()
@@ -108,15 +116,35 @@ object CanvasRenderer {
         p.alpha = (255 * l.alpha).toInt()
         if (l.shadow > 0f) p.setShadowLayer(l.shadow * h, 0f, l.shadow * h * 0.4f, 0x44000000)
         val rr = l.radius * minOf(rect.width(), rect.height())
-        if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, p) else c.drawPath(shapePath(l.kind, rect, rr), p)
+        if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, p) else if (l.kind != ShapeKind.ARC) c.drawPath(shapePath(l.kind, rect, rr, l.sweep), p)
         if (l.stroke != null && l.strokeWidth > 0f) {
             val s = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = l.strokeWidth * minOf(w, h); color = t.color(l.stroke); alpha = (255 * l.alpha).toInt() }
-            if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, s) else c.drawPath(shapePath(l.kind, rect, rr), s)
+            if (l.kind == ShapeKind.RECT) c.drawRoundRect(rect, rr, rr, s) else c.drawPath(shapePath(l.kind, rect, rr, l.sweep), s)
+        }
+    }
+
+    /** How far a clock-driven layer has turned: an hour hand moves through the hour, a minute hand by the minute. */
+    fun spinAngle(l: Layer, now: java.util.Calendar): Float {
+        val spin = (l as? Layer.Shape)?.spin ?: return 0f
+        val h = now.get(java.util.Calendar.HOUR); val m = now.get(java.util.Calendar.MINUTE)
+        return when (spin) { "hour" -> (h + m / 60f) * 30f; "minute" -> m * 6f; else -> 0f }
+    }
+
+    private fun ticks(c: Canvas, p: Paint, t: Template, l: Layer.Ticks, vars: Map<String, String>, w: Int, h: Int) {
+        val cx = l.x * w; val cy = l.y * h; val r = l.size * h / 2; val tw = l.w * h; val th = l.h * h
+        val lit = if (l.value.isEmpty()) l.count else Math.round(l.count * ((vars[l.value]?.toFloatOrNull() ?: 0f).coerceIn(0f, 100f)) / 100f)
+        val col = t.color(l.color)
+        for (i in 0 until l.count) {
+            p.color = col; p.alpha = ((if (i < lit) 255 else 64) * l.alpha).toInt()
+            c.save(); c.rotate(360f * i / l.count, cx, cy)
+            val rect = RectF(cx - tw / 2, cy - r, cx + tw / 2, cy - r + th)
+            if (l.round) c.drawRoundRect(rect, tw / 2, tw / 2, p) else c.drawRect(rect, p)
+            c.restore()
         }
     }
 
     /** The outline of a shape inside [r]: a rounded box, a circle, a heart, an arch (a window) or a scalloped flower. */
-    fun shapePath(kind: ShapeKind, r: RectF, radius: Float): Path = Path().apply {
+    fun shapePath(kind: ShapeKind, r: RectF, radius: Float, sweep: Float = 360f): Path = Path().apply {
         val w = r.width(); val h = r.height()
         when (kind) {
             ShapeKind.RECT -> addRoundRect(r, radius, radius, Path.Direction.CW)
@@ -134,6 +162,15 @@ object CanvasRenderer {
                 arcTo(RectF(r.left, r.top, r.right, r.top + w), 180f, 180f, false)
                 lineTo(r.right, r.bottom); close()
             }
+            ShapeKind.TRIANGLE -> { moveTo(r.centerX(), r.top); lineTo(r.right, r.bottom); lineTo(r.left, r.bottom); close() }
+            ShapeKind.RTRIANGLE -> { moveTo(r.left, r.top); lineTo(r.right, r.bottom); lineTo(r.left, r.bottom); close() }
+            ShapeKind.HEXAGON -> {
+                val cx = r.centerX(); val cy = r.centerY(); val rx = w / 2; val ry = h / 2
+                for (i in 0 until 6) { val a = Math.toRadians(60.0 * i - 90); val x = cx + (Math.cos(a) * rx).toFloat(); val y = cy + (Math.sin(a) * ry).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }
+                close()
+            }
+            ShapeKind.ARC -> arcTo(r, -90f, sweep.coerceIn(0f, 360f), true)
+            ShapeKind.SLICE -> { moveTo(r.centerX(), r.centerY()); arcTo(r, -90f, sweep.coerceIn(0f, 360f), false); close() }
             ShapeKind.SCALLOP -> {
                 // eight bumps round a circle, merged into one outline
                 val n = 8; val cx = r.centerX(); val cy = r.centerY(); val rr = minOf(w, h) / 2
@@ -145,6 +182,18 @@ object CanvasRenderer {
                     op(b, Path.Op.UNION)
                 }
             }
+        }
+    }
+
+    private fun icon(ctx: Context, c: Canvas, t: Template, l: Layer.Icon, vars: Map<String, String>, w: Int, h: Int) {
+        val id = interpolate(l.icon, vars)
+        val box = l.size * h
+        val color = t.color(l.color).let { (it and 0x00FFFFFF) or ((((it ushr 24) * l.alpha).toInt()) shl 24) }
+        if (id.startsWith("app:")) { Icons.drawApp(ctx, c, id.drop(4), l.x * w, l.y * h, box, (255 * l.alpha).toInt()); return }
+        if (!Icons.draw(ctx, c, id, l.x * w, l.y * h, box, color, l.weight)) {
+            // an icon the catalogue no longer has: a small outline square, so the gap is visible and findable
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = box * 0.06f; this.color = color }
+            c.drawRoundRect(l.x * w - box / 3, l.y * h - box / 3, l.x * w + box / 3, l.y * h + box / 3, box * .1f, box * .1f, p)
         }
     }
 
@@ -210,6 +259,7 @@ object CanvasRenderer {
             val dw = bmp.width * s; val dh = bmp.height * s
             val dst = RectF(rect.centerX() - dw / 2, rect.centerY() - dh / 2, rect.centerX() + dw / 2, rect.centerY() + dh / 2)
             p.alpha = (255 * l.alpha).toInt(); p.isFilterBitmap = true
+            if (l.tint != null) p.colorFilter = PorterDuffColorFilter(t.color(l.tint), PorterDuff.Mode.SRC_IN)
             c.drawBitmap(bmp, null, dst, p)
         } else {
             val a = t.palette["accent"] ?: 0xFFB0B0C0.toInt(); val b = t.palette["bg2"] ?: 0xFFE0E0EA.toInt()

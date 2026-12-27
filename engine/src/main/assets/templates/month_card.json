@@ -4,6 +4,7 @@
  "name": "Month card",
  "category": "Dates",
  "size": "large",
+ "designAspect": 1.0,
  "radius": 0.12,
  "bg": {
   "colors": [

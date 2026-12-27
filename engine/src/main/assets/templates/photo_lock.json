@@ -4,6 +4,7 @@
  "name": "Lock screen",
  "category": "Clocks",
  "size": "large",
+ "designAspect": 1.0,
  "radius": 0.1,
  "bg": {
   "colors": [

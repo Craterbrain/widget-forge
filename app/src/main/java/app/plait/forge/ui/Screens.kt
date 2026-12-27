@@ -171,7 +171,7 @@ private fun pin(ctx: Context, t: Template, inst: Instance) {
     mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
 }
 
-private val CATEGORIES = listOf("All", "Clocks", "Dates", "Photos", "Countdown", "Notes", "Battery")
+private val CATEGORIES = listOf("All", "Clocks", "Photos", "Icons", "Dates", "Countdown", "Notes", "Battery")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,10 +191,12 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
             PlaitNavigationBar {
                 PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Library")
                 PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Favorite, "Mine")
+                PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Apps, "Icons")
             }
         },
         floatingActionButton = { if (tab == 1) PlaitFab(PlaitIcon.Add, onNew, text = "New design") },
     ) { pad ->
+        if (tab == 2) { Box(Modifier.padding(pad)) { IconChangerScreen() }; return@Scaffold }
         Column(Modifier.padding(pad)) {
             val list = if (tab == 0) builtIn.filter { category == "All" || it.category == category } else mine
             if (tab == 0) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }

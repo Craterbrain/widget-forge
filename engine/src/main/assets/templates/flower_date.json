@@ -4,6 +4,7 @@
  "name": "Flower date",
  "category": "Dates",
  "size": "small",
+ "designAspect": 1.0,
  "radius": 0.22,
  "bg": {
   "colors": [

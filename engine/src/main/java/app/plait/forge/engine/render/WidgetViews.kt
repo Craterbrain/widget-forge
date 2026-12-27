@@ -51,12 +51,44 @@ object WidgetViews {
         val rv = RemoteViews(ctx.packageName, R.layout.forge_widget)
         rv.setImageViewBitmap(R.id.forge_art, bmp)
         if (onTap != null) rv.setOnClickPendingIntent(R.id.forge_root, onTap)
+        placeTaps(ctx, t, rv, size, input.vars)
         for ((face, clocks) in t.clocks.groupBy { it.font }) {
             val nested = RemoteViews(ctx.packageName, FaceLayouts.layout(face))
             clocks.take(TemplateJson.MAX_CLOCKS_PER_FONT).forEachIndexed { i, c -> place(ctx, t, nested, FaceLayouts.slotIds[i], c, size) }
             rv.addView(R.id.forge_clocks, nested)
         }
         return rv
+    }
+
+    private val TAPS = intArrayOf(R.id.tap0, R.id.tap1, R.id.tap2, R.id.tap3, R.id.tap4, R.id.tap5)
+    const val MAX_TAPS = 6
+
+    /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
+    private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>) {
+        val dp = TypedValue.COMPLEX_UNIT_DIP
+        // the design may sit in a smaller box centred in the widget
+        val a = t.designAspect
+        val bw = if (a != null) minOf(size.width, size.height * a) else size.width
+        val bh = if (a != null) bw / a else size.height
+        val ox = (size.width - bw) / 2; val oy = (size.height - bh) / 2
+        var n = 0
+        for (l in t.layers) {
+            if (n >= MAX_TAPS) break
+            if (l.tap.isEmpty()) continue
+            val pi = app.plait.forge.engine.icons.TapActions.pending(ctx, interpolate(l.tap, vars)) ?: continue
+            val (w, h) = when (l) {
+                is Layer.Icon -> (l.size * bh).coerceAtLeast(40f) to (l.size * bh).coerceAtLeast(40f) // never smaller than a finger
+                is Layer.Image -> maxOf(l.w * bw, 40f) to maxOf(l.h * bh, 40f)
+                is Layer.Shape -> maxOf(l.w * bw, 40f) to maxOf(l.h * bh, 40f)
+                else -> continue
+            }
+            val id = TAPS[n++]
+            rv.setViewVisibility(id, View.VISIBLE)
+            rv.setViewLayoutWidth(id, w, dp); rv.setViewLayoutHeight(id, h, dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, ox + l.x * bw - w / 2, dp)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, oy + l.y * bh - h / 2, dp)
+            rv.setOnClickPendingIntent(id, pi)
+        }
     }
 
     private fun place(ctx: Context, t: Template, rv: RemoteViews, id: Int, c: Layer.Clock, size: SizeF) {
