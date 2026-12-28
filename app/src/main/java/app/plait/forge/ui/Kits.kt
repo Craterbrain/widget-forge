@@ -66,7 +66,7 @@ class Kit(val id: String, val name: String, val styles: List<String>, val wallpa
           val scrim: Pair<Int, Float>? = null)
 
 object Kits {
-    val STYLES = listOf("All", "Cute", "Minimal", "Y2K", "Neutral", "Neon", "Dark")
+    val STYLES = listOf("All", "Cute", "Coquette", "Dreamy", "Sweet", "Y2K", "Neon", "Dark")
     val GLYPHS = listOf("chat-circle", "camera", "music-notes", "image", "envelope", "map-pin", "calendar", "heart")
     private var cache: List<Kit>? = null
 

@@ -214,5 +214,167 @@
   "url": "https://www.flickr.com/people/weyes/",
   "license": "CC BY 4.0",
   "collection": "Photographs from Linux Mint's wallpaper contests"
+ },
+ "forge_gingham_pink": {
+  "title": "Pink gingham",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_gingham_lilac": {
+  "title": "Lilac gingham",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_gingham_mint": {
+  "title": "Mint gingham",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_polka_cream": {
+  "title": "Cream polka dots",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_polka_cherry": {
+  "title": "Cherry polka dots",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_hearts_blush": {
+  "title": "Blush hearts",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_stars_night": {
+  "title": "Starry night",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_candy_stripes": {
+  "title": "Candy stripes",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_cloud_sky": {
+  "title": "Cotton clouds",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_watercolor": {
+  "title": "Watercolour blush",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_pastel_mesh": {
+  "title": "Pastel dream",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_glitter_lilac": {
+  "title": "Lilac glitter",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_glitter_pink": {
+  "title": "Pink glitter",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_daisy_butter": {
+  "title": "Butter daisies",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_checker_y2k": {
+  "title": "Y2K checker",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_satin_pink": {
+  "title": "Pink satin",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_peach_mesh": {
+  "title": "Peach sorbet",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
+ },
+ "forge_cotton_candy": {
+  "title": "Cotton candy",
+  "artist": "Widget Forge",
+  "date": "2026",
+  "credit": "Drawn by Widget Forge's tools/make_wallpapers.py",
+  "url": "",
+  "license": "CC0",
+  "collection": "Widget Forge"
  }
 }
