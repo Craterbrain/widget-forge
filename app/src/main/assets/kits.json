@@ -663,6 +663,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_hearts_blush.jpg",
+   "shape": "RECT",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_gingham_pink.jpg",
   "harmony": "analogous",
   "accent": "#87285d",
@@ -706,6 +713,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_watercolor.jpg",
+   "shape": "RECT",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_gingham_lilac.jpg",
   "harmony": "analogous",
   "accent": "#543f99",
@@ -749,6 +763,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_daisy_butter.jpg",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_gingham_mint.jpg",
   "harmony": "complement",
   "accent": "#822b6a",
@@ -792,6 +813,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "JELLY",
+   "pattern": "asset:wallpapers/forge_gingham_pink.jpg",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_polka_cream.jpg",
   "harmony": "contrast",
   "accent": "#8a235e",
@@ -804,7 +832,7 @@
    "Coquette",
    "Dark"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "cherry_date",
@@ -835,10 +863,21 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "JELLY",
+   "finish": "PALE",
+   "pattern": "",
+   "shape": "RECT",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_polka_cherry.jpg",
   "harmony": "analogous",
-  "accent": "#ffdbda",
-  "worst": 3.27
+  "accent": "#f47db9",
+  "worst": 1.98,
+  "scrim": {
+   "color": "#000000",
+   "alpha": 0.18
+  }
  },
  {
   "id": "hearts_all_over",
@@ -878,6 +917,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "FLAT",
+   "finish": "PALE",
+   "pattern": "",
+   "shape": "HEART",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_hearts_blush.jpg",
   "harmony": "analogous",
   "accent": "#8a235e",
@@ -890,7 +936,7 @@
    "Dreamy",
    "Dark"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "moon_phase",
@@ -921,10 +967,17 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "GLASS",
+   "finish": "FLAT",
+   "pattern": "",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_stars_night.jpg",
-  "harmony": "split",
-  "accent": "#ffb147",
-  "worst": 3.0,
+  "harmony": "analogous",
+  "accent": "#e484d0",
+  "worst": 1.68,
   "scrim": {
    "color": "#000000",
    "alpha": 0.18
@@ -968,6 +1021,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_polka_cream.jpg",
+   "shape": "RECT",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_candy_stripes.jpg",
   "harmony": "analogous",
   "accent": "#8a235e",
@@ -1011,6 +1071,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "GLASS",
+   "finish": "FLAT",
+   "pattern": "",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_cloud_sky.jpg",
   "harmony": "triad",
   "accent": "#87285d",
@@ -1093,7 +1160,7 @@
    "Y2K",
    "Dreamy"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "ballet_time",
@@ -1124,14 +1191,17 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_gingham_lilac.jpg",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_glitter_lilac.jpg",
-  "harmony": "split",
-  "accent": "#280f00",
-  "worst": 3.25,
-  "scrim": {
-   "color": "#ffffff",
-   "alpha": 0.3
-  }
+  "harmony": "analogous",
+  "accent": "#8a1e66",
+  "worst": 3.06
  },
  {
   "id": "pink_glitter",
@@ -1218,6 +1288,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "PALE",
+   "pattern": "asset:wallpapers/forge_polka_cherry.jpg",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_daisy_butter.jpg",
   "harmony": "split",
   "accent": "#7d2a79",
@@ -1230,7 +1307,7 @@
    "Y2K",
    "Neon"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "y2k_star",
@@ -1261,14 +1338,17 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "JELLY",
+   "pattern": "asset:wallpapers/forge_glitter_pink.jpg",
+   "shape": "RECT",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_checker_y2k.jpg",
-  "harmony": "complement",
-  "accent": "#cef034",
-  "worst": 3.11,
-  "scrim": {
-   "color": "#000000",
-   "alpha": 0.42
-  }
+  "harmony": "analogous",
+  "accent": "#920074",
+  "worst": 3.69
  },
  {
   "id": "satin_ribbon",
@@ -1277,7 +1357,7 @@
    "Coquette",
    "Cute"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "bow_time",
@@ -1308,14 +1388,17 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "PATTERN",
+   "finish": "FLAT",
+   "pattern": "asset:wallpapers/forge_gingham_pink.jpg",
+   "shape": "SCALLOP",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_satin_pink.jpg",
-  "harmony": "complement",
-  "accent": "#41f9c7",
-  "worst": 3.11,
-  "scrim": {
-   "color": "#000000",
-   "alpha": 0.42
-  }
+  "harmony": "analogous",
+  "accent": "#8a1e66",
+  "worst": 3.53
  },
  {
   "id": "peach_sorbet",
@@ -1355,6 +1438,13 @@
    0.54,
    0.7
   ],
+  "recipe": {
+   "bg": "GRADIENT",
+   "finish": "PALE",
+   "pattern": "",
+   "shape": "SCALLOP",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_peach_mesh.jpg",
   "harmony": "analogous",
   "accent": "#892756",
@@ -1406,6 +1496,13 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "GRADIENT",
+   "finish": "PALE",
+   "pattern": "",
+   "shape": "ELLIPSE",
+   "emoji": false
+  },
   "wallpaper": "asset:wallpapers/forge_cotton_candy.jpg",
   "harmony": "analogous",
   "accent": "#8a235e",
@@ -1418,7 +1515,7 @@
    "Sweet",
    "Cute"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "milk_carton",
@@ -1457,14 +1554,21 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "FLAT",
+   "finish": "ORIGINAL",
+   "pattern": "",
+   "shape": "RECT",
+   "emoji": true
+  },
   "gradient": [
    "#ffe3ec",
    "#ffc2d6",
    "#ff9fbc"
   ],
   "harmony": "analogous",
-  "accent": "#990062",
-  "worst": 3.66
+  "accent": "#96006b",
+  "worst": 3.58
  },
  {
   "id": "ballet_slippers",
@@ -1614,6 +1718,13 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "GLASS",
+   "finish": "ORIGINAL",
+   "pattern": "",
+   "shape": "RECT",
+   "emoji": true
+  },
   "gradient": [
    "#fff7d1",
    "#ffe58f",
@@ -1728,7 +1839,7 @@
    "Cute",
    "Dreamy"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "rainbow_cloud",
@@ -1767,14 +1878,21 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "FLAT",
+   "finish": "ORIGINAL",
+   "pattern": "",
+   "shape": "RECT",
+   "emoji": true
+  },
   "gradient": [
    "#e1f1ff",
    "#b3d9ff",
    "#8cc4ff"
   ],
   "harmony": "triad",
-  "accent": "#90145f",
-  "worst": 3.83
+  "accent": "#8d1767",
+  "worst": 3.76
  },
  {
   "id": "wish_upon_a_star",
@@ -2339,7 +2457,7 @@
    "Dreamy",
    "Cute"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "sticker_unicorn",
@@ -2378,18 +2496,21 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "GRADIENT",
+   "finish": "ORIGINAL",
+   "pattern": "",
+   "shape": "ELLIPSE",
+   "emoji": true
+  },
   "gradient": [
    "#ffd0e6",
    "#e0c8ff",
    "#c4f0ff"
   ],
-  "harmony": "split",
-  "accent": "#00d388",
-  "worst": 3.02,
-  "scrim": {
-   "color": "#000000",
-   "alpha": 0.55
-  }
+  "harmony": "contrast",
+  "accent": "#8d1071",
+  "worst": 4.12
  },
  {
   "id": "sakura_tea",
@@ -2445,7 +2566,7 @@
    "Sweet",
    "Y2K"
   ],
-  "icons": "jelly",
+  "icons": "tile",
   "widgets": [
    {
     "t": "donut_time",
@@ -2484,18 +2605,21 @@
    0.55,
    0.72
   ],
+  "recipe": {
+   "bg": "JELLY",
+   "finish": "ORIGINAL",
+   "pattern": "",
+   "shape": "ELLIPSE",
+   "emoji": true
+  },
   "gradient": [
    "#ffd1e8",
    "#ffb3d9",
    "#ffe28a"
   ],
-  "harmony": "complement",
-  "accent": "#00f6ec",
-  "worst": 3.06,
-  "scrim": {
-   "color": "#000000",
-   "alpha": 0.42
-  }
+  "harmony": "analogous",
+  "accent": "#96006b",
+  "worst": 3.87
  },
  {
   "id": "vanilla_cream",

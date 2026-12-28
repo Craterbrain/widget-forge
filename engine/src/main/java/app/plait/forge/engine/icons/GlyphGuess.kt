@@ -23,4 +23,18 @@ object GlyphGuess {
     /** The glyph id for an app, or null if nothing fits. The label is tried first (it is what a person sees), then the package name. */
     fun guess(pkg: String, label: String): String? =
         rules.firstOrNull { it.first.containsMatchIn(label) }?.second ?: rules.firstOrNull { it.first.containsMatchIn(pkg) }?.second
+
+    private val emojis = mapOf(
+        "phosphor-fill:phone" to "telephone-receiver", "phosphor-fill:chat-circle-dots" to "left-speech-bubble", "phosphor-fill:camera" to "camera", "phosphor-fill:images" to "framed-picture",
+        "phosphor-fill:gear-six" to "gear", "phosphor-fill:calendar" to "tear-off-calendar", "phosphor-fill:address-book" to "notebook", "material-fill:folder" to "file-folder",
+        "phosphor-fill:globe" to "globe-with-meridians", "phosphor-fill:envelope" to "envelope", "phosphor-fill:map-pin" to "round-pushpin", "phosphor-fill:shopping-bag" to "shopping-bags",
+        "phosphor-fill:play-circle" to "play-button", "phosphor-fill:music-notes" to "musical-notes", "material-fill:sticky_note_2" to "memo", "phosphor-fill:wallet" to "purse",
+        "phosphor-fill:cloud-sun" to "sun-behind-cloud", "phosphor-fill:heartbeat" to "beating-heart", "phosphor-fill:magnifying-glass" to "magnifying-glass-tilted-left", "phosphor-fill:cloud" to "cloud",
+        "phosphor-fill:game-controller" to "video-game", "phosphor-fill:book-open" to "open-book", "phosphor-fill:car" to "automobile", "phosphor-fill:fork-knife" to "fork-and-knife-with-plate",
+        "phosphor-fill:heart" to "red-heart", "phosphor-fill:shield-check" to "shield", "phosphor-fill:battery-full" to "battery", "phosphor-fill:microphone" to "studio-microphone",
+        "phosphor-fill:shopping-cart" to "shopping-cart", "phosphor-fill:palette" to "artist-palette", "phosphor-fill:clock" to "bell",
+    )
+
+    /** The Fluent emoji that stands for a catalogue glyph from [guess] (a phone for the phone app, a camera for the camera), or null. */
+    fun emoji(glyph: String): String? = emojis[glyph]?.let { "emoji:$it" }
 }

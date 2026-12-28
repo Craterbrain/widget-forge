@@ -37,7 +37,7 @@ for label in ("No ads", "No tracking", "Nothing locked"):
     f = font("quicksand_bold", 26); w = int(d.textlength(label, font=f) / S) + 44
     d.rounded_rectangle([x * S, 452 * S, (x + w) * S, 508 * S], radius=28 * S, fill=(255, 255, 255, 215))
     d.text(((x + 22) * S, 464 * S), label, font=f, fill=(150, 40, 100, 255)); x += w + 16
-d.text((92 * S, 548 * S), "188 widgets  ·  66 themes  ·  stickers  ·  depth clocks", font=font("quicksand_bold", 26), fill=(120, 44, 90, 230))
+d.text((92 * S, 548 * S), "193 widgets  ·  66 themes  ·  stickers  ·  depth clocks", font=font("quicksand_bold", 26), fill=(120, 44, 90, 230))
 
 def emoji(name, size, cx, cy, rot=0):
     im = Image.open(P("engine/src/main/assets/emoji", name + ".webp")).convert("RGBA").resize((size * S, size * S), Image.LANCZOS)

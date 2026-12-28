@@ -59,7 +59,7 @@ class DebugSheet : Activity() {
             if (intent.getBooleanExtra("pack", false)) {
                 // the icon pack a theme kit would build, at launcher size on the kit's wallpaper
                 val kit = app.plait.forge.ui.Kits.get(this, "cherry_blossom")!!
-                val style = app.plait.forge.ui.kitIconStyle(this, kit.icons, kit.accent)
+                val style = app.plait.forge.ui.kitIconStyle(this, kit)
                 val apps = app.plait.forge.ui.InstalledApps.list(this)
                 if (intent.getBooleanExtra("archive", false)) {
                     val entries = apps.map { app.plait.forge.ui.IconEntry(it.pkg, it.label) }

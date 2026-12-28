@@ -865,6 +865,31 @@ add("night_crossing", "Night crossing", "Clocks", "medium", [
     text("POWER  {battery_pct}",.68,.784,.081,"@bg1","quicksand_bold")
 ], base="Midnight", radius=.23)
 
+
+# ---------------- Search (tap to open the phone's search; the words are the person's own hint) ----------------
+HINT = [dict(id="hint", type="text", label="Words in the bar", default="Search the web")]
+def pill(y, h=.5, w=.94): return rect(.5, y, w, h, "@card", .5, shadow=.014)
+add("search_pill", "Search bar", "Search", "medium", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="act:search"), pill(.5, .52),
+    icon("material-fill:search", .1, .5, .3, "@accent"), text("{hint}", .21, .5, .17, "@oncard", "quicksand_bold", align="left", alpha=.8),
+    ell(.9, .5, .09, .2, "@accent", tap="act:voice"), icon("material-fill:mic", .9, .5, .22, "#ffffff", tap="act:voice")], HINT, radius=.3)
+add("search_glass", "Glass search", "Search", "medium", [
+    ell(.12, .2, .22, .5, "@accent", alpha=.35), ell(.9, .85, .3, .7, "@bg2", alpha=.7),
+    glass(.5, .5, .92, .56, .5, tap="act:search"), icon("material-fill:search", .1, .5, .3, "@ink"), text("{hint}", .21, .5, .17, "@ink", "quicksand", align="left", alpha=.85),
+    icon("material-fill:mic", .9, .5, .26, "@ink", tap="act:voice")], HINT, radius=.28)
+add("search_kawaii", "Cute search", "Search", "medium", [
+    text("what are you looking for?", .5, .2, .13, "@accent", "pacifico"), rect(.5, .66, .86, .46, "@card", .5, shadow=.014, tap="act:search"),
+    icon("material-fill:search", .13, .66, .26, "@accent"), text("{hint}", .25, .66, .15, "@oncard", "quicksand_bold", align="left", alpha=.75),
+    icon("emoji:rabbit-face", .9, .64, .3, "@ink", style="sticker", rotate=10), icon("emoji:sparkles", .07, .14, .16, "@ink", style="sticker", rotate=-10)], HINT, radius=.26)
+add("search_dock", "Search and shortcuts", "Search", "medium", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="act:search"), pill(.28, .4),
+    icon("material-fill:search", .09, .28, .22, "@accent"), text("{hint}", .19, .28, .13, "@oncard", "quicksand_bold", align="left", alpha=.8), icon("material-fill:mic", .91, .28, .2, "@accent", tap="act:voice"),
+    *[x for i, (ic, label, tap) in enumerate([("location_on", "Maps", "act:maps"), ("play_circle", "Videos", "url:https://www.youtube.com"), ("image", "Images", "url:https://www.google.com/imghp"), ("sparkle", "Assistant", "act:assistant")])
+      for x in (ell(round(.16 + i * .226, 3), .67, .132, .3, "@accent", alpha=.9, tap=tap), icon(("phosphor-fill:" if ic == "sparkle" else "material-fill:") + ic, round(.16 + i * .226, 3), .67, .17, "#ffffff", tap=tap), text(label, round(.16 + i * .226, 3), .92, .085, "@ink", "quicksand_bold"))]], HINT, radius=.26)
+add("search_small", "Search button", "Search", "small", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="act:search"), ell(.5, .46, .62, .62, "@card", shadow=.02), icon("material-fill:search", .5, .46, .4, "@accent"),
+    text("{hint}", .5, .86, .1, "@ink", "quicksand_bold"), icon("emoji:sparkles", .84, .14, .2, "@ink", style="sticker", rotate=12)], [dict(id="hint", type="text", label="Words under it", default="search")], radius=.3)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

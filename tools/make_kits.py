@@ -79,8 +79,9 @@ def choose(px, icons, hue, chroma):
             if best: return best[1:]
     return None
 
-def kit(id, name, styles, wall, icons, widgets, rows=(0.76,), grad=None, hue=330, chroma=.15):
+def kit(id, name, styles, wall, icons, widgets, rows=(0.76,), grad=None, hue=330, chroma=.15, recipe=None):
     k = dict(id=id, name=name, styles=styles, icons=icons, widgets=widgets, rows=list(rows))
+    if recipe: k["recipe"] = recipe
     if wall: k["wallpaper"] = wall
     if grad: k["gradient"] = grad
     px = wallpaper_pixels(k, rows)
@@ -105,9 +106,9 @@ def LAY(code, ws, cw):
     if code == "E": return [w(0, .5, .07, .9), w(1, .5, .30, .9)], (.54, .70)
     raise SystemExit(code)
 
-def K(id, name, styles, wall, icons, code, ws, cw, hue, chroma=.15):
+def K(id, name, styles, wall, icons, code, ws, cw, hue, chroma=.15, ic=None):
     widgets, rows = LAY(code, ws, cw)
-    kw = dict(rows=rows, chroma=chroma)
+    kw = dict(rows=rows, chroma=chroma, recipe=ic)
     if isinstance(wall, list): kw["grad"] = wall; wall = None
     elif wall: wall = "asset:wallpapers/" + wall + ".jpg"
     last = None
@@ -115,6 +116,10 @@ def K(id, name, styles, wall, icons, code, ws, cw, hue, chroma=.15):
         try: return kit(id, name, styles, wall, icons, widgets, hue=(hue + dh) % 360, **kw)
         except SystemExit as e: last = e
     raise last
+
+def R(bg, finish, pattern="", shape="RECT", emoji=False):
+    """How a kit's icons are put together: a background and a glyph finish (see Bg and Finish in IconRecipe.kt), an optional pattern picture, a shape, and emoji glyphs."""
+    return dict(bg=bg, finish=finish, pattern=("asset:wallpapers/" + pattern + ".jpg") if pattern else "", shape=shape, emoji=emoji)
 
 P = "mint_"
 KITS = [
@@ -134,32 +139,32 @@ KITS = [
  K("fairy_glen", "Fairy glen", ["Dreamy", "Cute"], P + "rlukeman_skye", "tile", "B", ["art_fairy_glen@-", "mushroom_time", "frog_time"], "Matcha", 330, .14),
  K("lagoon", "Lagoon", ["Dreamy", "Sweet"], P + "acaproni_maldives", "tile", "A", ["cloud_battery", "boba_battery@Peach", "kawaii_weather"], "Sky", 350, .15),
  # --- drawn patterns ---
- K("gingham_picnic", "Gingham picnic", ["Cute", "Sweet"], "forge_gingham_pink", "tile", "A", ["cherry_date@Cherry", "cupcake_time", "bow_time"], "Strawberry", 350, .14),
- K("lilac_picnic", "Lilac picnic", ["Cute", "Dreamy"], "forge_gingham_lilac", "tile", "A", ["butterfly_clock", "sparkle_weather", "love_letter"], "Lavender", 290, .14),
- K("mint_picnic", "Mint picnic", ["Cute", "Sweet"], "forge_gingham_mint", "tile", "A", ["matcha_latte", "frog_time", "tulip_date"], "Matcha", 340, .14),
- K("polka_party", "Polka party", ["Sweet", "Cute"], "forge_polka_cream", "tile", "A", ["donut_time", "icecream_date", "sticker_sweet"], "Strawberry", 350, .15),
- K("cherry_cola", "Cherry cola", ["Coquette", "Dark"], "forge_polka_cherry", "jelly", "A", ["cherry_date", "diary_lock", "lip_gloss"], "Cherry", 20, .16),
- K("hearts_all_over", "Hearts all over", ["Cute", "Coquette"], "forge_hearts_blush", "tile", "A", ["heart_charge", "sticker_kitty", "love_letter"], "Strawberry", 350, .15),
- K("starlight", "Starlight", ["Dreamy", "Dark"], "forge_stars_night", "jelly", "A", ["moon_phase", "star_wish@Midnight", "starry_night"], "Midnight", 70, .15),
- K("candy_stripe", "Candy stripe", ["Sweet", "Cute"], "forge_candy_stripes", "tile", "A", ["candy_countdown", "cupcake_time", "sticker_sweet"], "Strawberry", 350, .15),
- K("cloud_kit", "Cloud nine", ["Dreamy", "Cute"], "forge_cloud_sky", "tile", "A", ["rainbow_cloud", "cloud_battery", "kawaii_weather"], "Sky", 350, .14),
+ K("gingham_picnic", "Gingham picnic", ["Cute", "Sweet"], "forge_gingham_pink", "tile", "A", ["cherry_date@Cherry", "cupcake_time", "bow_time"], "Strawberry", 350, .14, ic=R("PATTERN", "FLAT", "forge_hearts_blush")),
+ K("lilac_picnic", "Lilac picnic", ["Cute", "Dreamy"], "forge_gingham_lilac", "tile", "A", ["butterfly_clock", "sparkle_weather", "love_letter"], "Lavender", 290, .14, ic=R("PATTERN", "FLAT", "forge_watercolor")),
+ K("mint_picnic", "Mint picnic", ["Cute", "Sweet"], "forge_gingham_mint", "tile", "A", ["matcha_latte", "frog_time", "tulip_date"], "Matcha", 340, .14, ic=R("PATTERN", "FLAT", "forge_daisy_butter", "ELLIPSE")),
+ K("polka_party", "Polka party", ["Sweet", "Cute"], "forge_polka_cream", "tile", "A", ["donut_time", "icecream_date", "sticker_sweet"], "Strawberry", 350, .15, ic=R("PATTERN", "JELLY", "forge_gingham_pink", "ELLIPSE")),
+ K("cherry_cola", "Cherry cola", ["Coquette", "Dark"], "forge_polka_cherry", "tile", "A", ["cherry_date", "diary_lock", "lip_gloss"], "Cherry", 350, .16, ic=R("JELLY", "PALE")),
+ K("hearts_all_over", "Hearts all over", ["Cute", "Coquette"], "forge_hearts_blush", "tile", "A", ["heart_charge", "sticker_kitty", "love_letter"], "Strawberry", 350, .15, ic=R("FLAT", "PALE", "", "HEART")),
+ K("starlight", "Starlight", ["Dreamy", "Dark"], "forge_stars_night", "tile", "A", ["moon_phase", "star_wish@Midnight", "starry_night"], "Midnight", 335, .15, ic=R("GLASS", "FLAT", "", "ELLIPSE")),
+ K("candy_stripe", "Candy stripe", ["Sweet", "Cute"], "forge_candy_stripes", "tile", "A", ["candy_countdown", "cupcake_time", "sticker_sweet"], "Strawberry", 350, .15, ic=R("PATTERN", "FLAT", "forge_polka_cream")),
+ K("cloud_kit", "Cloud nine", ["Dreamy", "Cute"], "forge_cloud_sky", "tile", "A", ["rainbow_cloud", "cloud_battery", "kawaii_weather"], "Sky", 350, .14, ic=R("GLASS", "FLAT", "", "ELLIPSE")),
  K("watercolor_blush", "Watercolour blush", ["Dreamy", "Coquette"], "forge_watercolor", "tile", "B", ["date_script", "tulip_date@-", "sparkle_weather@Peach"], "Strawberry", 350, .14),
  K("pastel_dream", "Pastel dream", ["Dreamy", "Cute"], "forge_pastel_mesh", "jelly", "D", ["pink_planner"], "Strawberry", 330, .15),
- K("lilac_glitter", "Lilac glitter", ["Y2K", "Dreamy"], "forge_glitter_lilac", "jelly", "B", ["ballet_time", "angel_time", "butterfly_clock"], "Lavender", 100, .16),
+ K("lilac_glitter", "Lilac glitter", ["Y2K", "Dreamy"], "forge_glitter_lilac", "tile", "B", ["ballet_time", "angel_time", "butterfly_clock"], "Lavender", 345, .16, ic=R("PATTERN", "FLAT", "forge_gingham_lilac", "ELLIPSE")),
  K("pink_glitter", "Pink glitter", ["Y2K", "Sweet"], "forge_glitter_pink", "jelly", "B", ["sticker_name", "sticker_bow", "sticker_time"], "Strawberry", 170, .17),
- K("daisy_chain", "Daisy chain", ["Cute", "Sweet"], "forge_daisy_butter", "tile", "A", ["sunflower_time", "duck_date", "pastel_rainbow_date"], "Butter", 330, .15),
- K("y2k_checker", "Y2K checker", ["Y2K", "Neon"], "forge_checker_y2k", "jelly", "A", ["y2k_star", "disco_ball", "flip_wide"], "Y2K", 120, .2),
- K("satin_ribbon", "Satin ribbon", ["Coquette", "Cute"], "forge_satin_pink", "jelly", "B", ["bow_time", "sticker_bow", "kitty_bow"], "Strawberry", 170, .16),
- K("peach_sorbet", "Peach sorbet", ["Sweet", "Cute"], "forge_peach_mesh", "tile", "A", ["icecream_date", "bunny_steps", "pearl_date"], "Peach", 355, .14),
- K("cotton_candy", "Cotton candy", ["Dreamy", "Sweet"], "forge_cotton_candy", "tile", "C", ["rainbow_cloud", "cloud_battery", "sticker_unicorn", "sparkle_weather"], "Sky", 350, .15),
+ K("daisy_chain", "Daisy chain", ["Cute", "Sweet"], "forge_daisy_butter", "tile", "A", ["sunflower_time", "duck_date", "pastel_rainbow_date"], "Butter", 330, .15, ic=R("PATTERN", "PALE", "forge_polka_cherry", "ELLIPSE")),
+ K("y2k_checker", "Y2K checker", ["Y2K", "Neon"], "forge_checker_y2k", "tile", "A", ["y2k_star", "disco_ball", "flip_wide"], "Y2K", 340, .2, ic=R("PATTERN", "JELLY", "forge_glitter_pink")),
+ K("satin_ribbon", "Satin ribbon", ["Coquette", "Cute"], "forge_satin_pink", "tile", "B", ["bow_time", "sticker_bow", "kitty_bow"], "Strawberry", 345, .16, ic=R("PATTERN", "FLAT", "forge_gingham_pink", "SCALLOP")),
+ K("peach_sorbet", "Peach sorbet", ["Sweet", "Cute"], "forge_peach_mesh", "tile", "A", ["icecream_date", "bunny_steps", "pearl_date"], "Peach", 355, .14, ic=R("GRADIENT", "PALE", "", "SCALLOP")),
+ K("cotton_candy", "Cotton candy", ["Dreamy", "Sweet"], "forge_cotton_candy", "tile", "C", ["rainbow_cloud", "cloud_battery", "sticker_unicorn", "sparkle_weather"], "Sky", 350, .15, ic=R("GRADIENT", "PALE", "", "ELLIPSE")),
  # --- soft gradients ---
- K("strawberry_milk", "Strawberry milk", ["Sweet", "Cute"], ["#ffe3ec", "#ffc2d6", "#ff9fbc"], "jelly", "C", ["milk_carton", "heart_charge", "cupcake_time", "bubble_time"], "Strawberry", 350, .2),
+ K("strawberry_milk", "Strawberry milk", ["Sweet", "Cute"], ["#ffe3ec", "#ffc2d6", "#ff9fbc"], "tile", "C", ["milk_carton", "heart_charge", "cupcake_time", "bubble_time"], "Strawberry", 345, .2, ic=R("FLAT", "ORIGINAL", "", "RECT", True)),
  K("ballet_slippers", "Ballet slippers", ["Coquette", "Dreamy"], ["#fff3ea", "#ffd9c7", "#ffc2a8"], "tile", "B", ["ballet_time", "bunny_steps", "kitty_bow"], "Peach", 350, .13),
  K("boba_date", "Boba date", ["Sweet", "Cute"], ["#ffe5d6", "#ffc9b0", "#ffb8a0"], "tile", "C", ["boba_battery", "donut_time", "matcha_latte@Matcha", "icecream_date"], "Peach", 350, .13),
- K("teddy_picnic", "Teddy picnic", ["Cute", "Sweet"], ["#fff7d1", "#ffe58f", "#ffd166"], "tile", "C", ["bear_hug", "panda_battery@Matcha", "sticker_kitty@Peach", "duck_date"], "Butter", 330, .17),
+ K("teddy_picnic", "Teddy picnic", ["Cute", "Sweet"], ["#fff7d1", "#ffe58f", "#ffd166"], "tile", "C", ["bear_hug", "panda_battery@Matcha", "sticker_kitty@Peach", "duck_date"], "Butter", 330, .17, ic=R("GLASS", "ORIGINAL", "", "RECT", True)),
  K("dear_diary", "Dear diary", ["Coquette", "Cute"], ["#ffe3ec", "#ffc2d6", "#f9a8c4"], "tile", "B", ["love_letter", "diary_lock", "washi_note"], "Strawberry", 350, .14),
  K("bubblegum_arcade", "Bubblegum arcade", ["Y2K", "Neon"], ["#00e5ff", "#a98bff", "#ff9de0"], "jelly", "B", ["flip_wide", "y2k_star", "love_rain"], "Y2K", 330, .22),
- K("kawaii_sky", "Kawaii sky", ["Cute", "Dreamy"], ["#e1f1ff", "#b3d9ff", "#8cc4ff"], "jelly", "C", ["rainbow_cloud", "cloud_battery", "angel_time", "sparkle_weather"], "Sky", 350, .17),
+ K("kawaii_sky", "Kawaii sky", ["Cute", "Dreamy"], ["#e1f1ff", "#b3d9ff", "#8cc4ff"], "tile", "C", ["rainbow_cloud", "cloud_battery", "angel_time", "sparkle_weather"], "Sky", 345, .17, ic=R("FLAT", "ORIGINAL", "", "RECT", True)),
  K("wish_upon_a_star", "Wish upon a star", ["Dreamy", "Sweet"], ["#fff7d1", "#ffe58f", "#ffd166"], "jelly", "B", ["sticker_name", "star_wish", "candy_countdown"], "Butter", 330, .17),
  K("cottage_mushroom", "Cottage mushroom", ["Cute", "Dreamy"], ["#f3f7ec", "#d9e8c8", "#bfd8a8"], "tile", "A", ["mushroom_time", "daisy_battery", "pearl_date"], "Matcha", 340, .15),
  K("cherry_gloss", "Cherry gloss", ["Coquette", "Dark"], ["#8a1230", "#4a0816", "#2a0410"], "jelly", "B", ["lip_gloss", "cherry_date", "diary_lock"], "Cherry", 15, .17),
@@ -172,9 +177,9 @@ KITS = [
  K("cyber_bunny", "Cyber bunny", ["Neon", "Dark"], ["#12002b", "#3a0ca3", "#7209b7"], "jelly", "B", ["aperture", "star_sky", "kawaii_bunny@Y2K"], "Midnight", 190, .17),
  K("angel_core", "Angelcore", ["Dreamy", "Coquette"], ["#ffffff", "#e8f2ff", "#cfe3ff"], "tile", "A", ["angel_time", "cloud_battery", "pearl_date"], "Sky", 345, .15),
  K("pearl_mermaid", "Pearl mermaid", ["Dreamy", "Coquette"], ["#e1f7f2", "#d3eaff", "#e4d8ff"], "tile", "B", ["pearl_date", "boba_battery@Sky", "butterfly_clock@Lavender"], "Sky", 340, .14),
- K("unicorn_dreams", "Unicorn dreams", ["Dreamy", "Cute"], ["#ffd0e6", "#e0c8ff", "#c4f0ff"], "jelly", "C", ["sticker_unicorn", "rainbow_cloud", "star_wish@Lavender", "sparkle_weather@Lavender"], "Strawberry", 160, .18),
+ K("unicorn_dreams", "Unicorn dreams", ["Dreamy", "Cute"], ["#ffd0e6", "#e0c8ff", "#c4f0ff"], "tile", "C", ["sticker_unicorn", "rainbow_cloud", "star_wish@Lavender", "sparkle_weather@Lavender"], "Strawberry", 340, .18, ic=R("GRADIENT", "ORIGINAL", "", "ELLIPSE", True)),
  K("sakura_tea", "Sakura tea", ["Cute", "Sweet"], ["#fff0f3", "#ffd9e4", "#e8f1dd"], "tile", "B", ["sakura_time", "matcha_latte", "tulip_date@-"], "Strawberry", 150, .14),
- K("sugar_rush", "Sugar rush", ["Sweet", "Y2K"], ["#ffd1e8", "#ffb3d9", "#ffe28a"], "jelly", "C", ["donut_time", "icecream_date", "cupcake_time", "candy_countdown"], "Strawberry", 190, .2),
+ K("sugar_rush", "Sugar rush", ["Sweet", "Y2K"], ["#ffd1e8", "#ffb3d9", "#ffe28a"], "tile", "C", ["donut_time", "icecream_date", "cupcake_time", "candy_countdown"], "Strawberry", 345, .2, ic=R("JELLY", "ORIGINAL", "", "ELLIPSE", True)),
  K("vanilla_cream", "Vanilla cream", ["Coquette", "Sweet"], ["#fffdf2", "#fff3d6", "#ffe8c2"], "tile", "B", ["coquette_time", "cupcake_time@Butter", "bunny_steps@Butter"], "Butter", 330, .13),
  K("rose_gold", "Rose gold", ["Coquette", "Y2K"], ["#ffe1d6", "#f9b9b0", "#e89a9a"], "tile", "B", ["bow_time", "lip_gloss@Peach", "pearl_date@Peach"], "Peach", 350, .13),
 

@@ -23,7 +23,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 
 ## What is in it
 
-- **188 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colourways, and can follow your wallpaper's colours (Material You).
+- **193 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colourways, and can follow your wallpaper's colours (Material You).
 - **66 themes**: a wallpaper, a set of widgets and an icon style that go together. One tap sets them up. 18 of the wallpapers are drawn by this project (gingham, polka dots, hearts, glitter, clouds and more); the rest are public-domain paintings and photographs.
 - **A full editor**: add and move text, times, shapes, icons, photos, rings, calendars and stickers; fonts (bundled, the phone's own, or your own file); tap actions on every layer; undo and redo; a quick bar for duplicate, front, back and centre.
 - **Depth widgets**: a photo with its subject in front of the time, like the iPhone lock screen.

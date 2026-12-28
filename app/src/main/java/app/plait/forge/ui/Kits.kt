@@ -63,7 +63,17 @@ class KitWidget(val template: String, val colorway: String?, val x: Float, val y
  */
 class Kit(val id: String, val name: String, val styles: List<String>, val wallpaper: String?, val gradient: List<Int>, val accent: Int, val icons: String, val widgets: List<KitWidget>, val rows: List<Float>,
           /** A soft fade behind the icon area (colour, 0..1 strength) so icons stay readable on a busy or mid-tone wallpaper; null for none. */
-          val scrim: Pair<Int, Float>? = null)
+          val scrim: Pair<Int, Float>? = null,
+          /** How the kit's icons are put together (background, glyph finish, shape, patterns, emoji glyphs); null keeps the older `icons` look. */
+          val recipe: KitRecipe? = null)
+
+class KitRecipe(val bg: app.plait.forge.engine.icons.Bg, val finish: app.plait.forge.engine.icons.Finish, val pattern: String, val shape: ShapeKind, val emoji: Boolean) {
+    val asRecipe get() = app.plait.forge.engine.icons.IconRecipe(bg, finish, pattern, emoji)
+    fun encode() = listOf(bg.name, finish.name, pattern, shape.name, emoji.toString()).joinToString(";")
+    companion object {
+        fun decode(s: String?): KitRecipe? = runCatching { s!!.split(";").let { KitRecipe(app.plait.forge.engine.icons.Bg.valueOf(it[0]), app.plait.forge.engine.icons.Finish.valueOf(it[1]), it[2], ShapeKind.valueOf(it[3]), it[4].toBoolean()) } }.getOrNull()
+    }
+}
 
 object Kits {
     val STYLES = listOf("All", "Cute", "Coquette", "Dreamy", "Sweet", "Y2K", "Neon", "Dark")
@@ -82,7 +92,8 @@ object Kits {
                         x.optJSONObject("v")?.let { v -> v.keys().asSequence().associateWith { k -> v.getString(k) } }.orEmpty())
                 } } },
                 o.getJSONArray("rows").let { r -> (0 until r.length()).map { r.getDouble(it).toFloat() } },
-                o.optJSONObject("scrim")?.let { android.graphics.Color.parseColor(it.getString("color")) to it.getDouble("alpha").toFloat() })
+                o.optJSONObject("scrim")?.let { android.graphics.Color.parseColor(it.getString("color")) to it.getDouble("alpha").toFloat() },
+                o.optJSONObject("recipe")?.let { r -> runCatching { KitRecipe(app.plait.forge.engine.icons.Bg.valueOf(r.getString("bg")), app.plait.forge.engine.icons.Finish.valueOf(r.getString("finish")), r.optString("pattern"), ShapeKind.valueOf(r.optString("shape", "RECT")), r.optBoolean("emoji")) }.getOrNull() })
         }
     }.getOrDefault(emptyList()).also { cache = it }
 
@@ -96,7 +107,8 @@ object Kits {
     }.getOrNull()
 
     /** The icon style a kit asks for, kept for the Icons screen to start from (it is the person who picks which apps change). */
-    fun rememberIconStyle(ctx: Context, k: Kit) = ctx.getSharedPreferences("kit", 0).edit().putString("icons", k.icons).putInt("accent", k.accent).apply()
+    fun rememberIconStyle(ctx: Context, k: Kit) = ctx.getSharedPreferences("kit", 0).edit().putString("icons", k.icons).putInt("accent", k.accent).putString("recipe", k.recipe?.encode()).apply()
+    fun pendingRecipe(ctx: Context): KitRecipe? = KitRecipe.decode(ctx.getSharedPreferences("kit", 0).getString("recipe", null))
     fun pendingIconStyle(ctx: Context): Pair<String, Int>? = ctx.getSharedPreferences("kit", 0).let { p -> p.getString("icons", null)?.let { it to p.getInt("accent", 0) } }
     fun clearIconStyle(ctx: Context) = ctx.getSharedPreferences("kit", 0).edit().clear().apply()
 
@@ -142,17 +154,24 @@ fun KitPhone(kit: Kit, lib: Library, modifier: Modifier = Modifier, corner: Int 
             }
         }
         val glyphs = remember(kit.id) { Kits.GLYPHS.filter { Icons.exists(ctx, "phosphor-fill:$it") } }
+        // a kit with a recipe is previewed with the very style the icon pack will use
+        val recipeStyle = remember(kit.id, themeVersion) { if (kit.recipe != null) kitIconStyle(ctx, kit) else null }
         val xs = listOf(.14f, .38f, .62f, .86f)
-        kit.rows.forEachIndexed { r, y -> xs.forEachIndexed { c, x -> glyphs.getOrNull(r * 4 + c)?.let { g -> KitIcon(g, kit, Modifier.offset(x = pw * (x - .08f), y = ph * y).size(pw * .16f)) } } }
-        listOf("phone", "chat-circle", "camera", "music-notes").forEachIndexed { c, g -> KitIcon(g, kit, Modifier.offset(x = pw * (xs[c] - .08f), y = ph * .90f).size(pw * .16f)) }
+        kit.rows.forEachIndexed { r, y -> xs.forEachIndexed { c, x -> glyphs.getOrNull(r * 4 + c)?.let { g -> KitIcon(g, kit, recipeStyle, Modifier.offset(x = pw * (x - .08f), y = ph * y).size(pw * .16f)) } } }
+        listOf("phone", "chat-circle", "camera", "music-notes").forEachIndexed { c, g -> KitIcon(g, kit, recipeStyle, Modifier.offset(x = pw * (xs[c] - .08f), y = ph * .90f).size(pw * .16f)) }
     }
 }
 
 @Composable
-private fun KitIcon(glyph: String, kit: Kit, modifier: Modifier) {
+private fun KitIcon(glyph: String, kit: Kit, recipeStyle: app.plait.forge.engine.icons.IconMaker.Style?, modifier: Modifier) {
     val ctx = LocalContext.current
-    val bmp by produceState<Bitmap?>(null, glyph, kit.id) {
+    val bmp by produceState<Bitmap?>(null, glyph, kit.id, recipeStyle) {
         value = withContext(Dispatchers.Default) {
+            if (recipeStyle != null) {
+                val id = "phosphor-fill:" + when (glyph) { "chat-circle" -> "chat-circle-dots"; "image" -> "images"; else -> glyph }
+                val g = if (kit.recipe?.emoji == true) app.plait.forge.engine.icons.GlyphGuess.emoji(id) ?: id else id
+                return@withContext app.plait.forge.engine.icons.IconMaker.renderGlyph(ctx, g, recipeStyle, 120, glyph.hashCode() and Int.MAX_VALUE)
+            }
             when (kit.icons) {
                 "tile" -> Jelly.bitmap(ctx, "phosphor-fill:$glyph", kit.accent, 120, JellyStyle(true, Backdrop.JELLY, ShapeKind.RECT))
                 "outline" -> Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888).also { b ->
@@ -226,7 +245,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
     }
     // the system asks about each widget in turn; coming back from one, ask about the next
     fun installPack() = scope.launch {
-        val style = kitIconStyle(ctx, kit.icons, kit.accent)
+        val style = kitIconStyle(ctx, kit)
         val entries = withContext(Dispatchers.IO) { InstalledApps.list(ctx).map { IconEntry(it.pkg, it.label) } }
         val apk = withContext(Dispatchers.Default) { buildIconPackFile(ctx, entries, style) { style } }
         if (apk != null) IconPack.install(ctx, apk) else Toast.makeText(ctx, "Couldn't build the icon pack", Toast.LENGTH_LONG).show()

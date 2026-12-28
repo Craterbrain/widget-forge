@@ -123,16 +123,17 @@ fun IconChangerScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val themeVersion = ForgeTheme.version
-    var shape by remember { mutableStateOf(ShapeKind.RECT) }
+    var shape by remember { mutableStateOf(Kits.pendingRecipe(ctx)?.shape ?: ShapeKind.RECT) }
     // a theme kit that was just applied asks for its icon style; the person still picks which apps change
     val kit = remember { Kits.pendingIconStyle(ctx) }
     LaunchedEffect(Unit) { if (kit != null) Kits.clearIconStyle(ctx) }
     var finish by remember { mutableStateOf(if (kit?.first == "tile") JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY) else JellyStyle()) }
-    var look by remember { mutableStateOf(if (kit?.first == "jelly" || kit?.first == "tile") IconMaker.Look.JELLY else IconMaker.Look.GLYPH) }
+    val kitRecipe = remember { Kits.pendingRecipe(ctx) }
+    var look by remember { mutableStateOf(if (kitRecipe != null) IconMaker.Look.CUSTOM else if (kit?.first == "jelly" || kit?.first == "tile") IconMaker.Look.JELLY else IconMaker.Look.GLYPH) }
     var seed by remember { mutableStateOf<Int?>(kit?.second?.takeIf { it != 0 }) } // null: Monet from the app-wide setting
     var choosing by remember { mutableStateOf(false) }
     var scale by remember { mutableFloatStateOf(1f) }
-    var recipe by remember { mutableStateOf(IconRecipe()) }
+    var recipe by remember { mutableStateOf(kitRecipe?.asRecipe ?: IconRecipe()) }
     var styleOpen by remember { mutableStateOf(false) }
     if (choosing) PaletteSheet(seed ?: ThemeSettings(ctx).seed, { choosing = false }) { seed = it }
     val apps by produceState(emptyList<AppEntry>()) { value = withContext(Dispatchers.IO) { InstalledApps.list(ctx) } }
@@ -613,8 +614,15 @@ internal fun buildIconPackFile(ctx: Context, entries: List<IconEntry>, style: Ic
     IconPack.sign(raw, signed); signed
 }.onFailure { android.util.Log.e("IconPack", "build failed", it) }.getOrNull()
 
-/** The icon style a theme kit asks for (its icon kind and accent colour), the way the icon changer builds it. */
-internal fun kitIconStyle(ctx: Context, kind: String, accent: Int): IconMaker.Style {
+/** The icon style a theme kit asks for: its own recipe (background, glyph finish, shape) when it has one, else the older tile or jelly look, in the kit's accent colour. */
+internal fun kitIconStyle(ctx: Context, kit: Kit): IconMaker.Style {
+    val accent = kit.accent
+    val r = kit.recipe
+    if (r != null) {
+        val base = buildStyle(ctx, accent.takeIf { it != 0 }, r.shape, IconMaker.Look.CUSTOM, Monet.isDark(ctx), 1f, JellyStyle(), r.asRecipe)
+        return IconMaker.Style(base.shape, base.look, base.tile, base.glyph, base.boldTile, base.boldGlyph, listOf(accent), base.scale, base.finish, base.recipe)
+    }
+    val kind = kit.icons
     val jelly = kind == "jelly" || kind == "tile"
     // on a real home screen (a busy photo, small icons) a bare glyph is hard to read, so a pack always gets a glossy tile behind the glyph
     val finish = JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY, pale = true)

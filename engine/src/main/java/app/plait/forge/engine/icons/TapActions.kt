@@ -21,6 +21,7 @@ object TapActions {
     val ACTIONS = listOf(
         Action("camera", "Camera"), Action("phone", "Phone"), Action("messages", "Messages"), Action("contacts", "Contacts"), Action("alarms", "Clock and alarms"),
         Action("calendar", "Calendar"), Action("music", "Music"), Action("gallery", "Photos"), Action("maps", "Maps"), Action("browser", "Browser"),
+        Action("search", "Search the web"), Action("voice", "Voice search"), Action("assistant", "Assistant"),
         Action("email", "Email"), Action("settings", "Settings"), Action("wifi", "Wi-Fi settings"), Action("bluetooth", "Bluetooth settings"),
     )
 
@@ -66,6 +67,10 @@ object TapActions {
                 "gallery" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY)
                 "maps" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MAPS)
                 "browser" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)
+                // the phone's own search box; a browser's start page if nothing handles a bare search
+                "search" -> Intent(Intent.ACTION_WEB_SEARCH).let { w -> if (w.resolveActivity(ctx.packageManager) != null) w else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")) }
+                "voice" -> Intent("android.speech.action.WEB_SEARCH")
+                "assistant" -> Intent(Intent.ACTION_ASSIST)
                 "email" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
                 "settings" -> Intent(Settings.ACTION_SETTINGS)
                 "wifi" -> Intent(Settings.ACTION_WIFI_SETTINGS)

@@ -18,7 +18,7 @@ enum class Finish(val label: String) { JELLY("Jelly"), FLAT("Solid"), PALE("Pale
  * The two halves of an icon, chosen separately: a background and a glyph finish. [pattern] is a picture for the Pattern background
  * (`asset:wallpapers/forge_*.jpg` or a photo file). Any glyph (any icon set, an emoji, an app's own) can be set on any background.
  */
-data class IconRecipe(val bg: Bg = Bg.JELLY, val finish: Finish = Finish.JELLY, val pattern: String = "")
+data class IconRecipe(val bg: Bg = Bg.JELLY, val finish: Finish = Finish.JELLY, val pattern: String = "", val emoji: Boolean = false)
 
 object IconRecipes {
     /** Draws one icon: [glyph] is a catalogue id (`phosphor-fill:heart`, `emoji:red-heart`); with none, the app [pkg]'s own glyph is used. */
@@ -26,7 +26,10 @@ object IconRecipes {
         val r = style.recipe
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
         // one colour per icon (the set's, or the icon's own): the palette's extra tones come out muddy on flat tiles
-        val base = (style.jelly.firstOrNull() ?: style.boldTile) or -0x1000000
+        val accent = (style.jelly.firstOrNull() ?: style.boldTile) or -0x1000000
+        // colourful glyphs (emoji, an app's own icon) need a pale tile to read on; the accent then becomes its rim
+        val soft = r.finish == Finish.ORIGINAL && (r.bg == Bg.FLAT || r.bg == Bg.JELLY || r.bg == Bg.GRADIENT)
+        val base = if (soft) ColorUtils.blendARGB(accent, Color.WHITE, .72f) else accent
         val second = shiftHue(base, 38f)
         val rect = RectF(size * .04f, size * .04f, size * .96f, size * .96f)
         val shape = CanvasRenderer.shapePath(style.shape, rect, size * .26f)
@@ -52,10 +55,11 @@ object IconRecipes {
                 p.color = ColorUtils.setAlphaComponent(base, 120); c.drawPath(shape, p)
                 p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), intArrayOf(0x88FFFFFF.toInt(), 0x00FFFFFF, 0x44FFFFFF), null, Shader.TileMode.CLAMP); c.drawPath(shape, p); p.shader = null
                 p.style = Paint.Style.STROKE; p.strokeWidth = size * .02f; p.color = 0xCCFFFFFF.toInt(); c.drawPath(shape, p)
-                behind = .75f
+                behind = .3f // a tinted glass tile reads dark enough for light glyphs on any wallpaper
             }
             Bg.GRADIENT -> { p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), base, second, Shader.TileMode.CLAMP); c.drawPath(shape, p); p.shader = null; behind = ColorUtils.calculateLuminance(ColorUtils.blendARGB(base, second, .5f)).toFloat() }
         }
+        if (soft) { p.reset(); p.isAntiAlias = true; p.style = Paint.Style.STROKE; p.strokeWidth = size * .035f; p.color = accent; c.drawPath(shape, p) }
         val tiled = bg != Bg.NONE
         val box = size * style.scale * if (!tiled) .86f else if (style.shape == ShapeKind.HEART) .42f else .58f
         glyph(ctx, c, style, r.finish, glyph, pkg, size / 2f, size / 2f + if (style.shape == ShapeKind.HEART && tiled) size * -.02f else 0f, box, base, behind, tiled)
@@ -70,7 +74,7 @@ object IconRecipes {
             if (themed) mask = IconMaker.glyph(app!!, Color.WHITE, box.toInt().coerceAtLeast(32))
             else {
                 val label = runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault("")
-                id = GlyphGuess.guess(pkg, label)
+                id = GlyphGuess.guess(pkg, label)?.let { g -> if (style.recipe.emoji) GlyphGuess.emoji(g) ?: g else g }
                 if (id == null) mask = app?.let { IconMaker.glyph(it, Color.WHITE, box.toInt().coerceAtLeast(32)) }
             }
         }
