@@ -584,8 +584,8 @@ private fun Swatch(name: String?, colors: Map<String, Int>, selected: Boolean, o
     }
 }
 
-/** A search box that sits above a feed. */
+/** A compact search pill above a feed (the shared design's search field). */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, hint: String) {
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { PlaitTextField(value, onChange, null, placeholder = hint) }
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { PlaitSearchField(value, onChange, hint) }
 }
