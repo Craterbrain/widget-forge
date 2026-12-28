@@ -76,7 +76,7 @@ class IconEntry(pkg: String, val appLabel: String) {
 }
 
 /** The icon style for a look, shape and colour: tile and glyph colours come from the colour's Monet tones, or the wallpaper's when [seed] is null. */
-private fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle): IconMaker.Style {
+internal fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle): IconMaker.Style {
     val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
     return IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f),
         listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
@@ -88,7 +88,7 @@ private fun loadPhoto(path: String, max: Int = 1024): Bitmap? = runCatching {
     android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
 }.getOrNull()
 
-private fun renderEntry(ctx: Context, e: IconEntry, style: IconMaker.Style, size: Int): Bitmap? = when (val s = e.src) {
+internal fun renderEntry(ctx: Context, e: IconEntry, style: IconMaker.Style, size: Int): Bitmap? = when (val s = e.src) {
     IconSrc.App -> if (e.pkg.isNotEmpty()) IconMaker.render(ctx, e.pkg, style, size) else null
     is IconSrc.Glyph -> IconMaker.renderGlyph(ctx, s.id, style, size, e.pkg.hashCode() and 0x7fffffff)
     is IconSrc.Photo -> loadPhoto(s.path)?.let { IconMaker.renderPhoto(it, s.zoom, s.dx, s.dy, style, size) }
@@ -299,21 +299,7 @@ private fun IconPackSheet(entries: List<IconEntry>, style: IconMaker.Style, styl
         PlaitFilledButton({
             busy = true; IconPackStatus.message = null
             scope.launch {
-                val ok = withContext(Dispatchers.Default) {
-                    runCatching {
-                        val comps = IconPack.launchables(ctx)
-                        val items = entries.filter { it.pkg.isNotEmpty() }.flatMap { e ->
-                            val b = renderEntry(ctx, e, styleOf(e), 192) ?: return@flatMap emptyList()
-                            comps[e.pkg].orEmpty().map { IconPack.Item(it, b) }
-                        }.take(IconPack.SLOTS)
-                        val shape = app.plait.forge.engine.render.CanvasRenderer.shapePath(style.shape, android.graphics.RectF(8f, 8f, 184f, 184f), 48f)
-                        fun fill(color: Int) = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawPath(shape, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }) }
-                        val dir = java.io.File(ctx.cacheDir, "iconpack").apply { mkdirs() }
-                        val raw = java.io.File(dir, "raw.apk"); val signed = java.io.File(dir, "pack.apk")
-                        IconPack.assemble(ctx, items, fill(style.tile), fill(android.graphics.Color.WHITE), 0.62f, raw)
-                        IconPack.sign(raw, signed); signed
-                    }.onFailure { android.util.Log.e("IconPack", "build failed", it) }.getOrNull()
-                }
+                val ok = withContext(Dispatchers.Default) { buildIconPackFile(ctx, entries, style, styleOf) }
                 busy = false
                 if (ok != null) IconPack.install(ctx, ok) else Toast.makeText(ctx, "Couldn't build the icon pack", Toast.LENGTH_LONG).show()
             }
@@ -392,4 +378,26 @@ private fun MixSheet(entries: List<IconEntry>, apps: List<AppEntry>, seed: Int?,
         }, Modifier.fillMaxWidth()) { Text("Shuffle") }
         PlaitTextButton("Put them all back to the set's look", { entries.forEach { it.resetMix() } }, Modifier.fillMaxWidth())
     }
+}
+
+/** Build the signed icon-pack APK for [entries] (each in its own style), or null if it can't be made. Blocking: call it off the main thread. */
+internal fun buildIconPackFile(ctx: Context, entries: List<IconEntry>, style: IconMaker.Style, styleOf: (IconEntry) -> IconMaker.Style): java.io.File? = runCatching {
+    val comps = IconPack.launchables(ctx)
+    val items = entries.filter { it.pkg.isNotEmpty() }.flatMap { e ->
+        val b = renderEntry(ctx, e, styleOf(e), 192) ?: return@flatMap emptyList()
+        comps[e.pkg].orEmpty().map { IconPack.Item(it, b) }
+    }.take(IconPack.SLOTS)
+    val shape = app.plait.forge.engine.render.CanvasRenderer.shapePath(style.shape, android.graphics.RectF(8f, 8f, 184f, 184f), 48f)
+    fun fill(color: Int) = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawPath(shape, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }) }
+    val dir = java.io.File(ctx.cacheDir, "iconpack").apply { mkdirs() }
+    val raw = java.io.File(dir, "raw.apk"); val signed = java.io.File(dir, "pack.apk")
+    IconPack.assemble(ctx, items, fill(style.tile), fill(android.graphics.Color.WHITE), 0.62f, raw)
+    IconPack.sign(raw, signed); signed
+}.onFailure { android.util.Log.e("IconPack", "build failed", it) }.getOrNull()
+
+/** The icon style a theme kit asks for (its icon kind and accent colour), the way the icon changer builds it. */
+internal fun kitIconStyle(ctx: Context, kind: String, accent: Int): IconMaker.Style {
+    val jelly = kind == "jelly" || kind == "tile"
+    val finish = if (kind == "tile") JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY) else JellyStyle()
+    return buildStyle(ctx, accent.takeIf { it != 0 }, ShapeKind.RECT, if (jelly) IconMaker.Look.JELLY else IconMaker.Look.GLYPH, Monet.isDark(ctx), 1f, finish)
 }

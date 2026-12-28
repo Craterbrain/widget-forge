@@ -200,6 +200,13 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
     var wallDone by remember { mutableStateOf(false) }
     // The wallpaper goes on last: it changes the phone's colours, which restarts this app and would forget the widgets still waiting to be added.
     var wallPending by remember { mutableStateOf(false) }
+    // Icons come after the widgets and before the wallpaper: one more system prompt (installing the icon pack), only on launchers that can use a pack.
+    var packPending by remember { mutableStateOf(false) }
+    var withIcons by remember { mutableStateOf(true) }
+    var tick by remember { mutableIntStateOf(0) }
+    val packLauncher = remember { IconPackSupport.launcher(ctx) }
+    val allowed = tick >= 0 && IconPack.mayInstall(ctx)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     val titles = remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template)?.name } }
 
     fun wallpaper() = scope.launch {
@@ -218,7 +225,17 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
         mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
     }
     // the system asks about each widget in turn; coming back from one, ask about the next
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() else if (wallPending) { wallPending = false; wallpaper() } }
+    fun installPack() = scope.launch {
+        val style = kitIconStyle(ctx, kit.icons, kit.accent)
+        val entries = withContext(Dispatchers.IO) { InstalledApps.list(ctx).map { IconEntry(it.pkg, it.label) } }
+        val apk = withContext(Dispatchers.Default) { buildIconPackFile(ctx, entries, style) { style } }
+        if (apk != null) IconPack.install(ctx, apk) else Toast.makeText(ctx, "Couldn't build the icon pack", Toast.LENGTH_LONG).show()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (queue.isNotEmpty()) pinNext()
+        else if (packPending) { packPending = false; installPack() }
+        else if (wallPending) { wallPending = false; wallpaper() }
+    }
     Scaffold(topBar = { PlaitAppBar(kit.name, onBack = onBack) }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             KitPhone(kit, lib, Modifier.fillMaxWidth(0.72f).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(30.dp)), corner = 30)
@@ -229,19 +246,38 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
                     Text("Wallpaper: " + if (kit.wallpaper != null) "set on home and lock screen" else "soft colours", style = MaterialTheme.typography.bodyMedium)
                     Kits.credit(ctx, kit)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("Widgets: " + titles.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-                    Text("Icons: " + when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" } + " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
+                    Text("Icons: " + when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" } + if (packLauncher != null) " for every app, as an icon pack ($packLauncher uses it)" else " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             DataNeedsCards(remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template) }.flatMap { app.plait.forge.engine.data.Need.of(it) }.toSet() }, "This kit uses")
+            if (packLauncher != null) {
+                PlaitSwitchRow("Also change my app icons ($packLauncher can use an icon pack)", withIcons) { withIcons = it }
+                if (withIcons && !allowed) {
+                    Text("Android needs you to allow Widget Forge to install the icon pack once.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    PlaitTonalButton({ ctx.startActivity(IconPack.allowIntent(ctx)) }, Modifier.fillMaxWidth()) { Text("Allow installing the icon pack") }
+                }
+                if (IconPack.installed(ctx)) Text("The icon pack is installed. Last step: in your launcher, choose it as the icon pack (Lawnchair: Home settings → General → Icon pack).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             PlaitFilledButton({
-                Kits.rememberIconStyle(ctx, kit); wallPending = true; queue = Kits.instances(kit); pinNext()
+                Kits.rememberIconStyle(ctx, kit); wallPending = true; packPending = withIcons && packLauncher != null && allowed; queue = Kits.instances(kit); pinNext()
             }, Modifier.fillMaxWidth(), enabled = queue.isEmpty()) { Text(if (queue.isNotEmpty()) "Adding widgets… ${queue.size} left" else "Use this kit") }
             Text("Android asks you to confirm each widget. Nothing is locked, and nothing is sent anywhere.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PlaitTonalButton({ wallpaper() }, Modifier.weight(1f)) { Text(if (wallDone) "Wallpaper ✓" else "Wallpaper only") }
                 PlaitTonalButton({ queue = Kits.instances(kit); pinNext() }, Modifier.weight(1f), enabled = queue.isEmpty()) { Text("Widgets only") }
             }
+            if (packLauncher != null) PlaitTonalButton({ if (allowed) installPack() else ctx.startActivity(IconPack.allowIntent(ctx)) }, Modifier.fillMaxWidth()) { Text(if (allowed) "Icons only" else "Allow, then Icons only") }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** Which home app this phone uses, if it is one that can apply an icon pack. */
+object IconPackSupport {
+    private val NAMES = mapOf("app.lawnchair" to "Lawnchair", "app.lawnchair.play" to "Lawnchair", "com.teslacoilsw.launcher" to "Nova", "bitpit.launcher" to "Niagara",
+        "ginlemon.flowerfree" to "Smart Launcher", "ginlemon.flowerpro" to "Smart Launcher", "com.actionlauncher.playstore" to "Action Launcher", "org.lineageos.trebuchet" to "Trebuchet")
+    fun launcher(ctx: Context): String? {
+        val home = ctx.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        return NAMES[home]
     }
 }
