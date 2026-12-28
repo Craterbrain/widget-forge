@@ -10,8 +10,8 @@ android {
         applicationId = "app.plait.forge"
         minSdk = 31
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 9
+        versionName = "0.1.8"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // phones (a Pixel is arm64) and the emulator; the model runtime is large per ABI
     }
     buildFeatures { compose = true }
@@ -19,7 +19,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

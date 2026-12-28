@@ -3,14 +3,12 @@ package app.plait.forge.engine.segment
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
-import ai.onnxruntime.providers.NNAPIFlags
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import java.io.File
 import java.nio.FloatBuffer
-import java.util.EnumSet
 
 /**
  * Cuts the subject (a person, a pet, a thing) out of a photo, on the phone, in three steps:
@@ -19,15 +17,13 @@ import java.util.EnumSet
  *  2. Disconnected specks are dropped.
  *  3. A guided filter (He et al., TPAMI 2013) snaps that answer onto the real edges in the full-size photo, so fur and hair edges follow the picture
  *     instead of the network's blur.
- * Nothing is uploaded. The model runs through ONNX Runtime; on first use the phone's accelerator (NNAPI) is tried against the processor, outputs compared,
- * and whichever is faster and agrees is used from then on (kept in the app's own settings).
+ * Nothing is uploaded. The model runs through ONNX Runtime; it runs on the processor (the accelerator was tried and dropped).
  */
 object Cutout {
     private const val MODEL = "models/isnet_quint8.onnx"
     private const val SIDE = 1024
     private val env: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
     @Volatile private var cpu: OrtSession? = null
-    @Volatile private var accel: OrtSession? = null
 
     private fun modelFile(ctx: Context): File {
         val f = File(File(ctx.cacheDir, "models").apply { mkdirs() }, "isnet_quint8.onnx")
@@ -39,42 +35,15 @@ object Cutout {
         setIntraOpNumThreads(maxOf(2, Runtime.getRuntime().availableProcessors() / 2)); setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     }).also { cpu = it }
 
-    private fun accelSession(ctx: Context): OrtSession? = accel ?: runCatching {
-        env.createSession(modelFile(ctx).path, OrtSession.SessionOptions().apply { addNnapi(EnumSet.of(NNAPIFlags.USE_FP16)); setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT) })
-    }.getOrNull()?.also { accel = it }
-
     private fun infer(s: OrtSession, input: FloatArray): FloatArray {
         OnnxTensor.createTensor(env, FloatBuffer.wrap(input), longArrayOf(1, 3, SIDE.toLong(), SIDE.toLong())).use { t ->
             s.run(mapOf(s.inputNames.first() to t)).use { r -> val fb = (r[0] as OnnxTensor).floatBuffer; return FloatArray(fb.remaining()).also { fb.get(it) } }
         }
     }
 
-    /** The subject mask at 1024 x 1024 (0..1), from the processor or the accelerator, whichever this phone has shown to be faster and correct. */
-    private fun mask(ctx: Context, input: FloatArray): FloatArray {
-        val prefs = ctx.applicationContext.getSharedPreferences("cutout", 0)
-        val cpuS = cpuSession(ctx)
-        when (prefs.getString("ep", "")) {
-            "nnapi" -> accelSession(ctx)?.let { a -> runCatching { return normalize(infer(a, input)) } }
-            "cpu", "probing" -> { // "probing" is left behind if the accelerator test never finished (a driver crash): do not try again
-                if (prefs.getString("ep", "") == "probing") prefs.edit().putString("ep", "cpu").commit()
-                return normalize(infer(cpuS, input))
-            }
-        }
-        // first time: race them, and only believe the accelerator if it agrees with the processor
-        val t0 = System.nanoTime(); val c = normalize(infer(cpuS, input)); val tCpu = System.nanoTime() - t0
-        prefs.edit().putString("ep", "probing").commit()
-        val a = accelSession(ctx)
-        var choice = "cpu"
-        if (a != null) runCatching {
-            val t1 = System.nanoTime(); val o = normalize(infer(a, input)); val tAcc = System.nanoTime() - t1
-            if (tAcc < tCpu * 0.8 && meanAbsDiff(c, o) < 0.03f) choice = "nnapi"
-            android.util.Log.i("Cutout", "cpu ${tCpu / 1_000_000} ms, nnapi ${tAcc / 1_000_000} ms, diff ${meanAbsDiff(c, o)} -> $choice")
-        }
-        prefs.edit().putString("ep", choice).apply()
-        return c
-    }
+    /** The subject mask at 1024 x 1024 (0..1), from the processor. (The phone's NNAPI accelerator was tried first and dropped: compiling this 8-bit model for it never finished on a Pixel 8 Pro.) */
+    private fun mask(ctx: Context, input: FloatArray): FloatArray = normalize(infer(cpuSession(ctx), input))
 
-    private fun meanAbsDiff(a: FloatArray, b: FloatArray): Float { var s = 0.0; for (i in a.indices) s += Math.abs(a[i] - b[i]); return (s / a.size).toFloat() }
 
     /** Stretches [a] to exactly 0..1 (the network's output is a probability that rarely reaches either end). */
     internal fun normalize(a: FloatArray): FloatArray {
