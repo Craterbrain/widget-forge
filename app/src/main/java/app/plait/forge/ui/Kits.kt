@@ -193,7 +193,7 @@ fun KitsScreen(lib: Library, onOpen: (String) -> Unit) {
     var style by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, { query = it }, "Search ${all.size} themes: pink, dark, kitty…")
+        androidx.compose.animation.AnimatedVisibility(LocalChrome.current, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) { SearchField(query, { query = it }, "Search ${all.size} themes: pink, dark, kitty…") }
         PlaitChipStrip(40.dp) { Kits.STYLES.forEach { PlaitStripChip(it, style == it) { style = it } } }
         val q = query.trim().lowercase()
         val list = all.filter { (style == "All" || style in it.styles) && (q.isEmpty() || q in it.name.lowercase() || it.styles.any { s -> q in s.lowercase() } || it.widgets.any { w -> q in w.template.lowercase().replace('_', ' ') }) }

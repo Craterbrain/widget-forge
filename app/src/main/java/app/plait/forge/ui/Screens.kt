@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
@@ -226,26 +227,39 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
     LaunchedEffect(HomeNav.icons) { if (HomeNav.icons) { tab = 0; section = 2; HomeNav.icons = false } }
     if (settings) ColourSettings(onDismiss = { settings = false })
     if (help) HelpSheet { help = false }
+    // Scrolling down tucks everything away but the title bar and the categories; scrolling up brings it back.
+    var chrome by remember { mutableStateOf(true) }
+    LaunchedEffect(tab, section) { chrome = true }
+    val hideOnScroll = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (available.y < -12f) chrome = false else if (available.y > 12f) chrome = true
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     Scaffold(
         topBar = { PlaitAppBar("Widget Forge", root = true, actions = {
-            PlaitIconButton(PlaitIcon.Palette, "Colours", { settings = true })
             PlaitIconButton(PlaitIcon.Info, "About and credits", onCredits)
         }) },
         bottomBar = {
-            PlaitNavigationBar {
-                PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Explore")
-                PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Add, "Create")
-                PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Favorite, "Mine")
+            androidx.compose.animation.AnimatedVisibility(chrome, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
+                PlaitNavigationBar {
+                    PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Widgets, "Explore")
+                    PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Add, "Create")
+                    PlaitNavItem(tab == 2, { tab = 2 }, PlaitIcon.Favorite, "Mine")
+                }
             }
         },
     ) { pad ->
-        Column(Modifier.padding(pad)) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalChrome provides chrome) {
+        Column(Modifier.padding(pad).nestedScroll(hideOnScroll)) {
             when (tab) {
                 0 -> {
-                    LauncherBar(onHelp = { help = true })
-                    MusicAccessBar(lib)
-                    UpdateBar()
-                    PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } }
+                    androidx.compose.animation.AnimatedVisibility(chrome && section != 2, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
+                        Column { LauncherBar(onHelp = { help = true }); MusicAccessBar(lib); UpdateBar() }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(chrome, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) { PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } } }
                     when (section) {
                         0 -> KitsScreen(lib, onKit)
                         1 -> WidgetsFeed(lib, showColours, onOpen, onAdded)
@@ -257,8 +271,12 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                 else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColours = { settings = true }, onCredits = onCredits)
             }
         }
+      }
     }
 }
+
+/** False while the person scrolls down a feed: the search box, colour strip and other extras fold away, leaving the categories and the list. */
+val LocalChrome = androidx.compose.runtime.compositionLocalOf { true }
 
 /**
  * A bar when a widget on the home screen shows what is playing (album art, a spinning record) but Android has not been told this app may read it.
@@ -352,8 +370,12 @@ private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> 
     var query by rememberSaveable { mutableStateOf("") }
     val builtIn = remember { lib.builtIn() }
     Column {
-        SearchField(query, { query = it }, "Search ${builtIn.size} widgets: cherry, clock, cat…")
-        if (showColours) ColourStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColour.set(ctx, it) }
+        androidx.compose.animation.AnimatedVisibility(LocalChrome.current, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
+            Column {
+                SearchField(query, { query = it }, "Search ${builtIn.size} widgets: cherry, clock, cat…")
+                if (showColours) ColourStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColour.set(ctx, it) }
+            }
+        }
         if (query.isBlank()) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
         if (category == "Community" && query.isBlank()) { CommunityScreen(lib, onAdded = onAdded); return@Column }
         val q = query.trim().lowercase()
