@@ -125,12 +125,28 @@ fun IconChangerScreen() {
     // an icon that was mixed gets its own style (cached, since a list row asks for it on every redraw)
     val mixCache = remember(shape, look, seed, themeVersion, dark, scale, finish) { HashMap<Triple<ShapeKind, IconMaker.Look, Int?>, IconMaker.Style>() }
     val styleOf = { e: IconEntry ->
-        if (!e.mixed) style else synchronized(mixCache) { mixCache.getOrPut(Triple(e.shape ?: shape, e.look ?: look, e.color ?: seed)) { buildStyle(ctx, e.color ?: seed, e.shape ?: shape, e.look ?: look, dark, scale, finish) } }
+        if (!e.mixed) style else synchronized(mixCache) { mixCache.getOrPut(Triple(e.shape ?: shape, e.look ?: look, e.color ?: seed)) { buildStyle(ctx, e.color ?: seed, e.shape ?: shape, e.look ?: look, dark, scale,
+            // a jelly icon picked for just this one (or dealt by Mix) gets a jelly tile, so it sits with the tiles beside it
+            if (e.look == IconMaker.Look.JELLY && finish.background == app.plait.forge.engine.icons.Backdrop.NONE) finish.copy(background = app.plait.forge.engine.icons.Backdrop.JELLY) else finish) } }
     }
     var mixOpen by remember { mutableStateOf(false) }
     var jellyMaker by remember { mutableStateOf(false) }
     if (jellyMaker) JellyMakerSheet(seed, finish.copy(shape = shape)) { jellyMaker = false }
     if (mixOpen) MixSheet(entries, apps, seed) { mixOpen = false }
+    if (styleOpen) PlaitScrollSheet({ styleOpen = false }, "Style for the whole set") {
+        Text("Shape", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, shape == k, { shape = k }) } }
+        if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
+        if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY) SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
+        Text("Colour", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlaitFilterChip("Monet", seed == null, { seed = null })
+            PlaitFilterChip(if (seed == null) "Custom…" else "#%06X".format(seed!! and 0xffffff), seed != null, { choosing = true })
+            SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {
+                if (seed == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
+        }
+        PlaitTonalButton({ styleOpen = false; jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
+    }
     var editing by remember { mutableStateOf<IconEntry?>(null) }
     var binding by remember { mutableStateOf<IconEntry?>(null) }
     var placing by remember { mutableStateOf(false) }
@@ -174,28 +190,17 @@ fun IconChangerScreen() {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Pair each picture with the app it opens. Tap a picture to change it, then choose how to place them.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PlaitFilterChip(if (styleOpen) "Style ▴" else "Style ▾", styleOpen, { styleOpen = !styleOpen })
                 IconMaker.Look.entries.forEach { l -> PlaitFilterChip(l.label, look == l, { look = l }) }
             }
-            if (styleOpen) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconMaker.SHAPES.forEach { (k, n) -> PlaitFilterChip(n, shape == k, { shape = k }) }
-                }
-                if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
-                if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY)
-                    SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
-                PlaitTonalButton({ jellyMaker = true }, Modifier.fillMaxWidth()) { Text("Make a jelly icon from a glyph…") }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlaitFilterChip("Monet", seed == null, { seed = null })
-                    PlaitFilterChip(if (seed == null) "Custom…" else "#%06X".format(seed!! and 0xffffff), seed != null, { choosing = true })
-                    SEEDS.forEach { c -> Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).clickable { seed = c }.then(if (seed == c) Modifier.background(Color.White.copy(alpha = .35f)) else Modifier)) {
-                        if (seed == c) Text("✓", Modifier.align(Alignment.Center), color = Color.White) } }
-                }
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                PlaitTonalButton({ addPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("+ My picture") }
+                PlaitTonalButton({ styleOpen = true }, Modifier.weight(1f)) { Text("Style…") }
                 PlaitTonalButton({ mixOpen = true }, Modifier.weight(1f)) { Text("Mix & match") }
-                PlaitTonalButton({ val all = entries.all { it.checked || it.pkg.isEmpty() }; entries.forEach { if (it.pkg.isNotEmpty()) it.checked = !all } }, Modifier.weight(1f)) { Text(if (entries.isNotEmpty() && entries.all { it.checked || it.pkg.isEmpty() }) "Clear all" else "Select all") }
+                PlaitTonalButton({ addPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text("+ Picture") }
+            }
+            val allOn = entries.isNotEmpty() && entries.all { it.checked || it.pkg.isEmpty() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${entries.count { it.checked && it.pkg.isNotEmpty() }} of ${entries.count { it.pkg.isNotEmpty() }} chosen", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PlaitTextButton(if (allOn) "Clear all" else "Select all", { entries.forEach { if (it.pkg.isNotEmpty()) it.checked = !allOn } })
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
