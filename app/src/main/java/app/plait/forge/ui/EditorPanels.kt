@@ -74,7 +74,7 @@ private fun PositionRows(l: Layer, edit: (String, (Layer) -> Layer) -> Unit) {
 private fun behaviorSummary(l: Layer): String {
     val parts = mutableListOf<String>()
     val m = l.motion.substringBefore(':').substringBefore('@')
-    if (m.isNotEmpty()) parts += m.replaceFirstChar { it.uppercase() }
+    if (app.plait.forge.engine.spec.Anim.isAnim(l.motion)) parts += "Custom animation" else if (m.isNotEmpty()) parts += m.replaceFirstChar { it.uppercase() }
     if (l.tap.isNotEmpty()) parts += app.plait.forge.engine.icons.TapActions.label(l.tap)
     return parts.joinToString(" · ").ifEmpty { "Nothing set" }
 }
@@ -357,10 +357,11 @@ fun MotionRow(current: String, onPick: (String) -> Unit) {
     val kinds = listOf("" to "Still", "bob" to "Bob", "sway" to "Rock", "pulse" to "Pulse", "twinkle" to "Twinkle", "rise" to "Float up", "fall" to "Fall", "swim" to "Swim")
     val name = current.substringBefore(':').substringBefore('@')
     Text("Motion", style = MaterialTheme.typography.labelLarge)
+    if (app.plait.forge.engine.spec.Anim.isAnim(current)) Text("This layer has a custom animation from an AI design. It is kept as it is; pick a motion below only to replace it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         kinds.forEach { (k, label) -> PlaitFilterChip(label, name == k || (k.isEmpty() && name.isEmpty()), { onPick(k) }) }
     }
-    if (name.isNotEmpty() && name != "spin") Text("A moving widget is redrawn a few times a second, which uses a little more battery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (name.isNotEmpty() && name != "spin" && name != "anim") Text("A moving widget is redrawn a few times a second, which uses a little more battery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

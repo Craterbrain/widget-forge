@@ -3,6 +3,7 @@ package app.plait.forge.engine.render
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.os.Bundle
 import android.util.SizeF
@@ -47,6 +48,31 @@ object WidgetViews {
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
+    private fun overlayPicture(ctx: Context, t: Template, input: RenderInput, size: SizeF, scale: Float): Bitmap =
+        CanvasRenderer.render(ctx, t.overlayOnly(), input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
+
+    /** The size an animated design is drawn for, and the scale (pixels per dp) it is drawn at: the one place both [one] and [overlayUpdate] agree on. */
+    private fun scaleFor(ctx: Context, size: SizeF): Float {
+        val dm = ctx.resources.displayMetrics
+        val budget = dm.widthPixels.toLong() * dm.heightPixels / 2
+        var scale = dm.density
+        val area = size.width * scale * size.height * scale
+        if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
+        return scale
+    }
+
+    /**
+     * Only the changing top picture of an animated widget (its clock), for `partiallyUpdateAppWidget`: a new minute without sending the frames again.
+     * Null when this widget has no such picture or is not animating now.
+     */
+    fun overlayUpdate(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>): RemoteViews? {
+        if (t.animOverlay.isEmpty() || !t.animatingNow(input.vars) || (RemoteSpin.spinLayers(t).isNotEmpty())) return null
+        val size = sizes.maxByOrNull { it.width * it.height } ?: return null
+        val rv = RemoteViews(ctx.packageName, if (t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
+        rv.setImageViewBitmap(R.id.forge_overlay, overlayPicture(ctx, t, input, size, scaleFor(ctx, size)))
+        return rv
+    }
+
     private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews {
         val dm = ctx.resources.displayMetrics
         // Keep the bitmap well under what a launcher accepts: no more pixels than half the screen.
@@ -61,16 +87,25 @@ object WidgetViews {
         val rv = RemoteViews(ctx.packageName, if (animating && t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
         rv.removeAllViews(R.id.forge_flip)
+        rv.setViewVisibility(R.id.forge_overlay, View.GONE)
         if (animating) {
             val n = t.animFrames.coerceIn(2, MAX_FRAMES)
             // all the frames together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
             val dp2 = size.width * size.height
             val fscale = minOf(scale, Math.sqrt(2_400_000.0 / n / dp2).toFloat())
-            for (i in 0 until n) {
-                val frame = CanvasRenderer.render(ctx, t, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), (size.width * fscale).toInt(), (size.height * fscale).toInt(), nativeClocks = true)
+            val fw = (size.width * fscale).toInt(); val fh = (size.height * fscale).toInt()
+            // the set is built once for this exact design, size and data, and reused by every update that follows
+            val still = t.withoutOverlay() // a clock drawn on top is its own picture, below, so these frames hold still from minute to minute
+            val frames = FrameCache.frames(FrameCache.signature(still, input, listOf(size)) + "|$n|${fw}x$fh") {
+                (0 until n).map { i -> CanvasRenderer.render(ctx, still, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), fw, fh, nativeClocks = true) }
+            }
+            for (frame in frames) {
                 val f = RemoteViews(ctx.packageName, R.layout.forge_frame)
                 f.setImageViewBitmap(R.id.forge_frame_img, frame)
                 rv.addView(R.id.forge_flip, f)
+            }
+            if (t.animOverlay.isNotEmpty()) {
+                rv.setImageViewBitmap(R.id.forge_overlay, overlayPicture(ctx, t, input, size, scale)); rv.setViewVisibility(R.id.forge_overlay, View.VISIBLE)
             }
             rv.setViewVisibility(R.id.forge_flip, View.VISIBLE); rv.setViewVisibility(R.id.forge_art, View.GONE)
         } else {

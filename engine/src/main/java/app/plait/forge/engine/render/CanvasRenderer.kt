@@ -42,8 +42,9 @@ object CanvasRenderer {
         c.save(); c.clipPath(clip)
         p.shader = shader(t, t.bg, 0f, 0f, w.toFloat(), h.toFloat())
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-        for (l0 in t.layers) {
-            val l = Motion.apply(l0, input.phase)
+        // a layer with an animation of copies is several pictures; the total is capped so a frame stays cheap to draw
+        var budget = app.plait.forge.engine.spec.Anim.MAX_COPIES
+        for (l0 in t.layers) for (l in Motion.expand(l0, input.phase).let { if (it.size > 1) it.take(maxOf(1, budget)).also { c -> budget -= c.size } else it }) {
             p.reset(); p.isAntiAlias = true
             c.save()
             val spin = spinAngle(l, input.now)

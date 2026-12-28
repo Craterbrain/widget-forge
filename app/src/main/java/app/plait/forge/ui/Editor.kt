@@ -110,7 +110,7 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                 EditorCanvas(t, sel, { sel = it }, { i, f -> editLayer(i, "drag", f) })
             }
             if (sel in t.layers.indices) QuickBar(
-                t.layers[sel].title, onTitle = { tab = 2 },
+                t.layerTitle(sel), onTitle = { tab = 2 },
                 onCopy = { change(t.copy(layers = t.layers.toMutableList().also { it.add(sel + 1, it[sel].moved(0.04f, 0.04f)) })); sel += 1 },
                 onFront = { if (sel < t.layers.lastIndex) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(x) })); sel = t.layers.lastIndex } },
                 onBack = { if (sel > 0) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(0, x) })); sel = 0 } },
@@ -310,7 +310,7 @@ private fun LayersPanel(t: Template, sel: Int, onPick: (Int) -> Unit, change: (T
                 Box(Modifier.padding(start = 10.dp).size(20.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(ink?.let { Color(t.color(it)) } ?: MaterialTheme.colorScheme.outlineVariant)
                     .border(androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), androidx.compose.foundation.shape.CircleShape))
-                Text(l.title, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                Text(t.layerTitle(i), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring forward", { swap(i, i + 1) })
                 PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send back", { swap(i, i - 1) })
                 PlaitIconButton(PlaitIcon.Copy, "Duplicate", {

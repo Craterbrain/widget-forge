@@ -19,6 +19,7 @@ WAYS = {
     "Midnight":   "#2a1f5c #0f0b26 #efe9ff #c4a8ff #3b2f7a #efe9ff",
     "Y2K":        "#ff9de0 #a98bff #2a0a4a #0a2fd6 #ffffff #2a0a4a",
     "Noir":       "#202024 #0b0b0c #ffffff #ff5fa2 #2e2e34 #ffffff",
+    "Synthwave":  "#14002e #4a0b6e #ffe9ff #ff3fb4 #2a0a4a #ffe9ff",
 }
 COLORWAYS = {n: dict(zip(ROLES, v.split())) for n, v in WAYS.items()}
 BASE = COLORWAYS["Strawberry"]
@@ -947,6 +948,27 @@ add("tool_alarm", "Next alarm", "Tools", "small", [
     rect(.5, .5, 1, 1, "#00000000", 0, tap="act:alarms"), icon("material-fill:alarm", .5, .26, .2, "@accent"), text("{next_alarm}", .5, .52, .17, "@ink", "fredoka"), text("in {alarm_in}", .5, .74, .09, "@accent", "quicksand_bold")], radius=.26, base="Peach")
 add("tool_screen", "Screen time", "Tools", "small", [
     ring(.5, .5, .78, "screen_pct", "@accent", .1), icon("material-fill:phone_android", .5, .27, .13, "@accent"), text("{screen_time}", .5, .5, .15, "@ink", "fredoka"), text("today", .5, .69, .09, "@accent", "quicksand_bold")], radius=.26, base="Lavender")
+
+
+# ---------------- Animated, built from the animation primitives (tracks and copies): no special layer types ----------------
+import math
+def fanline(xb, hy, a, thick=.005, **k):
+    """A line from the vanishing point (.5, hy) to (xb, 1), drawn as a thin rotated rectangle; a is the canvas shape (width / height)."""
+    dx, dy = (xb - .5) * a, 1 - hy
+    return rect(round((.5 + xb) / 2, 4), round((hy + 1) / 2, 4), round(thick / a, 5), round(math.hypot(dx, dy), 4), "@accent", 0, rotate=round(math.degrees(math.atan2(-dx, dy)), 2), alpha=.55, **k)
+HY = .56
+A = 2.2727
+add("retro_grid", "Retro grid", "Animated", "medium", [
+    ell(.5, .36, round(.55 / A, 4), .55, dict(colors=["#ffd23f", "@accent"], angle=90)),
+    rect(.5, round((HY + 1) / 2, 4), 1, round(1 - HY, 4), "@bg1", 0),
+    *[fanline(round(.5 + k * .12, 4), HY, A) for k in range(-8, 9)],
+    rect(.5, HY, 1, .012, "@accent", 0),
+    # horizontal lines rush toward you: copies a share of a cycle apart, easing in (slow far away, fast near), thin and faint at the horizon, gone off the bottom
+    rect(.5, HY, 1, .014, "@accent", 0, anim=dict(repeat=9, tracks=[dict(p="dy", **{"from": 0}, to=1.06 - HY, ease="in"), dict(p="sy", **{"from": .3}, to=2.6, ease="in"), dict(p="alpha", **{"from": 0}, to=1, ease="in")])),
+    clock("h:mm", .5, .24, .26, "@ink", "sys_mono"), clock("EEE d MMM", .5, .43, .085, "@ink", "sys_mono", alpha=.9)], base="Synthwave", radius=.2, frames=16)
+add("ripples", "Ripples", "Animated", "small", [
+    ell(.5, .5, .3, .3, "#00000000", stroke="@accent", strokeWidth=.012, anim=dict(repeat=3, tracks=[dict(p="scale", **{"from": 0}, to=3, ease="out"), dict(p="alpha", **{"from": .9}, to=0)])),
+    icon("emoji:red-heart", .5, .5, .26, "@ink", style="sticker"), text("{battery_pct}", .5, .86, .1, "@oncard", "quicksand_bold")], base="Synthwave", radius=.3, frames=16)
 
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)

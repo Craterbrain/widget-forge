@@ -11,6 +11,9 @@ import kotlin.math.sin
  * `rise` / `fall` the same upwards / downwards with a little drift, `pulse` grow and shrink, `twinkle` fade in and out, `spin` turn [amount] times.
  */
 object Motion {
+    /** The picture(s) a layer is at [t]: one for a named motion or none, several for an `anim` with copies (see [app.plait.forge.engine.spec.Anim]). */
+    fun expand(l: Layer, t: Float): List<Layer> = if (app.plait.forge.engine.spec.Anim.isAnim(l.motion)) app.plait.forge.engine.spec.Anim.expand(l, t) else listOf(apply(l, t))
+
     fun apply(l: Layer, t: Float): Layer {
         val m = l.motion
         if (m.isEmpty()) return l

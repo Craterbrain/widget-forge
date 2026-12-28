@@ -49,6 +49,15 @@ fun Layer.withTap(spec: String): Layer = when (this) {
     is Layer.Image -> copy(tap = spec); is Layer.Calendar -> copy(tap = spec); is Layer.Ring -> copy(tap = spec); is Layer.Ticks -> copy(tap = spec)
 }
 
+/** What a layer is called in the editor. An animation made by an AI design is not something the editor can show, so those layers are "Animated A", "Animated B"... in order. */
+fun Template.layerTitle(i: Int): String {
+    val l = layers[i]
+    if (!app.plait.forge.engine.spec.Anim.isAnim(l.motion)) return l.title
+    val n = layers.take(i + 1).count { app.plait.forge.engine.spec.Anim.isAnim(it.motion) }
+    val name = if (n <= 26) ('A' + n - 1).toString() else n.toString()
+    return "Animated $name" + if (l.tap.isNotEmpty()) " ↗" else ""
+}
+
 val Layer.title: String
     get() = when (this) {
         is Layer.Text -> "Text: " + text.replace("\n", " ").take(18)

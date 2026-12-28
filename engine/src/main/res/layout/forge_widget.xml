@@ -7,6 +7,9 @@
     <!-- animated designs: the frames loop here instead of the single picture (autoStart works in a widget; a flip interval cannot be set from code) -->
     <ViewFlipper android:id="@+id/forge_flip" android:layout_width="match_parent" android:layout_height="match_parent"
         android:autoStart="true" android:flipInterval="450" android:visibility="gone"/>
+    <!-- animated designs: what is drawn over the looping frames and changes by itself (a clock drawn into the picture), so the frames need not be drawn and sent again every minute -->
+    <ImageView android:id="@+id/forge_overlay" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:importantForAccessibility="no" android:visibility="gone"/>
     <FrameLayout android:id="@+id/forge_clocks" android:layout_width="match_parent" android:layout_height="match_parent"/>
     <!-- invisible tap targets over icons that do something; WidgetViews sizes and places the ones it needs -->
     <FrameLayout android:id="@+id/tap0" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>

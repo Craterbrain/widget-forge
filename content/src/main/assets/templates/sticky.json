@@ -102,6 +102,14 @@
    "accent": "#ff5fa2",
    "card": "#2e2e34",
    "oncard": "#ffffff"
+  },
+  "Synthwave": {
+   "bg1": "#14002e",
+   "bg2": "#4a0b6e",
+   "ink": "#ffe9ff",
+   "accent": "#ff3fb4",
+   "card": "#2a0a4a",
+   "oncard": "#ffe9ff"
   }
  },
  "params": [

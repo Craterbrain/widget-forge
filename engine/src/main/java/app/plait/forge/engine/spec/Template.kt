@@ -166,6 +166,18 @@ data class Template(
     /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
     val animated: Boolean get() = animFrames > 1 && layers.any { it.motion.isNotEmpty() }
 
+    /**
+     * In an animated design: the clocks drawn into the picture at the very top of the stack. They change by the minute while the frames loop unchanged, so they are drawn
+     * as a separate transparent picture over the frames, and a new minute sends that one picture, not every frame again.
+     */
+    val animOverlay: List<Layer.Clock> get() = if (animFrames > 1 && layers.any { it.motion.isNotEmpty() }) layers.takeLastWhile { it is Layer.Clock && !it.isNative(this) }.filterIsInstance<Layer.Clock>() else emptyList()
+
+    /** The design as the looping frames show it: without [animOverlay]. */
+    fun withoutOverlay(): Template = animOverlay.let { o -> if (o.isEmpty()) this else copy(layers = layers.dropLast(o.size)) }
+
+    /** Only [animOverlay], on a see-through background. */
+    fun overlayOnly(): Template = copy(bg = Fill.Solid("#00000000"), layers = animOverlay)
+
     /** Whether the widget should be moving right now, given the current variable values. */
     fun animatingNow(vars: Map<String, String>): Boolean = animated && (animateWhen.isEmpty() || vars[animateWhen] == "1")
 

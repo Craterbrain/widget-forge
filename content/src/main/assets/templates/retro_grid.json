@@ -1,0 +1,391 @@
+{
+ "schema": 1,
+ "id": "retro_grid",
+ "name": "Retro grid",
+ "category": "Animated",
+ "size": "medium",
+ "designAspect": 2.2727,
+ "radius": 0.2,
+ "bg": {
+  "colors": [
+   "@bg1",
+   "@bg2"
+  ],
+  "angle": 135
+ },
+ "font": "quicksand",
+ "palette": {
+  "bg1": "#14002e",
+  "bg2": "#4a0b6e",
+  "ink": "#ffe9ff",
+  "accent": "#ff3fb4",
+  "card": "#2a0a4a",
+  "oncard": "#ffe9ff"
+ },
+ "colorways": {
+  "Strawberry": {
+   "bg1": "#ffe3ec",
+   "bg2": "#ffc2d6",
+   "ink": "#7a1d3f",
+   "accent": "#dc286a",
+   "card": "#fff7fa",
+   "oncard": "#7a1d3f"
+  },
+  "Lavender": {
+   "bg1": "#ece3ff",
+   "bg2": "#cbb6ff",
+   "ink": "#4b2a8a",
+   "accent": "#7946df",
+   "card": "#faf7ff",
+   "oncard": "#4b2a8a"
+  },
+  "Butter": {
+   "bg1": "#fff7d1",
+   "bg2": "#ffe58f",
+   "ink": "#6b4200",
+   "accent": "#c46900",
+   "card": "#fffdf2",
+   "oncard": "#6b4200"
+  },
+  "Matcha": {
+   "bg1": "#e8f1dd",
+   "bg2": "#bfd8a8",
+   "ink": "#2f4a2a",
+   "accent": "#448020",
+   "card": "#f8fbf3",
+   "oncard": "#2f4a2a"
+  },
+  "Peach": {
+   "bg1": "#ffe5d6",
+   "bg2": "#ffb8a0",
+   "ink": "#7a2e1d",
+   "accent": "#cb3916",
+   "card": "#fff6f1",
+   "oncard": "#7a2e1d"
+  },
+  "Sky": {
+   "bg1": "#e1f1ff",
+   "bg2": "#b3d9ff",
+   "ink": "#1d3f7a",
+   "accent": "#2a71e4",
+   "card": "#f6fbff",
+   "oncard": "#1d3f7a"
+  },
+  "Cherry": {
+   "bg1": "#8a1230",
+   "bg2": "#4a0816",
+   "ink": "#ffe9ee",
+   "accent": "#ff8aa5",
+   "card": "#a31b3e",
+   "oncard": "#ffe9ee"
+  },
+  "Midnight": {
+   "bg1": "#2a1f5c",
+   "bg2": "#0f0b26",
+   "ink": "#efe9ff",
+   "accent": "#c4a8ff",
+   "card": "#3b2f7a",
+   "oncard": "#efe9ff"
+  },
+  "Y2K": {
+   "bg1": "#ff9de0",
+   "bg2": "#a98bff",
+   "ink": "#2a0a4a",
+   "accent": "#0a2fd6",
+   "card": "#ffffff",
+   "oncard": "#2a0a4a"
+  },
+  "Noir": {
+   "bg1": "#202024",
+   "bg2": "#0b0b0c",
+   "ink": "#ffffff",
+   "accent": "#ff5fa2",
+   "card": "#2e2e34",
+   "oncard": "#ffffff"
+  },
+  "Synthwave": {
+   "bg1": "#14002e",
+   "bg2": "#4a0b6e",
+   "ink": "#ffe9ff",
+   "accent": "#ff3fb4",
+   "card": "#2a0a4a",
+   "oncard": "#ffe9ff"
+  }
+ },
+ "params": [],
+ "layers": [
+  {
+   "type": "ellipse",
+   "x": 0.5,
+   "y": 0.36,
+   "w": 0.242,
+   "h": 0.55,
+   "fill": {
+    "colors": [
+     "#ffd23f",
+     "@accent"
+    ],
+    "angle": 90
+   }
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.78,
+   "w": 1,
+   "h": 0.44,
+   "fill": "@bg1",
+   "radius": 0
+  },
+  {
+   "type": "rect",
+   "x": 0.02,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 2.2257,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 78.6,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.08,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.9591,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 77.02,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.14,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.6945,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 74.95,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.2,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.4329,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 72.12,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.26,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.1763,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 68.03,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.32,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.929,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 61.73,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.38,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.7008,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 51.11,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.44,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.5177,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": 31.79,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.44,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -0.0,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.56,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.5177,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -31.79,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.62,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.7008,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -51.11,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.68,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 0.929,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -61.73,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.74,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.1763,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -68.03,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.8,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.4329,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -72.12,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.86,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.6945,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -74.95,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.92,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 1.9591,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -77.02,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.98,
+   "y": 0.78,
+   "w": 0.0022,
+   "h": 2.2257,
+   "fill": "@accent",
+   "radius": 0,
+   "rotate": -78.6,
+   "alpha": 0.55
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.56,
+   "w": 1,
+   "h": 0.012,
+   "fill": "@accent",
+   "radius": 0
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.56,
+   "w": 1,
+   "h": 0.014,
+   "fill": "@accent",
+   "radius": 0,
+   "anim": {
+    "repeat": 9,
+    "tracks": [
+     {
+      "p": "dy",
+      "from": 0,
+      "to": 0.5,
+      "ease": "in"
+     },
+     {
+      "p": "sy",
+      "from": 0.3,
+      "to": 2.6,
+      "ease": "in"
+     },
+     {
+      "p": "alpha",
+      "from": 0,
+      "to": 1,
+      "ease": "in"
+     }
+    ]
+   }
+  },
+  {
+   "type": "clock",
+   "format": "h:mm",
+   "x": 0.5,
+   "y": 0.24,
+   "size": 0.26,
+   "color": "@ink",
+   "font": "sys_mono",
+   "align": "center"
+  },
+  {
+   "type": "clock",
+   "format": "EEE d MMM",
+   "x": 0.5,
+   "y": 0.43,
+   "size": 0.085,
+   "color": "@ink",
+   "font": "sys_mono",
+   "align": "center",
+   "alpha": 0.9
+  }
+ ],
+ "frames": 16
+}

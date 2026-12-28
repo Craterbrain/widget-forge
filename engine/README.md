@@ -70,6 +70,10 @@ Forge.register(Wave)
 
 `ActivityTap` is a shortcut for taps that open an Activity (give it an `Intent`). A spec nobody handles is ignored, never run.
 
+## Animation
+
+Anything that moves is described, not coded. A layer's `motion` is a named loop (`bob`, `sway`, `pulse`, `twinkle`, `rise`, `fall`, `swim`) or, for anything else, an `anim` of tracks and copies (`spec/Anim.kt` has the grammar, with the math; it is plain Kotlin and tested on the JVM). A design with a `frames` count is drawn as that many pictures that the launcher loops by itself, so there is no code running while it moves. The loop must close: `Anim.seamless` checks that the end flows into the start (and refuses a design that jumps). `FrameCache` builds the frame set once and fingerprints what a widget shows, so a host can skip sending an unchanged animated widget (`Widgets.update` in the app is the worked example), and a clock drawn over an animation goes as its own small picture. Android 16 and later can also play launcher-side documents (`RemoteSpin`) for smooth turning.
+
 ## Designs from an AI assistant
 
 `AiFeatures` builds the prompt that asks an assistant for a design and `WidgetReply` checks what comes back. The prompt is a short base plus a few lines per feature the host picks (`AiFeatures.ALL`), and the reply validator accepts exactly what the features offer, so a new `DataSource` variable is added to the AI side by adding it to a feature (the tests fail until a variable has a data source and a sample).

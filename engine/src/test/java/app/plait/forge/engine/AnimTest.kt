@@ -1,0 +1,153 @@
+package app.plait.forge.engine
+
+import app.plait.forge.engine.spec.*
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+class AnimTest {
+    private val example = File("../content/src/main/assets/ai-example.json").readText().trim()
+    private fun line(anim: String) = Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, .012f, 0f, Fill.Solid("@accent"), motion = Anim.PREFIX + anim)
+    private val grid = """{"repeat":8,"tracks":[{"p":"dy","from":0,"to":0.56,"ease":"in"},{"p":"sy","from":0.3,"to":2.5,"ease":"in"},{"p":"alpha","from":0,"to":1,"ease":"in"}]}"""
+    private fun reply(layer: String, extra: JSONObject.() -> Unit = {}) = JSONObject(example).put("layers", JSONArray("[$layer]")).apply(extra).toString()
+    private fun anim(a: String, type: String = "rect") = if (type != "text" && type != "icon")
+        """{"type":"$type","x":0.5,"y":0.5,"w":${if (type == "rect") 1 else 0.5},"h":${if (type == "rect") 0.012 else 0.4},"fill":"@accent","anim":$a}""" else """{"type":"$type","x":0.5,"y":0.5,"size":0.2,"color":"@ink","${if (type == "text") "text" else "icon"}":"${if (type == "text") "hi" else "material-fill:star"}","anim":$a}"""
+
+    @Test fun copiesAreAShareOfACycleBehindEachOther() {
+        val ys = Anim.expand(line(grid), 0f).map { it.y }
+        assertEquals(8, ys.size)
+        // easing "in" is slow then fast: the copies are bunched near the start and spread toward the end
+        val sorted = ys.sorted()
+        assertTrue(sorted.zipWithNext { a, b -> b - a }.let { gaps -> gaps.last() > gaps.first() * 3 })
+    }
+
+    @Test fun aStaggeredSetLoopsWithNoSeam() {
+        // by default the copies move one share (1/repeat) of a cycle over the whole loop, so the set of pictures at the end of the loop is the one it started as
+        val a = Anim.expand(line(grid), 0f).map { Math.round(it.y * 1000) }.sorted()
+        val mid = Anim.expand(line(grid), .5f).map { Math.round(it.y * 1000) }.sorted()
+        assertNotEquals("it moves", a, mid)
+        val c = Anim.expand(line(grid), 1f).map { Math.round(it.y * 1000) }.sorted()
+        assertEquals(a, c)
+    }
+
+    @Test fun trackPropertiesAddOrMultiply() {
+        val l = Layer.Shape(ShapeKind.RECT, .5f, .5f, .4f, .2f, 0f, Fill.Solid("@a"), rotate = 10f, alpha = .8f, motion = Anim.PREFIX +
+            """{"tracks":[{"p":"dx","from":0.1,"to":0.1},{"p":"rotate","from":5,"to":5},{"p":"scale","from":2,"to":2},{"p":"sx","from":0.5,"to":0.5},{"p":"alpha","from":0.5,"to":0.5}]}""")
+        val r = Anim.expand(l, 0.3f).single() as Layer.Shape
+        assertEquals(.6f, r.x, 1e-5f); assertEquals(.5f, r.y, 1e-5f); assertEquals(15f, r.rotate, 1e-5f)
+        assertEquals(.4f, r.w, 1e-5f); assertEquals(.4f, r.h, 1e-5f); assertEquals(.4f, r.alpha, 1e-5f)
+        assertEquals("", r.motion)
+        val text = Layer.Text("hi", .5f, .5f, .1f, "@ink", motion = l.motion)
+        assertEquals(.2f, (Anim.expand(text, 0f).single() as Layer.Text).size, 1e-5f) // scale applies, sx does not
+    }
+
+    @Test fun bounceGoesToAndBackAndLoopRestarts() {
+        val bounce = Anim.parse(Anim.PREFIX + """{"tracks":[{"p":"dy","from":0,"to":1,"mode":"bounce"}]}""")!!.tracks.single()
+        assertEquals(0f, Anim.value(bounce, 0f, 0, 1), 1e-5f); assertEquals(1f, Anim.value(bounce, .5f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(bounce, 1f, 0, 1), 1e-4f)
+        val loop = Anim.parse(Anim.PREFIX + """{"tracks":[{"p":"dy","from":0,"to":1,"cycles":2}]}""")!!.tracks.single()
+        assertEquals(.5f, Anim.value(loop, .25f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(loop, .5f, 0, 1), 1e-5f)
+    }
+
+    @Test fun easesAreShapedAsDescribed() {
+        assertEquals(.25f, Anim.ease("in", .5f), 1e-6f); assertEquals(.125f, Anim.ease("in3", .5f), 1e-6f); assertEquals(.75f, Anim.ease("out", .5f), 1e-6f); assertEquals(.5f, Anim.ease("inout", .5f), 1e-6f)
+        assertEquals(.3f, Anim.ease("linear", .3f), 1e-6f); assertEquals(.3f, Anim.ease("nonsense", .3f), 1e-6f)
+    }
+
+    @Test fun jitterAndStepScatterCopiesTheSameWayEveryTime() {
+        val l = line("""{"repeat":6,"step":{"x":0.05},"jitter":{"x":0.2,"y":0.1,"seed":4},"tracks":[{"p":"alpha","from":1,"to":1}]}""")
+        val a = Anim.expand(l, 0f); val b = Anim.expand(l, .7f)
+        assertEquals(a.map { it.x to it.y }, b.map { it.x to it.y })
+        a.forEachIndexed { i, c -> assertEquals(.5f + .05f * i, c.x, .2f + 1e-4f); assertEquals(.5f, c.y, .1f + 1e-4f) }
+        assertTrue("not all in one place", a.map { it.y }.toSet().size > 3)
+    }
+
+    @Test fun unreadableAnimationLeavesTheLayerAlone() {
+        val l = line("not json")
+        assertEquals(listOf<Layer>(l), Anim.expand(l, .3f)); assertEquals(1, Anim.copies(l))
+        assertEquals(1, Anim.expand(Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, 1f, 0f, Fill.Solid("@a")), 0f).size)
+    }
+
+    @Test fun animSurvivesSavingAndReading() {
+        val t = WidgetReply.parse(reply(anim(grid)) { put("frames", 14) })
+        val l = t.layers.single() as Layer.Shape
+        assertTrue(Anim.isAnim(l.motion)); assertEquals(14, t.animFrames)
+        val json = TemplateJson.toJson(t)
+        val layer = JSONObject(json).getJSONArray("layers").getJSONObject(0)
+        assertTrue(layer.has("anim")); assertFalse(layer.has("motion"))
+        val back = TemplateJson.parse("x", json).template!!
+        assertEquals(t.layers, back.layers)
+        assertEquals(14, back.animFrames); assertTrue(back.animated)
+    }
+
+    @Test fun anAnimationAsksForFramesUnlessTheyAreGiven() {
+        assertEquals(16, WidgetReply.parse(reply(anim(grid))).animFrames)
+        assertEquals(0, WidgetReply.parse(reply("""{"type":"rect","x":0.5,"y":0.5,"w":1,"h":0.1,"fill":"@accent"}""")).animFrames)
+    }
+
+    @Test fun aReplyMayAnimateTextIconsAndShapes() {
+        val a = """{"repeat":3,"jitter":{"x":0.3,"y":0.2,"seed":7},"tracks":[{"p":"scale","from":0,"to":1.5,"ease":"out"},{"p":"alpha","from":1,"to":0},{"p":"dy","from":0,"to":-0.2,"mode":"bounce"}]}"""
+        for (type in listOf("rect", "ellipse", "heart", "text", "icon")) WidgetReply.parse(reply(anim(a, type)))
+    }
+
+    @Test fun badAnimationsAreRefusedWithASentence() {
+        val bad = mapOf(
+            "unknown property" to """{"tracks":[{"p":"colour","from":0,"to":1}]}""",
+            "sx on text" to null, "no tracks" to """{"repeat":2}""", "too many copies" to """{"repeat":99,"tracks":[{"p":"dy","from":0,"to":1}]}""",
+            "missing to" to """{"tracks":[{"p":"dy","from":0}]}""", "bad ease" to """{"tracks":[{"p":"dy","from":0,"to":1,"ease":"bouncy"}]}""",
+            "twice" to """{"tracks":[{"p":"dy","from":0,"to":1},{"p":"dy","from":1,"to":0}]}""", "huge" to """{"tracks":[{"p":"dy","from":0,"to":99}]}""",
+            "negative alpha" to """{"tracks":[{"p":"alpha","from":-1,"to":1}]}""", "extra field" to """{"tracks":[{"p":"dy","from":0,"to":1}],"script":"x"}""",
+            "bad mode" to """{"tracks":[{"p":"dy","from":0,"to":1,"mode":"spin"}]}""", "bad phase" to """{"tracks":[{"p":"dy","from":0,"to":1,"phase":3}]}""")
+        for ((why, a) in bad) {
+            val layer = if (a == null) anim("""{"tracks":[{"p":"sx","from":1,"to":2}]}""", "text") else anim(a)
+            assertThrows(why, IllegalArgumentException::class.java) { WidgetReply.parse(reply(layer)) }
+        }
+        assertThrows("both", IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"rect","x":0.5,"y":0.5,"w":1,"h":0.1,"fill":"@a","motion":"bob","anim":$grid}""")) }
+        assertThrows("ring", IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"ring","value":"battery","x":0.5,"y":0.5,"w":0.5,"h":0.5,"stroke":0.1,"color":"@accent","anim":$grid}""")) }
+        assertThrows("frames", IllegalArgumentException::class.java) { WidgetReply.parse(reply(anim(grid)) { put("frames", 60) }) }
+        val many = (1..6).joinToString(",") { """{"type":"rect","x":0.5,"y":0.5,"w":1,"h":0.1,"fill":"@accent","anim":{"repeat":24,"tracks":[{"p":"dy","from":0,"to":1}]}}""" }
+        assertThrows("budget", IllegalArgumentException::class.java) { WidgetReply.parse(reply(many)) }
+    }
+
+    @Test fun everyLoopMustClose() {
+        // a line coming toward you that starts faint at the horizon and leaves off the bottom: closes
+        WidgetReply.parse(reply(anim(grid)))
+        // ripples born from nothing: closes; bounce: closes
+        WidgetReply.parse(reply(anim("""{"repeat":3,"tracks":[{"p":"scale","from":0,"to":2,"ease":"out"},{"p":"alpha","from":0.9,"to":0}]}""", "ellipse")))
+        WidgetReply.parse(reply(anim("""{"tracks":[{"p":"dy","from":0,"to":0.2,"mode":"bounce"}]}""", "text")))
+        // a single visible layer that slides and then jumps back: does not close
+        for (jump in listOf("""{"tracks":[{"p":"dy","from":0,"to":0.56}]}""",
+            """{"repeat":8,"tracks":[{"p":"dy","from":0,"to":0.56},{"p":"alpha","from":0.5,"to":1}]}""", // copies are born visible at the start
+            """{"repeat":4,"tracks":[{"p":"dy","from":0,"to":0.56,"cycles":0.4},{"p":"alpha","from":0,"to":1}]}""")) // a fraction of a cycle that is not a share of the copies
+            assertTrue(jump, runCatching { WidgetReply.parse(reply(anim(jump))) }.exceptionOrNull()?.message.orEmpty().contains("does not close"))
+        // and it says how to fix it
+        assertTrue(runCatching { WidgetReply.parse(reply(anim("""{"tracks":[{"p":"dy","from":0,"to":0.56}]}"""))) }.exceptionOrNull()!!.message!!.contains("bounce"))
+    }
+
+    @Test fun namedMotionsThatTravelNeedWholeAmounts() {
+        for (m in listOf("swim:1.5", "rise:0.5", "fall:2.5")) assertThrows(m, IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"text","text":"x","x":0.5,"y":0.5,"size":0.2,"color":"@ink","motion":"$m"}""")) }
+        for (m in listOf("swim:2", "rise", "fall:1", "bob:1.5", "sway:0.5", "pulse:2.5", "twinkle")) WidgetReply.parse(reply("""{"type":"text","text":"x","x":0.5,"y":0.5,"size":0.2,"color":"@ink","motion":"$m"}"""))
+    }
+
+    @Test fun everyShippedAnimationCloses() {
+        val dir = File("../content/src/main/assets/templates")
+        var n = 0
+        dir.listFiles { f -> f.name.endsWith(".json") }!!.forEach { f ->
+            val t = TemplateJson.parse(f.name, f.readText()).template ?: return@forEach
+            t.layers.filter { Anim.isAnim(it.motion) }.forEach { l -> n++; assertNull("${f.name}: " + Anim.seamless(l), Anim.seamless(l)); assertTrue("${f.name} has no frames", t.animFrames >= 2) }
+            t.layers.filter { it.motion.isNotEmpty() && !Anim.isAnim(it.motion) }.forEach { l -> assertNull("${f.name}: ${l.motion}", Anim.checkNamedMotion(l.motion)) }
+        }
+        assertTrue("at least one shipped design uses anim", n >= 2)
+    }
+
+    @Test fun theAnimationFeatureTeachesWhatTheCheckerAccepts() {
+        val prompt = AiFeatures.byId("anim")!!.prompt
+        // the grid example in the prompt is a layer a reply may carry, exactly as written
+        val start = prompt.indexOf("{\"type\":\"rect\""); val json = prompt.substring(start, prompt.indexOf("}]}}", start) + 4)
+        val t = WidgetReply.parse(reply(json))
+        assertEquals(9, Anim.copies(t.layers.single()))
+        Anim.PROPS.forEach { assertTrue(it, prompt.contains(it)) }
+        Anim.EASES.forEach { assertTrue(it, prompt.contains(it)) }
+    }
+}
