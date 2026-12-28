@@ -24,7 +24,7 @@ import app.plait.forge.engine.spec.Template
 /**
  * Smooth spinning for Android 16 and newer. Instead of a stack of pictures swapped four times a second, the widget is one small *document* that the launcher
  * plays itself: the still scene as a picture, and each spinning thing (the record's cover) as its own picture turned by the launcher's clock, 120 degrees a
- * second, at the screen's full frame rate. Nothing wakes this app between frames. If anything about it fails, the caller falls back to the picture-swapping way.
+ * second, at the screen's full frame rate. Nothing wakes this app between frames. There is no picture-swapping fallback: on a phone that cannot play it, or if building it fails, the record is drawn still.
  */
 object RemoteSpin {
     const val DEGREES_PER_SECOND = 120f
@@ -39,13 +39,22 @@ object RemoteSpin {
 
     fun spinLayers(t: Template): List<Layer> = t.layers.filter { it.motion.startsWith("spin") }
 
+    /**
+     * One document per size the launcher lists. The player does not scale a document to the box it is shown in (one drawn at another size is shown
+     * at its own pixel size and cropped), so each size gets a document drawn for exactly that size, and the launcher picks the matching one.
+     */
     fun build(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews? = runCatching {
         val dm = ctx.resources.displayMetrics
         // one picture of the scene plus one per spinner: keep each modest, the whole document crosses a binder call
-        val scale = minOf(dm.density, Math.sqrt(700_000.0 / (size.width * size.height)).toFloat())
+        val scale = minOf(dm.density, Math.sqrt(450_000.0 / (size.width * size.height)).toFloat())
         val w = (size.width * scale).toInt().coerceAtLeast(16); val h = (size.height * scale).toInt().coerceAtLeast(16)
         val spin = spinLayers(t)
-        val scene = CanvasRenderer.render(ctx, t.copy(layers = t.layers - spin.toSet(), animFrames = 0), input, w, h, nativeClocks = false)
+        // the still layers split around the spinners, so what the design puts above the record (the shine, the hub) stays above it
+        val firstSpin = t.layers.indexOfFirst { it in spin }
+        val under = t.layers.filterIndexed { i, l -> l !in spin && i < firstSpin }
+        val over = t.layers.filterIndexed { i, l -> l !in spin && i > firstSpin }
+        val scene = CanvasRenderer.render(ctx, t.copy(layers = under, animFrames = 0), input, w, h, nativeClocks = false)
+        val above = if (over.isEmpty()) null else CanvasRenderer.render(ctx, t.copy(layers = over, bg = Fill.Solid("#00000000"), radius = 0f, animFrames = 0), input, w, h, nativeClocks = false)
 
         class Spinner(val bitmap: Bitmap, val box: RectF)
         val box = CanvasRenderer.designBox(t, w, h)
@@ -78,6 +87,7 @@ object RemoteSpin {
                     rc.drawBitmap(s.bitmap, s.box.left, s.box.top, s.box.right, s.box.bottom, "spinner")
                     rc.restore()
                 }
+                if (above != null) rc.drawBitmap(above, "above")
             })
             if (onTap != null) { rc.startBox(RecordingModifier().fillMaxSize().onClick(HostAction(WHOLE_ID))); rc.endBox() }
             taps.forEachIndexed { i, (r, _) ->
@@ -92,7 +102,7 @@ object RemoteSpin {
         if (onTap != null) rv.setOnClickPendingIntent(WHOLE_ID, onTap)
         taps.forEachIndexed { i, (_, pi) -> rv.setOnClickPendingIntent(FIRST_TAP_ID + i, pi) }
         rv
-    }.onFailure { android.util.Log.w("RemoteSpin", "falling back to frames", it) }.getOrNull()
+    }.onFailure { android.util.Log.w("RemoteSpin", "could not build the spinning document", it) }.getOrNull()
 
     private fun stripMotion(l: Layer): Layer = when (l) {
         is Layer.Image -> l.copy(motion = ""); is Layer.Shape -> l.copy(motion = ""); is Layer.Icon -> l.copy(motion = ""); is Layer.Text -> l.copy(motion = ""); else -> l

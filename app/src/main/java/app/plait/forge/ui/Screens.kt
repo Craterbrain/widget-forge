@@ -171,11 +171,6 @@ private fun ColourSettings(onDismiss: () -> Unit) {
         }
         if (s.source == ColorSource.CUSTOM) PlaitTonalButton({ pick = true }, Modifier.fillMaxWidth()) { Text("Choose my colour") }
         if (pick) PaletteSheet(s.seed, { pick = false }) { c -> ForgeTheme.change(ctx) { it.seed = c } }
-        if (android.os.Build.VERSION.SDK_INT >= 36) {
-            var smooth by remember { mutableStateOf(app.plait.forge.engine.render.RemoteSpin.enabled(ctx)) }
-            PlaitSwitchRow("Smooth spinning on widgets (Android 16+)", smooth) { on -> app.plait.forge.engine.render.RemoteSpin.setEnabled(ctx, on); smooth = app.plait.forge.engine.render.RemoteSpin.enabled(ctx); Widgets.updateAll(ctx) }
-            Text("Records turn at the screen's full speed. If your home app shows \"Can't load widget\" for them, turn this off.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         PlaitFilledButton({
             val store = WidgetStore(ctx)
             Widgets.ids(ctx).forEach { id -> store.get(id)?.let { store.put(id, it.copy(colorway = Monet.WALLPAPER)) } }

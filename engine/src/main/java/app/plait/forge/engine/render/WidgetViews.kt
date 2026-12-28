@@ -39,8 +39,10 @@ object WidgetViews {
     }
 
     fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
-        // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory
-        val use = if (t.animatingNow(input.vars)) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
+        // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory;
+        // a spinning record is one small document per size instead, so it gets every size (a document is not scaled to the box it lands in)
+        val record = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty() && RemoteSpin.enabled(ctx)
+        val use = if (t.animatingNow(input.vars) && !record) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
         val views = use.associateWith { one(ctx, t, input, it, onTap) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
@@ -52,12 +54,14 @@ object WidgetViews {
         var scale = dm.density
         val area = size.width * scale * size.height * scale
         if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
-        if (RemoteSpin.enabled(ctx) && t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty()) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
-        val animating = t.animatingNow(input.vars)
+        // A spinning record turns only through the launcher-played document (Android 16+). No frames: when that is not possible the record is drawn still.
+        val record = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty()
+        if (record && RemoteSpin.enabled(ctx)) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
+        val animating = t.animatingNow(input.vars) && !record
         val rv = RemoteViews(ctx.packageName, if (animating && t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
         rv.removeAllViews(R.id.forge_flip)
-        if (t.animatingNow(input.vars)) {
+        if (animating) {
             val n = t.animFrames.coerceIn(2, MAX_FRAMES)
             // all the frames together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
             val dp2 = size.width * size.height
