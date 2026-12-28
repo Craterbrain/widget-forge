@@ -44,9 +44,15 @@ jobs:
           rm -f "$RUNNER_TEMP/forge.p12"
 
       - name: Check the signature and name the file
+        env:
+          # SHA-256 of the release certificate (public). A build signed with any other key must not be published: Android would refuse it as an update.
+          EXPECTED_CERT_SHA256: f18cc9a0a9bc0a20a87ea0f2fccb962f3218ec6d987f6fc2b4ed69f9d8c629ef
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          out=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk")
+          echo "$out" | grep -E "certificate (DN|SHA-256)"
+          got=$(echo "$out" | grep -m1 "certificate SHA-256 digest" | sed -E 's/.*: //')
+          if [ "$got" != "$EXPECTED_CERT_SHA256" ]; then echo "Signed with the wrong key: $got"; exit 1; fi
           mkdir -p dist
           cp "$apk" "dist/widget-forge-${GITHUB_REF_NAME#v}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
