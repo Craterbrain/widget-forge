@@ -1,12 +1,29 @@
+<p align="center"><img src="docs/splash.jpg" alt="Widget Forge: cute, private, free widgets, themes and icons for Android" width="100%"></p>
+
 # Widget Forge
 
 Cute, private, free home-screen widgets, themes and icons for Android. No ads, no sign-up, no tracking, nothing locked behind a subscription.
 
 Widget Forge started as an open alternative to apps like Widget Club: pick a design, make it yours, and put it on your home screen. It is built to be easy for anyone to use and to edit, with a pastel, girly, scrapbook look.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-themes.jpg" width="220"><br><sub><b>66 themes</b><br>wallpaper, widgets and icons together</sub></td>
+    <td align="center"><img src="docs/screenshots/02-widgets.jpg" width="220"><br><sub><b>188 widgets</b><br>in ten colourways</sub></td>
+    <td align="center"><img src="docs/screenshots/03-depth.jpg" width="220"><br><sub><b>Depth clock</b><br>the subject comes in front of the time</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/04-theme.jpg" width="220"><br><sub><b>One-tap theme</b><br>wallpaper, widgets, icon pack</sub></td>
+    <td align="center"><img src="docs/screenshots/05-editor.jpg" width="220"><br><sub><b>The editor</b><br>stickers, fonts, taps, quick actions</sub></td>
+    <td align="center"><img src="docs/screenshots/06-more-themes.jpg" width="220"><br><sub><b>Patterns and gradients</b><br>gingham, polka dots, glitter and more</sub></td>
+  </tr>
+</table>
+
 ## What is in it
 
-- **187 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colourways, and can follow your wallpaper's colours (Material You).
+- **188 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colourways, and can follow your wallpaper's colours (Material You).
 - **66 themes**: a wallpaper, a set of widgets and an icon style that go together. One tap sets them up. 18 of the wallpapers are drawn by this project (gingham, polka dots, hearts, glitter, clouds and more); the rest are public-domain paintings and photographs.
 - **A full editor**: add and move text, times, shapes, icons, photos, rings, calendars and stickers; fonts (bundled, the phone's own, or your own file); tap actions on every layer; undo and redo; a quick bar for duplicate, front, back and centre.
 - **Depth widgets**: a photo with its subject in front of the time, like the iPhone lock screen.
