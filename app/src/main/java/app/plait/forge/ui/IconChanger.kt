@@ -398,6 +398,9 @@ internal fun buildIconPackFile(ctx: Context, entries: List<IconEntry>, style: Ic
 /** The icon style a theme kit asks for (its icon kind and accent colour), the way the icon changer builds it. */
 internal fun kitIconStyle(ctx: Context, kind: String, accent: Int): IconMaker.Style {
     val jelly = kind == "jelly" || kind == "tile"
-    val finish = if (kind == "tile") JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY) else JellyStyle()
-    return buildStyle(ctx, accent.takeIf { it != 0 }, ShapeKind.RECT, if (jelly) IconMaker.Look.JELLY else IconMaker.Look.GLYPH, Monet.isDark(ctx), 1f, finish)
+    // on a real home screen (a busy photo, small icons) a bare glyph is hard to read, so a pack always gets a glossy tile behind the glyph
+    val finish = JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY, pale = true)
+    val base = buildStyle(ctx, accent.takeIf { it != 0 }, ShapeKind.RECT, if (jelly) IconMaker.Look.JELLY else IconMaker.Look.GLYPH, Monet.isDark(ctx), 1f, finish)
+    // one colour, the kit's own accent, as the theme's preview shows it (not three tones of it)
+    return if (jelly && accent != 0) IconMaker.Style(base.shape, base.look, base.tile, base.glyph, base.boldTile, base.boldGlyph, listOf(accent), base.scale, base.finish) else base
 }

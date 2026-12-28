@@ -22,6 +22,11 @@ object IconMaker {
 
     fun render(ctx: Context, pkg: String, style: Style, size: Int = 288): Bitmap? {
         val d = runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull() ?: return null
+        // an app with no themed (monochrome) layer would be a blob once flattened to one colour: use a clean glyph for what it is, when we can tell
+        if (style.look != Look.ORIGINAL && !hasThemedLayer(d)) {
+            val label = runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault("")
+            GlyphGuess.guess(pkg, label)?.let { return renderGlyph(ctx, it, style, size, pkg.hashCode() and 0x7fffffff) }
+        }
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val box = RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f)
@@ -117,6 +122,8 @@ object IconMaker {
         val cx = (l + r) / 2; val cy = (t + b) / 2; val hw = (r - l) / 2 * grow; val hh = (b - t) / 2 * grow
         d.setBounds((cx - hw).toInt(), (cy - hh).toInt(), (cx + hw).toInt(), (cy + hh).toInt()); d.draw(c)
     }
+
+    private fun hasThemedLayer(d: Drawable) = d is AdaptiveIconDrawable && android.os.Build.VERSION.SDK_INT >= 33 && d.monochrome != null
 
     /** The app's glyph as a single colour: its themed monochrome layer, or the shape of its adaptive foreground. Null if it has neither. */
     fun glyph(d: Drawable, color: Int, px: Int): Bitmap? {

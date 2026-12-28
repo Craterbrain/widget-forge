@@ -9,6 +9,8 @@ data class JellyStyle(
     val glossyGlyph: Boolean = true,
     val background: Backdrop = Backdrop.NONE,
     val shape: ShapeKind = ShapeKind.RECT,
+    /** A light glyph on a tile, for small icons on a busy wallpaper (not part of a template key). */
+    val pale: Boolean = false,
 ) {
     val key: String get() = when (background) {
         Backdrop.NONE -> if (glossyGlyph) "jelly" else ""

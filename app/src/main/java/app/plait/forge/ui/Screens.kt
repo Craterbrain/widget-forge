@@ -242,6 +242,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
             when (tab) {
                 0 -> {
                     LauncherBar(onHelp = { help = true })
+                    MusicAccessBar(lib)
                     PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } }
                     when (section) {
                         0 -> KitsScreen(lib, onKit)
@@ -254,6 +255,27 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                 else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColours = { settings = true }, onCredits = onCredits)
             }
         }
+    }
+}
+
+/**
+ * A bar when a widget on the home screen shows what is playing (album art, a spinning record) but Android has not been told this app may read it.
+ * Music is only visible to apps with notification access; nothing in the notifications is read, only the media session.
+ */
+@Composable
+private fun MusicAccessBar(lib: Library) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
+    val uses = remember(tick) { Widgets.ids(ctx).any { id -> WidgetStore(ctx).get(id)?.let { inst -> lib.get(inst.template)?.let { t -> app.plait.forge.engine.data.Need.MUSIC in app.plait.forge.engine.data.Need.of(t) } } == true } }
+    val on = tick >= 0 && androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    if (!uses || on) return
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).clickable {
+        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(ctx, MusicListener::class.java).flattenToString()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Text("Your music widget can't see what's playing yet. Tap to allow notification access for Widget Forge.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+        Text("If the switch is greyed out: Settings → Apps → Widget Forge → ⋮ → Allow restricted settings, then try again.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = .8f))
     }
 }
 

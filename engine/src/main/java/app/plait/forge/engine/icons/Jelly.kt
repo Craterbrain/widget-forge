@@ -64,7 +64,7 @@ object Jelly {
                 raw.recycle()
                 return
             }
-            val jellyColor = if (tiled) shade(vivid(base), .53f) else vivid(base)
+            val jellyColor = if (tiled) (if (style.pale) lighter(vivid(base), .8f) else shade(vivid(base), .53f)) else vivid(base)
             val result = if (style.glossyGlyph) blob(raw, glyph, jellyColor) else raw
             place(result, side)
             result.recycle()

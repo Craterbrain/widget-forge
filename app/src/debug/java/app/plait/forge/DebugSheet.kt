@@ -26,6 +26,25 @@ class DebugSheet : Activity() {
         Thread {
             val native = intent.getBooleanExtra("native", false)
             val dir = File(filesDir, if (native) "sheet_native" else "sheet").apply { deleteRecursively(); mkdirs() }
+            if (intent.getBooleanExtra("pack", false)) {
+                // the icon pack a theme kit would build, at launcher size on the kit's wallpaper
+                val kit = app.plait.forge.ui.Kits.get(this, "cherry_blossom")!!
+                val style = app.plait.forge.ui.kitIconStyle(this, kit.icons, kit.accent)
+                val apps = app.plait.forge.ui.InstalledApps.list(this)
+                val cols = 5; val cell = 200; val rows = (apps.size + cols - 1) / cols
+                val bmp = android.graphics.Bitmap.createBitmap(cols * cell, rows * cell, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(bmp)
+                app.plait.forge.engine.render.Assets.photo(kit.wallpaper, 1600, this)?.let { cv.drawBitmap(it, null, android.graphics.Rect(0, 0, bmp.width, bmp.height), null) }
+                val lab = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 24f; textAlign = android.graphics.Paint.Align.CENTER; setShadowLayer(4f, 0f, 1f, android.graphics.Color.BLACK) }
+                apps.forEachIndexed { n, a ->
+                    val ic = app.plait.forge.engine.icons.IconMaker.render(this, a.pkg, style, 126)
+                    val x = (n % cols) * cell + cell / 2f; val y = (n / cols) * cell + 20f
+                    if (ic != null) cv.drawBitmap(ic, x - 63, y, null)
+                    cv.drawText(a.label.take(12), x, y + 126 + 30, lab)
+                }
+                dir.mkdirs(); java.io.FileOutputStream(File(dir, "pack.png")).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                File(dir, "DONE").writeText("ok"); finish(); return@Thread
+            }
             if (intent.getBooleanExtra("icons", false)) {
                 // one row per icon set: the same few motifs, to see every set draws (strokes, fills, evenodd holes)
                 val names = listOf("heart", "camera", "cloud", "star", "music", "calendar", "bell", "home", "gift", "align-start")
