@@ -1,5 +1,6 @@
 package app.plait.forge.engine
 
+import app.plait.forge.engine.spec.AnimLimits
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -18,6 +19,12 @@ class FlipLayoutTest {
             val duration = attr(File(res, "anim/" + ref.removePrefix("@anim/") + ".xml").readText(), "duration")!!.toInt()
             assertTrue("$ref lasts $duration ms but a flip is $interval ms", duration <= interval)
         }
+    }
+
+    @Test fun theLayoutsFlipAtTheIntervalsTheCodeAssumes() {
+        // the loop's timing (and what the AI prompt says about it) comes from AnimLimits; the layouts must agree
+        assertEquals(AnimLimits.FAST_INTERVAL_MS, attr(File(res, "layout/forge_widget_spin.xml").readText().substringAfter("forge_flip"), "flipInterval")!!.toInt())
+        assertEquals(AnimLimits.SLOW_INTERVAL_MS, attr(File(res, "layout/forge_widget.xml").readText().substringAfter("forge_flip"), "flipInterval")!!.toInt())
     }
 
     @Test fun theOldFrameStaysOpaqueWhileTheNewOneFadesIn() {

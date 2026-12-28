@@ -1,6 +1,7 @@
 package app.plait.forge.engine
 
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -14,7 +15,9 @@ import app.plait.forge.engine.data.YouTubeData
 import app.plait.forge.engine.icons.TapActions
 import app.plait.forge.engine.icons.TapHandler
 import app.plait.forge.engine.pack.Pack
+import app.plait.forge.engine.render.AnimationInfo
 import app.plait.forge.engine.render.CanvasRenderer
+import app.plait.forge.engine.render.WidgetUpdater
 import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
 import app.plait.forge.engine.spec.BackgroundOverride
@@ -93,6 +96,24 @@ class Forge(context: Context) {
     /** What an app widget shows: a picture with invisible buttons over the tappable layers, and native clocks where a clock is in a system font. One size per entry of [sizes]. */
     fun remoteViews(t: Template, values: Map<String, String>, sizes: List<SizeF>, onTap: PendingIntent? = null, widgetId: Int = 0): RemoteViews =
         WidgetViews.build(ctx, t, input(t, values, widgetId), sizes, onTap)
+
+    /**
+     * Sends a widget to the launcher, as little of it as will do: everything, only the clock over an animation, or nothing when what shows has not changed
+     * ([WidgetUpdater]). Call it for every update; it keeps track of what was sent. [values] are the widget's own (what the person filled in), [id] its app widget id.
+     */
+    fun push(mgr: AppWidgetManager, id: Int, t: Template, values: Map<String, String>, sizes: List<SizeF>, onTap: PendingIntent? = null): WidgetUpdater.Sent =
+        WidgetUpdater.push(ctx, mgr, id, t, input(t, values, id), sizes, onTap)
+
+    /** Drop what is remembered of a widget that was removed. */
+    fun forget(id: Int) = WidgetUpdater.forget(id)
+
+    // ---- animation ----
+
+    /**
+     * What an animated design will do, for a gallery label ("Animated, 4.4 s loop") or a check before saving: null for a still. A design with [AnimationInfo.problems]
+     * would jump or not fit; `Parsed.problems` carries the same per-layer findings when a design is read.
+     */
+    fun animation(t: Template): AnimationInfo? = AnimationInfo.of(t)
 
     // ---- sharing ----
 

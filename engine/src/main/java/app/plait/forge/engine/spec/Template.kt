@@ -36,6 +36,12 @@ sealed interface Layer {
     /** A looping movement in an animated widget (`bob`, `sway`, `swim`, `swimr`, `rise`, `fall`, `pulse`, `twinkle`, `spin`, each as `name[:amount][@offset]`), see [app.plait.forge.engine.render.Motion]; empty for none. */
     val motion: String get() = ""
 
+    /** The animation of this layer, built from tracks and copies (see [Anim]); null for none. Text, icons, shapes and pictures can have one. */
+    val anim: AnimSpec? get() = null
+
+    /** Does this layer move at all (a named [motion] or an [anim])? */
+    val moves: Boolean get() = motion.isNotEmpty() || anim != null
+
     /** Text from variables (`{battery_pct}`, `{name}`); `\n` starts a new line. Drawn into the bitmap. */
     data class Text(
         val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
@@ -43,7 +49,7 @@ sealed interface Layer {
         override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
         /** A second color: the text fades from [color] at the top to this at the bottom. */
         val color2: Ink? = null,
-        override val tap: String = "", override val motion: String = "",
+        override val tap: String = "", override val motion: String = "", override val anim: AnimSpec? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A date or time pattern (`h:mm`, `EEE, MMM d`) shown by a native TextClock, so it ticks with no wakeups. Cannot rotate. */
@@ -70,7 +76,7 @@ sealed interface Layer {
         val spin: String = "",
         /** Where it turns, as canvas fractions; negative means its own center. */
         val pivotX: Float = -1f, val pivotY: Float = -1f,
-        override val tap: String = "", override val motion: String = "",
+        override val tap: String = "", override val motion: String = "", override val anim: AnimSpec? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A ring of small marks (clock ticks, a battery meter): [count] marks of [w] x [h] canvas-height fractions around a circle of diameter [size]. [value] names a 0..100 variable that lights that share of them; empty lights all. */
@@ -100,7 +106,7 @@ sealed interface Layer {
     data class Icon(
         val icon: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val weight: Float = 1f, override val rotate: Float = 0f, override val alpha: Float = 1f, override val tap: String = "",
-        val style: String = "", override val motion: String = "",
+        val style: String = "", override val motion: String = "", override val anim: AnimSpec? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 
     /** A month grid for today's month: weekday initials, the days, and today in a bubble. [w] and [h] are the grid's size. */
@@ -124,7 +130,7 @@ sealed interface Layer {
         /** With several photos (a gallery parameter): show the next one every this many minutes; 0 keeps the first. */
         val cycleMin: Int = 0, override val motion: String = "",
         /** `contain` shows the whole picture inside the box (a cut-out subject); empty fills the box, cropping. */
-        val fit: String = "",
+        val fit: String = "", override val anim: AnimSpec? = null,
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
 }
 
@@ -164,13 +170,13 @@ data class Template(
     private val bitmapClocks: List<Layer.Clock> get() = layers.filterIsInstance<Layer.Clock>().filter { !it.isNative(this) }
 
     /** True when a clock is drawn into the picture and shows minutes or seconds: the widget must be redrawn every minute. */
-    val animated: Boolean get() = animFrames > 1 && layers.any { it.motion.isNotEmpty() }
+    val animated: Boolean get() = animFrames > 1 && layers.any { it.moves }
 
     /**
      * In an animated design: the clocks drawn into the picture at the very top of the stack. They change by the minute while the frames loop unchanged, so they are drawn
      * as a separate transparent picture over the frames, and a new minute sends that one picture, not every frame again.
      */
-    val animOverlay: List<Layer.Clock> get() = if (animFrames > 1 && layers.any { it.motion.isNotEmpty() }) layers.takeLastWhile { it is Layer.Clock && !it.isNative(this) }.filterIsInstance<Layer.Clock>() else emptyList()
+    val animOverlay: List<Layer.Clock> get() = if (animated) layers.takeLastWhile { it is Layer.Clock && !it.isNative(this) }.filterIsInstance<Layer.Clock>() else emptyList()
 
     /** The design as the looping frames show it: without [animOverlay]. */
     fun withoutOverlay(): Template = animOverlay.let { o -> if (o.isEmpty()) this else copy(layers = layers.dropLast(o.size)) }

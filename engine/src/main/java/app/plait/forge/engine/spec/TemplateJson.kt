@@ -39,6 +39,7 @@ object TemplateJson {
             layer(i, l, font, problems)?.let { layers += it }
         }
         val perFont = layers.filterIsInstance<Layer.Clock>().filter { Fonts.isSystem(it.font) }.groupBy { it.font }
+        layers.forEachIndexed { n, l -> Anim.problem(l)?.let { problems += "layer $n: $it" }; if (l.motion.isNotEmpty() && l.anim == null) Anim.checkNamedMotion(l.motion)?.let { problems += "layer $n: $it" } }
         perFont.forEach { (f, l) -> if (l.size > MAX_CLOCKS_PER_FONT) problems += "${l.size} clock layers in font '$f'; only the first $MAX_CLOCKS_PER_FONT show" }
         val imageParams = params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.map { it.id }.toSet()
         layers.filterIsInstance<Layer.Image>().filter { it.src.isEmpty() && it.param !in imageParams && !it.param.startsWith("sys_") }.forEach { problems += "image layer uses unknown param '${it.param}'" }
@@ -54,15 +55,15 @@ object TemplateJson {
         return Parsed(t, problems)
     }
 
-    /** A layer's movement: a named motion (`bob`), or an `anim` object (see [Anim]) kept as `anim:` plus its JSON. */
-    private fun motionOf(l: JSONObject): String = l.optJSONObject("anim")?.let { Anim.PREFIX + it.toString() } ?: l.optString("motion")
+    private fun motionOf(l: JSONObject): String = l.optString("motion")
+    private fun animOf(l: JSONObject): AnimSpec? = l.optJSONObject("anim")?.let { Anim.parse(it) }?.takeIf { it.tracks.isNotEmpty() }
 
     private fun layer(i: Int, l: JSONObject, font: String, problems: MutableList<String>): Layer? {
         val face = l.optString("font", font).also { if (!Fonts.isKnown(it)) problems += "layer $i: unknown font '$it'" }
             .let { if (Fonts.isKnown(it)) it else DEFAULT_FONT }
         return when (val type = l.optString("type")) {
             "text" -> Layer.Text(l.optString("text"), f(l, "x"), f(l, "y"), f(l, "size", 0.1f), l.optString("color", "#ffffff"),
-                face, align(l), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optString("color2").ifBlank { null }, l.optString("tap"), motionOf(l))
+                face, align(l), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optString("color2").ifBlank { null }, l.optString("tap"), motionOf(l), anim = animOf(l))
             "clock" -> {
                 val fmt = l.optString("format")
                 if (fmt.isBlank()) problems += "layer $i: clock without format"
@@ -70,7 +71,7 @@ object TemplateJson {
                     l.optString("color", "#ffffff"), face, align(l), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optInt("shiftMin"), l.optString("color2").ifBlank { null }, l.optString("tap"))
             }
             "icon" -> Layer.Icon(l.optString("icon"), f(l, "x"), f(l, "y"), f(l, "size", 0.2f), l.optString("color", "#ffffff"), f(l, "weight", 1f),
-                f(l, "rotate"), f(l, "alpha", 1f), l.optString("tap"), l.optString("style"), motionOf(l))
+                f(l, "rotate"), f(l, "alpha", 1f), l.optString("tap"), l.optString("style"), motionOf(l), anim = animOf(l))
             "calendar" -> Layer.Calendar(f(l, "x"), f(l, "y"), f(l, "w", 0.8f), f(l, "h", 0.6f), face, l.optString("color", "#000000"),
                 l.optString("accent", "#ff4f86"), l.optString("onAccent", "#ffffff"), l.optBoolean("weekdays", true), f(l, "alpha", 1f), l.optString("tap"))
             "ticks" -> Layer.Ticks(f(l, "x"), f(l, "y"), f(l, "size", 0.8f), l.optInt("count", 12), f(l, "w", 0.01f), f(l, "h", 0.04f), l.optString("color", "#ffffff"),
@@ -78,13 +79,13 @@ object TemplateJson {
             "rect", "ellipse", "heart", "arch", "scallop", "triangle", "rtriangle", "hexagon", "arc", "slice" -> Layer.Shape(
                 shapeKind(type), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "radius"),
                 fill(l.opt("fill") ?: l.opt("color"), "#ffffff"), l.optString("stroke").ifBlank { null }, f(l, "strokeWidth"),
-                f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), f(l, "sweep", 360f), l.optString("spin"), f(l, "pivotX", -1f), f(l, "pivotY", -1f), l.optString("tap"), motionOf(l),
+                f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), f(l, "sweep", 360f), l.optString("spin"), f(l, "pivotX", -1f), f(l, "pivotY", -1f), l.optString("tap"), motionOf(l), anim = animOf(l),
             )
             "ring" -> Layer.Ring(f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "stroke", 0.08f), l.optString("color", "#ffffff"),
                 l.optString("value"), f(l, "alpha", 1f), l.optString("tap"))
             "image" -> Layer.Image(l.optString("param"), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"),
                 shapeKind(l.optString("shape", "rect")), f(l, "radius"),
-                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"), motionOf(l), l.optString("fit"))
+                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"), motionOf(l), l.optString("fit"), anim = animOf(l))
             else -> { problems += "layer $i: unknown type '$type'"; null }
         }
     }
@@ -151,7 +152,7 @@ object TemplateJson {
         is Fill.Linear -> JSONObject().put("colors", JSONArray(f.colors)).put("angle", f.angle)
     }
 
-    private fun layerJson(l: Layer): JSONObject = layerJson0(l).also { o -> o.optString("motion").takeIf { Anim.isAnim(it) }?.let { m -> o.remove("motion"); o.put("anim", JSONObject(m.drop(Anim.PREFIX.length))) } }
+    private fun layerJson(l: Layer): JSONObject = layerJson0(l).also { o -> l.anim?.let { o.put("anim", Anim.toJson(it)) } }
 
     private fun layerJson0(l: Layer): JSONObject = JSONObject().apply {
         fun common() { if (l.rotate != 0f) put("rotate", l.rotate); if (l.alpha != 1f) put("alpha", l.alpha) }

@@ -26,10 +26,10 @@ object FrameCache {
      * A fingerprint of everything that decides how a widget looks and what its taps do: the design (with its colors), the sizes, the values of the variables it names,
      * the pictures it uses (and when they changed), the date, and the minute if a clock is drawn into the picture. Equal fingerprints mean equal widgets.
      */
-    fun signature(t: Template, input: RenderInput, sizes: List<android.util.SizeF>): String = signature(t, input, sizes.map { it.width to it.height }, 0)
+    fun signature(t: Template, input: RenderInput, sizes: List<android.util.SizeF>): String = signatureFor(t, input, sizes.map { it.width to it.height })
 
     /** The same from plain width and height pairs (dp), which needs no Android classes. */
-    fun signature(t: Template, input: RenderInput, sizes: List<Pair<Float, Float>>, @Suppress("UNUSED_PARAMETER") jvm: Int = 0): String {
+    fun signatureFor(t: Template, input: RenderInput, sizes: List<Pair<Float, Float>>): String {
         val md = MessageDigest.getInstance("SHA-1")
         fun add(s: String) { md.update(s.toByteArray()); md.update(0) }
         add(TemplateJson.toJson(t)); add(t.dir.orEmpty())
@@ -39,6 +39,8 @@ object FrameCache {
         add("anim=" + t.animatingNow(input.vars))
         input.photos.toSortedMap().forEach { (k, v) -> add("$k=$v@" + runCatching { java.io.File(v).lastModified() }.getOrDefault(0L)) }
         val now = input.now
+        // a slideshow shows another photo as time passes
+        t.layers.filterIsInstance<app.plait.forge.engine.spec.Layer.Image>().filter { it.cycleMin > 0 }.forEach { add("slide ${it.param}=" + now.timeInMillis / (it.cycleMin * 60_000L)) }
         add("day=" + now.get(java.util.Calendar.YEAR) + "/" + now.get(java.util.Calendar.DAY_OF_YEAR))
         if (t.ticksEveryMinute) add("minute=" + now.get(java.util.Calendar.HOUR_OF_DAY) + ":" + now.get(java.util.Calendar.MINUTE))
         return md.digest().joinToString("") { "%02x".format(it) }

@@ -9,7 +9,7 @@ import java.io.File
 
 class AnimTest {
     private val example = File("../content/src/main/assets/ai-example.json").readText().trim()
-    private fun line(anim: String) = Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, .012f, 0f, Fill.Solid("@accent"), motion = Anim.PREFIX + anim)
+    private fun line(a: String) = Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, .012f, 0f, Fill.Solid("@accent"), anim = Anim.parse(JSONObject(a)))
     private val grid = """{"repeat":8,"tracks":[{"p":"dy","from":0,"to":0.56,"ease":"in"},{"p":"sy","from":0.3,"to":2.5,"ease":"in"},{"p":"alpha","from":0,"to":1,"ease":"in"}]}"""
     private fun reply(layer: String, extra: JSONObject.() -> Unit = {}) = JSONObject(example).put("layers", JSONArray("[$layer]")).apply(extra).toString()
     private fun anim(a: String, type: String = "rect") = if (type != "text" && type != "icon")
@@ -33,20 +33,20 @@ class AnimTest {
     }
 
     @Test fun trackPropertiesAddOrMultiply() {
-        val l = Layer.Shape(ShapeKind.RECT, .5f, .5f, .4f, .2f, 0f, Fill.Solid("@a"), rotate = 10f, alpha = .8f, motion = Anim.PREFIX +
-            """{"tracks":[{"p":"dx","from":0.1,"to":0.1},{"p":"rotate","from":5,"to":5},{"p":"scale","from":2,"to":2},{"p":"sx","from":0.5,"to":0.5},{"p":"alpha","from":0.5,"to":0.5}]}""")
+        val l = Layer.Shape(ShapeKind.RECT, .5f, .5f, .4f, .2f, 0f, Fill.Solid("@a"), rotate = 10f, alpha = .8f, anim = Anim.parse(JSONObject(
+            """{"tracks":[{"p":"dx","from":0.1,"to":0.1},{"p":"rotate","from":5,"to":5},{"p":"scale","from":2,"to":2},{"p":"sx","from":0.5,"to":0.5},{"p":"alpha","from":0.5,"to":0.5}]}""")))
         val r = Anim.expand(l, 0.3f).single() as Layer.Shape
         assertEquals(.6f, r.x, 1e-5f); assertEquals(.5f, r.y, 1e-5f); assertEquals(15f, r.rotate, 1e-5f)
         assertEquals(.4f, r.w, 1e-5f); assertEquals(.4f, r.h, 1e-5f); assertEquals(.4f, r.alpha, 1e-5f)
-        assertEquals("", r.motion)
-        val text = Layer.Text("hi", .5f, .5f, .1f, "@ink", motion = l.motion)
+        assertNull(r.anim)
+        val text = Layer.Text("hi", .5f, .5f, .1f, "@ink", anim = l.anim)
         assertEquals(.2f, (Anim.expand(text, 0f).single() as Layer.Text).size, 1e-5f) // scale applies, sx does not
     }
 
     @Test fun bounceGoesToAndBackAndLoopRestarts() {
-        val bounce = Anim.parse(Anim.PREFIX + """{"tracks":[{"p":"dy","from":0,"to":1,"mode":"bounce"}]}""")!!.tracks.single()
+        val bounce = Anim.parse(JSONObject("""{"tracks":[{"p":"dy","from":0,"to":1,"mode":"bounce"}]}""")).tracks.single()
         assertEquals(0f, Anim.value(bounce, 0f, 0, 1), 1e-5f); assertEquals(1f, Anim.value(bounce, .5f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(bounce, 1f, 0, 1), 1e-4f)
-        val loop = Anim.parse(Anim.PREFIX + """{"tracks":[{"p":"dy","from":0,"to":1,"cycles":2}]}""")!!.tracks.single()
+        val loop = Anim.parse(JSONObject("""{"tracks":[{"p":"dy","from":0,"to":1,"cycles":2}]}""")).tracks.single()
         assertEquals(.5f, Anim.value(loop, .25f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(loop, .5f, 0, 1), 1e-5f)
     }
 
@@ -63,16 +63,29 @@ class AnimTest {
         assertTrue("not all in one place", a.map { it.y }.toSet().size > 3)
     }
 
-    @Test fun unreadableAnimationLeavesTheLayerAlone() {
-        val l = line("not json")
-        assertEquals(listOf<Layer>(l), Anim.expand(l, .3f)); assertEquals(1, Anim.copies(l))
-        assertEquals(1, Anim.expand(Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, 1f, 0f, Fill.Solid("@a")), 0f).size)
+    @Test fun anAnimationWithNothingUsableLeavesTheLayerAlone() {
+        // an unknown property is dropped; with no track left there is no animation at all
+        val spec = Anim.parse(JSONObject("""{"repeat":3,"tracks":[{"p":"colour","from":0,"to":1},{"p":"dy"}]}"""))
+        assertEquals(1, spec.tracks.size) // "dy" without from and to reads as 0 to 1, as the lenient reader promises
+        val none = Anim.parse(JSONObject("""{"tracks":[{"p":"colour","from":0,"to":1}]}"""))
+        assertTrue(none.tracks.isEmpty())
+        val plain = Layer.Shape(ShapeKind.RECT, .5f, .5f, 1f, 1f, 0f, Fill.Solid("@a"))
+        assertEquals(listOf<Layer>(plain), Anim.expand(plain, .3f)); assertEquals(1, Anim.copies(plain)); assertNull(Anim.problem(plain))
+        // a design whose only animation has no usable track reads as a still
+        val t = TemplateJson.parse("x", """{"name":"x","size":"small","palette":{"a":"#fff"},"frames":8,"layers":[{"type":"rect","x":0.5,"y":0.5,"w":1,"h":1,"fill":"@a","anim":{"tracks":[{"p":"colour","from":0,"to":1}]}}]}""").template!!
+        assertNull(t.layers.single().anim); assertFalse(t.animated)
+    }
+
+    @Test fun valuesOutOfRangeAreBroughtInToRange() {
+        val s = Anim.parse(JSONObject("""{"repeat":999,"pause":5,"step":{"x":99},"tracks":[{"p":"dx","from":-500,"to":500,"cycles":0,"phase":7}]}"""))
+        assertEquals(Anim.MAX_REPEAT, s.repeat); assertEquals(Anim.MAX_PAUSE, s.pause, 1e-6f); assertEquals(10f, s.stepX, 1e-6f)
+        val tr = s.tracks.single(); assertEquals(-10f, tr.from, 1e-6f); assertEquals(10f, tr.to, 1e-6f); assertEquals(.01f, tr.cycles!!, 1e-6f); assertEquals(1f, tr.phase, 1e-6f)
     }
 
     @Test fun animSurvivesSavingAndReading() {
         val t = WidgetReply.parse(reply(anim(grid)) { put("frames", 14) })
         val l = t.layers.single() as Layer.Shape
-        assertTrue(Anim.isAnim(l.motion)); assertEquals(14, t.animFrames)
+        assertTrue(l.anim != null); assertEquals(14, t.animFrames)
         val json = TemplateJson.toJson(t)
         val layer = JSONObject(json).getJSONArray("layers").getJSONObject(0)
         assertTrue(layer.has("anim")); assertFalse(layer.has("motion"))
@@ -135,14 +148,14 @@ class AnimTest {
         var n = 0
         dir.listFiles { f -> f.name.endsWith(".json") }!!.forEach { f ->
             val t = TemplateJson.parse(f.name, f.readText()).template ?: return@forEach
-            t.layers.filter { Anim.isAnim(it.motion) }.forEach { l -> n++; assertNull("${f.name}: " + Anim.seamless(l), Anim.seamless(l)); assertTrue("${f.name} has no frames", t.animFrames >= 2) }
-            t.layers.filter { it.motion.isNotEmpty() && !Anim.isAnim(it.motion) }.forEach { l -> assertNull("${f.name}: ${l.motion}", Anim.checkNamedMotion(l.motion)) }
+            t.layers.filter { it.anim != null }.forEach { l -> n++; assertNull("${f.name}: " + Anim.problem(l), Anim.problem(l)); assertTrue("${f.name} has no frames", t.animFrames >= 2) }
+            t.layers.filter { it.motion.isNotEmpty() && it.anim == null }.forEach { l -> assertNull("${f.name}: ${l.motion}", Anim.checkNamedMotion(l.motion)) }
         }
         assertTrue("at least one shipped design uses anim", n >= 2)
     }
 
     private val shine = """{"pause":0.6,"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}"""
-    private fun band(a: String = shine) = Layer.Shape(ShapeKind.RECT, .5f, .5f, .07f, 1.5f, 0f, Fill.Solid("#ffffff"), rotate = 18f, alpha = .25f, motion = Anim.PREFIX + a)
+    private fun band(a: String = shine) = Layer.Shape(ShapeKind.RECT, .5f, .5f, .07f, 1.5f, 0f, Fill.Solid("#ffffff"), rotate = 18f, alpha = .25f, anim = Anim.parse(JSONObject(a)))
 
     @Test fun anAnimationPlaysThenRestsInItsStartingPose() {
         val l = band()
@@ -156,11 +169,11 @@ class AnimTest {
     }
 
     @Test fun thePauseSeamIsTheEndOfThePlayingPartNotTheEndOfTheLoop() {
-        assertNull(Anim.seamless(band()))
+        assertNull(Anim.problem(band()))
         // an animation that ends visible and jumps back is caught even when a pause follows it
-        assertNotNull(Anim.seamless(band("""{"pause":0.5,"tracks":[{"p":"dy","from":0,"to":0.2}]}""")))
+        assertNotNull(Anim.problem(band("""{"pause":0.5,"tracks":[{"p":"dy","from":0,"to":0.2}]}""")))
         // one that comes back to where it started by itself is fine
-        assertNull(Anim.seamless(Layer.Icon("emoji:bell", .5f, .5f, .3f, "@ink", motion = Anim.PREFIX + """{"pause":0.7,"tracks":[{"p":"rotate","from":0,"to":20,"mode":"bounce"},{"p":"scale","from":1,"to":1.2,"mode":"bounce"}]}""")))
+        assertNull(Anim.problem(Layer.Icon("emoji:bell", .5f, .5f, .3f, "@ink", anim = Anim.parse(JSONObject("""{"pause":0.7,"tracks":[{"p":"rotate","from":0,"to":20,"mode":"bounce"},{"p":"scale","from":1,"to":1.2,"mode":"bounce"}]}""")))))
     }
 
     @Test fun framesThatLookTheSameAreOnePictureSoAPauseIsFree() {
@@ -173,14 +186,14 @@ class AnimTest {
         assertEquals(g.of[0], g.of[39]); assertEquals(g.of[0], g.of[16]); assertNotEquals(g.of[0], g.of[8])
         assertEquals(0, g.first[0])
         // with no pause every frame is its own picture
-        val moving = t.copy(layers = t.layers.map { if (Anim.isAnim(it.motion)) (it as Layer.Shape).copy(motion = Anim.PREFIX + """{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}""") else it })
+        val moving = t.copy(layers = t.layers.map { if (it.anim != null) (it as Layer.Shape).copy(anim = Anim.parse(JSONObject("""{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}"""))) else it })
         assertEquals(40, app.plait.forge.engine.render.Motion.frameGroups(moving.withoutOverlay(), 40).count)
     }
 
     @Test fun aReplyMayPauseAndAsksForFrames() {
         val line = """{"type":"rect","x":0.5,"y":0.5,"w":0.07,"h":1.5,"fill":"#ffffff","rotate":18,"alpha":0.25,"anim":$shine}"""
         val t = WidgetReply.parse(reply(line) { put("frames", 40) })
-        assertEquals(40, t.animFrames); assertEquals(.6f, Anim.parse(t.layers.single().motion)!!.pause, 1e-6f)
+        assertEquals(40, t.animFrames); assertEquals(.6f, t.layers.single().anim!!.pause, 1e-6f)
         // too many different pictures: 50 frames that all move
         val busy = """{"type":"rect","x":0.5,"y":0.5,"w":0.07,"h":1.5,"fill":"#ffffff","alpha":0.25,"anim":{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}}"""
         assertTrue(runCatching { WidgetReply.parse(reply(busy) { put("frames", 50) }) }.exceptionOrNull()!!.message!!.contains("different pictures"))

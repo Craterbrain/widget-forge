@@ -26,13 +26,6 @@ import kotlin.math.max
  */
 object WidgetViews {
     const val MAX_SIZES = 4
-    /** Frames in a loop. A pause is frames that do not change and share one picture, so this can be well above [MAX_DISTINCT_FRAMES]. */
-    const val MAX_FRAMES = 60
-    /** Different pictures in a loop: about as many as fit the launcher's picture memory at a useful size. */
-    const val MAX_DISTINCT_FRAMES = 24
-    /** More frames than this means something spinning: it uses the layout with the short interval and the cross-fade. */
-    const val SPIN_FRAMES = 12
-
     /** The sizes (dp) the launcher is showing this widget at now. Falls back to the minimum size, then to the template's. */
     fun sizesOf(options: Bundle, t: Template): List<SizeF> {
         val list = androidx.core.os.BundleCompat.getParcelableArrayList(options, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
@@ -51,10 +44,18 @@ object WidgetViews {
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
+    /**
+     * Is this widget shown as looping frames right now? Not a still design, not one waiting for its trigger (`animateWhen`), and not a spinning record (a launcher-played document
+     * on Android 16 and later, a still picture before).
+     */
+    fun playsFrames(t: Template, input: RenderInput): Boolean = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isEmpty()
+
+    private fun layoutFor(frames: Int) = if (frames > AnimLimits.SLOW_UP_TO) R.layout.forge_widget_spin else R.layout.forge_widget
+
     private fun overlayPicture(ctx: Context, t: Template, input: RenderInput, size: SizeF, scale: Float): Bitmap =
         CanvasRenderer.render(ctx, t.overlayOnly(), input, (size.width * scale).toInt(), (size.height * scale).toInt(), nativeClocks = true)
 
-    /** The size an animated design is drawn for, and the scale (pixels per dp) it is drawn at: the one place both [one] and [overlayUpdate] agree on. */
+    /** The scale (pixels per dp) a design is drawn at in a widget of [size]: the density, less if that would be more pixels than a launcher accepts. The one place [one] and [overlayUpdate] agree on. */
     private fun scaleFor(ctx: Context, size: SizeF): Float {
         val dm = ctx.resources.displayMetrics
         val budget = dm.widthPixels.toLong() * dm.heightPixels / 2
@@ -69,34 +70,26 @@ object WidgetViews {
      * Null when this widget has no such picture or is not animating now.
      */
     fun overlayUpdate(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>): RemoteViews? {
-        if (t.animOverlay.isEmpty() || !t.animatingNow(input.vars) || (RemoteSpin.spinLayers(t).isNotEmpty())) return null
+        if (t.animOverlay.isEmpty() || !playsFrames(t, input)) return null
         val size = sizes.maxByOrNull { it.width * it.height } ?: return null
-        val rv = RemoteViews(ctx.packageName, if (t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
+        val rv = RemoteViews(ctx.packageName, layoutFor(Motion.loop(t).first))
         rv.setImageViewBitmap(R.id.forge_overlay, overlayPicture(ctx, t, input, size, scaleFor(ctx, size)))
         return rv
     }
 
     private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews {
-        val dm = ctx.resources.displayMetrics
-        // Keep the bitmap well under what a launcher accepts: no more pixels than half the screen.
-        val budget = dm.widthPixels.toLong() * dm.heightPixels / 2
-        var scale = dm.density
-        val area = size.width * scale * size.height * scale
-        if (area > budget) scale *= Math.sqrt(budget / area.toDouble()).toFloat()
+        val scale = scaleFor(ctx, size)
         // A spinning record turns only through the launcher-played document (Android 16+). No frames: when that is not possible the record is drawn still.
         val record = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty()
         if (record && RemoteSpin.enabled(ctx)) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
-        val animating = t.animatingNow(input.vars) && !record
-        val rv = RemoteViews(ctx.packageName, if (animating && t.animFrames > SPIN_FRAMES) R.layout.forge_widget_spin else R.layout.forge_widget)
+        val animating = playsFrames(t, input)
+        val (n, groups) = if (animating) Motion.loop(t) else (0 to Motion.FrameGroups(IntArray(0), 0, IntArray(0)))
+        val rv = RemoteViews(ctx.packageName, if (animating) layoutFor(n) else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible
         rv.removeAllViews(R.id.forge_flip)
         rv.setViewVisibility(R.id.forge_overlay, View.GONE)
         if (animating) {
             val still = t.withoutOverlay() // a clock drawn on top is its own picture, below, so these frames hold still from minute to minute
-            var n = t.animFrames.coerceIn(2, MAX_FRAMES)
-            var groups = Motion.frameGroups(still, n)
-            // too many different pictures would not fit: play fewer frames
-            if (groups.count > MAX_DISTINCT_FRAMES) { n = n.coerceAtMost(MAX_DISTINCT_FRAMES); groups = Motion.frameGroups(still, n) }
             // all the different pictures together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
             val dp2 = size.width * size.height
             val fscale = minOf(scale, Math.sqrt(2_400_000.0 / groups.count / dp2).toFloat())

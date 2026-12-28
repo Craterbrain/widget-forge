@@ -12,7 +12,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import app.plait.forge.engine.Forge
-import app.plait.forge.engine.render.FrameCache
 import app.plait.forge.engine.Library
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.data.DataSource
@@ -42,7 +41,7 @@ abstract class ForgeProvider : AppWidgetProvider() {
         val store = WidgetStore(ctx)
         ids.forEach { id -> store.get(id)?.let { Photos.deleteFor(it) } }
         store.forget(ids)
-        ids.forEach { app.plait.forge.engine.data.WidgetState.forget(ctx, it) }
+        ids.forEach { app.plait.forge.engine.data.WidgetState.forget(ctx, it); Forge(ctx).forget(it) }
     }
 }
 
@@ -72,11 +71,6 @@ object Widgets {
         return out
     }
 
-    /** What was last sent for an animated widget: the fingerprints of its frames and of the picture over them, and when. */
-    private data class Pushed(val frames: String, val overlay: String, val at: Long)
-    private val pushed = java.util.concurrent.ConcurrentHashMap<Int, Pushed>()
-    private const val PUSH_MAX_AGE_MS = 60 * 60_000L
-
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
         val store = WidgetStore(ctx)
         // A pinned widget may never see the config screen, so it claims the template chosen in the app.
@@ -87,25 +81,7 @@ object Widgets {
             ctx, id, Intent(ctx, MainActivity::class.java).setData(Uri.parse("forge://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val input = inputFor(ctx, t, inst, id)
-        // An animated widget carries all its frames, about 10 MB to hand to the launcher. When nothing that shows has changed since it was last sent, do not send it again
-        // (an hour-old copy is sent anyway, in case the launcher lost it). A clock drawn over the frames is its own picture and goes alone, once a minute.
-        if (t.animated) {
-            val frameSig = FrameCache.signature(t.withoutOverlay(), input, sizes)
-            val overlaySig = if (t.animOverlay.isEmpty()) "" else FrameCache.signature(t.overlayOnly(), input, sizes)
-            val last = pushed[id]
-            if (last != null && last.frames == frameSig && System.currentTimeMillis() - last.at < PUSH_MAX_AGE_MS) {
-                if (last.overlay != overlaySig) WidgetViews.overlayUpdate(ctx, t, input, sizes)?.let { mgr.partiallyUpdateAppWidget(id, it); pushed[id] = last.copy(overlay = overlaySig); android.util.Log.d("ForgePush", "$id: clock picture only") ; return }
-                android.util.Log.d("ForgePush", "$id: unchanged, not sent")
-                return
-            }
-            mgr.updateAppWidget(id, WidgetViews.build(ctx, t, input, sizes, tap))
-            android.util.Log.d("ForgePush", "$id: whole widget with ${t.animFrames} frames")
-            pushed[id] = Pushed(frameSig, overlaySig, System.currentTimeMillis())
-            return
-        }
-        pushed.remove(id)
-        mgr.updateAppWidget(id, WidgetViews.build(ctx, t, input, sizes, tap))
+        Forge(ctx).push(mgr, id, t, inst.values, sizes, tap)
     }
 
     /** What the launcher's widget picker shows for each size: one of our own designs, drawn now (Android 15+; older systems show the icon). */

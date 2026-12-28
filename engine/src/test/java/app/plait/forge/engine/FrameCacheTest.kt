@@ -12,7 +12,7 @@ class FrameCacheTest {
     private fun shipped(id: String) = TemplateJson.parse(id, File("../content/src/main/assets/templates/$id.json").readText()).template!!
     private fun at(h: Int, m: Int) = Calendar.getInstance().apply { set(2026, 11, 28, h, m, 0) }
     private fun sig(t: Template, vars: Map<String, String> = emptyMap(), now: Calendar = at(10, 0), size: Pair<Float, Float> = 250f to 110f, photos: Map<String, String> = emptyMap()) =
-        FrameCache.signature(t, RenderInput(vars, photos, now), listOf(size), 0)
+        FrameCache.signatureFor(t, RenderInput(vars, photos, now), listOf(size))
 
     @Test fun theClockOnAnAnimationIsItsOwnPictureSoTheFramesHoldStill() {
         val t = shipped("retro_grid")

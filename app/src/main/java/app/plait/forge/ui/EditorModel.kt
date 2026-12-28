@@ -39,7 +39,8 @@ private fun norm(d: Float): Float { var r = d % 360f; if (r > 180f) r -= 360f; i
 
 /** The layer with its motion (`bob`, `sway`, `pulse`...) replaced; the kinds without one stay as they are. */
 fun Layer.withMotion(m: String): Layer = when (this) {
-    is Layer.Text -> copy(motion = m); is Layer.Shape -> copy(motion = m); is Layer.Icon -> copy(motion = m); is Layer.Image -> copy(motion = m)
+    // a named motion replaces a custom animation: choosing one is how a person says they want it gone
+    is Layer.Text -> copy(motion = m, anim = null); is Layer.Shape -> copy(motion = m, anim = null); is Layer.Icon -> copy(motion = m, anim = null); is Layer.Image -> copy(motion = m, anim = null)
     else -> this
 }
 
@@ -52,8 +53,8 @@ fun Layer.withTap(spec: String): Layer = when (this) {
 /** What a layer is called in the editor. An animation made by an AI design is not something the editor can show, so those layers are "Animated A", "Animated B"... in order. */
 fun Template.layerTitle(i: Int): String {
     val l = layers[i]
-    if (!app.plait.forge.engine.spec.Anim.isAnim(l.motion)) return l.title
-    val n = layers.take(i + 1).count { app.plait.forge.engine.spec.Anim.isAnim(it.motion) }
+    if (l.anim == null) return l.title
+    val n = layers.take(i + 1).count { it.anim != null }
     val name = if (n <= 26) ('A' + n - 1).toString() else n.toString()
     return "Animated $name" + if (l.tap.isNotEmpty()) " ↗" else ""
 }

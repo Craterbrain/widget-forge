@@ -38,7 +38,7 @@ object WidgetReply {
             throw IllegalArgumentException("Incomplete or invalid JSON. Ask the AI to resend one complete object.")
         }
         root.only(setOf("schema", "name", "size", "font", "radius", "bg", "palette", "layers", "goal", "frames"))
-        if (root.has("frames")) require(root.optInt("frames", 0) in 2..60) { "frames must be a whole number from 2 to 60." }
+        if (root.has("frames")) require(root.optInt("frames", 0) in 2..AnimLimits.MAX_FRAMES) { "frames must be a whole number from 2 to ${AnimLimits.MAX_FRAMES}." }
         if (root.has("goal")) require(root.optInt("goal", 0) in 1..999) { "goal must be a whole number from 1 to 999." }
         require(root.optInt("schema") == 1) { "Use schema 1." }
         require(root.optString("name").trim().length in 1..80) { "Give the widget a short name." }
@@ -69,9 +69,6 @@ object WidgetReply {
                 require(!l.has("motion")) { "Use anim or motion on a layer, not both." }
                 Anim.check(l.optJSONObject("anim") ?: throw IllegalArgumentException("anim must be an object."), type0)?.let { throw IllegalArgumentException(it) }
                 copies += l.optJSONObject("anim")!!.optInt("repeat", 1)
-                // the loop must close: build the layer as the app will and test the seam
-                TemplateJson.parse("check", JSONObject().put("schema", 1).put("name", "x").put("size", "medium").put("palette", palette).put("bg", "@bg1").put("layers", org.json.JSONArray().put(l)).toString())
-                    .template?.layers?.firstOrNull()?.let { layer -> Anim.seamless(layer)?.let { throw IllegalArgumentException(it) } }
             }
             if (l.has("motion")) Anim.checkNamedMotion(l.optString("motion"))?.let { throw IllegalArgumentException(it) }
             if (l.has("motion")) require(l.optString("motion").substringBefore(':').substringBefore('@') in motions) { "Unsupported motion '${l.optString("motion")}'." }
@@ -145,8 +142,8 @@ object WidgetReply {
         val t = requireNotNull(result.template)
         if (t.animated) {
             // the loop is its frames; frames that look the same (a pause) cost nothing, but there is only room for so many different pictures
-            val pictures = app.plait.forge.engine.render.Motion.frameGroups(t.withoutOverlay(), t.animFrames.coerceIn(2, 60)).count
-            require(pictures <= 24) { "The animation has $pictures different pictures; 24 at most fit. Use fewer frames, or a pause (it adds frames that do not change)." }
+            val pictures = app.plait.forge.engine.render.Motion.frameGroups(t.withoutOverlay(), t.animFrames.coerceIn(2, AnimLimits.MAX_FRAMES)).count
+            require(pictures <= AnimLimits.MAX_PICTURES) { "The animation has $pictures different pictures; ${AnimLimits.MAX_PICTURES} at most fit. Use fewer frames, or a pause (it adds frames that do not change)." }
         }
         require(t.layers.count { it is Layer.Clock } <= 3) { "Use at most three clocks." }
         return t.copy(designAspect = t.size.defaultWidthDp.toFloat() / t.size.defaultHeightDp)
