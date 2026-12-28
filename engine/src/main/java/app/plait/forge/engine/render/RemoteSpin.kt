@@ -43,6 +43,8 @@ object RemoteSpin {
      * One document per size the launcher lists. The player does not scale a document to the box it is shown in (one drawn at another size is shown
      * at its own pixel size and cropped), so each size gets a document drawn for exactly that size, and the launcher picks the matching one.
      */
+    // only reached when enabled() says this phone can play a document (Android 16+)
+    @android.annotation.SuppressLint("NewApi")
     fun build(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews? = runCatching {
         val dm = ctx.resources.displayMetrics
         // one picture of the scene plus one per spinner: keep each modest, the whole document crosses a binder call

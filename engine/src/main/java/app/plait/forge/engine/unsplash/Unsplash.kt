@@ -1,5 +1,7 @@
 package app.plait.forge.engine.unsplash
 
+import app.plait.forge.engine.util.readUpTo
+
 import app.plait.forge.engine.catalog.Catalog
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -59,7 +61,7 @@ object Unsplash {
                 403 -> throw Failure("Unsplash's hourly limit for this key is used up. Try again later.")
                 else -> throw Failure("Unsplash answered $code.")
             }
-            val b = c.inputStream.use { it.readNBytes((max + 1).toInt()) }
+            val b = c.inputStream.use { it.readUpTo((max + 1).toInt()) }
             if (b.size > max) throw Failure("That photo is bigger than expected.")
             return b
         } catch (e: Failure) { throw e } catch (e: Exception) { throw Failure("Couldn't reach Unsplash.") } finally { c.disconnect() }

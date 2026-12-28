@@ -4,6 +4,8 @@ android {
     namespace = "app.plait.forge.engine"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { minSdk = 31 }
+    // the Remote Compose writer is an alpha library whose API lint marks as internal to it; the spinning widgets are its intended use
+    lint { disable += "RestrictedApi" }
     androidResources { noCompress += "onnx" }
 }
 

@@ -37,6 +37,12 @@ fun Layer.rotatedBy(deg: Float): Layer = when (this) {
 
 private fun norm(d: Float): Float { var r = d % 360f; if (r > 180f) r -= 360f; if (r < -180f) r += 360f; return r }
 
+/** The layer with its motion (`bob`, `sway`, `pulse`...) replaced; the kinds without one stay as they are. */
+fun Layer.withMotion(m: String): Layer = when (this) {
+    is Layer.Text -> copy(motion = m); is Layer.Shape -> copy(motion = m); is Layer.Icon -> copy(motion = m); is Layer.Image -> copy(motion = m)
+    else -> this
+}
+
 /** The layer with its tap action replaced; a ticks ring has none. */
 fun Layer.withTap(spec: String): Layer = when (this) {
     is Layer.Text -> copy(tap = spec); is Layer.Clock -> copy(tap = spec); is Layer.Shape -> copy(tap = spec); is Layer.Icon -> copy(tap = spec)

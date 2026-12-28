@@ -1,5 +1,7 @@
 package app.plait.forge.engine.data
 
+import app.plait.forge.engine.util.readUpTo
+
 import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -106,7 +108,7 @@ object WeatherData {
     private fun get(url: String): String? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("User-Agent", "WidgetForge")
-        try { if (c.responseCode != 200) null else c.inputStream.use { it.readNBytes(MAX_BYTES).toString(Charsets.UTF_8) } } finally { c.disconnect() }
+        try { if (c.responseCode != 200) null else c.inputStream.use { it.readUpTo(MAX_BYTES).toString(Charsets.UTF_8) } } finally { c.disconnect() }
     }.getOrNull()
 
     /** Cities matching [query] (Open-Meteo's geocoder). Blocking: call off the main thread. */

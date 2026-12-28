@@ -34,10 +34,9 @@ object Sounds {
         private var rec: MediaRecorder? = null
         private var file: File? = null
 
-        @Suppress("DEPRECATION")
         fun start(): Boolean = runCatching {
             val f = File(dir(ctx), UUID.randomUUID().toString().take(10) + ".m4a")
-            rec = (if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else MediaRecorder()).apply {
+            rec = MediaRecorder(ctx).apply {
                 setAudioSource(MediaRecorder.AudioSource.MIC); setOutputFormat(MediaRecorder.OutputFormat.MPEG_4); setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
                 setAudioEncodingBitRate(96_000); setAudioSamplingRate(44_100); setMaxDuration(MAX_MS); setOutputFile(f.path); prepare(); start()
             }

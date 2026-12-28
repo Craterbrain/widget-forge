@@ -149,6 +149,8 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Text).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Text).copy(align = a) } }
                 SliderRow("Glow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Text).copy(shadow = v) } })
+                PlaitSwitchRow("CAPITAL LETTERS", l.caps) { v -> edit("caps") { (it as Layer.Text).copy(caps = v) } }
+                SliderRow("Spacing", l.spacing, -0.05f..0.5f, { v -> edit("spacing") { (it as Layer.Text).copy(spacing = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Text).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Text).copy(alpha = v) } })
             }
@@ -165,6 +167,10 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 PlaitSwitchRow("Fade to a second colour", l.color2 != null) { v -> edit("color2") { (it as Layer.Clock).copy(color2 = if (v) "@accent" else null) } }
                 l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Clock).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Clock).copy(align = a) } }
+                PlaitSwitchRow("CAPITAL LETTERS", l.caps) { v -> edit("caps") { (it as Layer.Clock).copy(caps = v) } }
+                SliderRow("Spacing", l.spacing, -0.05f..0.5f, { v -> edit("spacing") { (it as Layer.Clock).copy(spacing = v) } })
+                // a clock set hours ahead or behind shows another time zone (a world clock)
+                SliderRow("Hours ahead", l.shiftMin / 60f, -12f..14f, { v -> edit("shift") { (it as Layer.Clock).copy(shiftMin = (Math.round(v * 2) * 30)) } }) { "%+.1f h".format(Math.round(it * 2) / 2f) }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Clock).copy(alpha = v) } })
             }
             is Layer.Shape -> {
@@ -253,11 +259,25 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 ColorRow("Border", l.border ?: "#ffffff", t) { c -> edit("border") { s -> (s as Layer.Image).copy(border = c, borderWidth = if (s.borderWidth == 0f) 0.012f else s.borderWidth) } }
                 SliderRow("Border size", l.borderWidth, 0f..0.05f, { v -> edit("bw") { (it as Layer.Image).copy(borderWidth = v) } })
                 SliderRow("Shadow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Image).copy(shadow = v) } })
+                PlaitSwitchRow("Show the whole picture (don't crop)", l.fit == "contain") { v -> edit("fit") { (it as Layer.Image).copy(fit = if (v) "contain" else "") } }
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Image).copy(rotate = v) } }) { "${it.toInt()}°" }
             }
         }
+        if (l is Layer.Text || l is Layer.Shape || l is Layer.Icon || l is Layer.Image) MotionRow(l.motion) { m -> edit("motion") { it.withMotion(m) } }
         if (l !is Layer.Ticks) TapEditor(l.tap, onSound = addAudioParam) { spec -> edit("tap") { it.withTap(spec) } }
     }
+}
+
+/** Looping movement for a layer (the widget then redraws a few times a second). The spinning records are made differently and are not offered here. */
+@Composable
+fun MotionRow(current: String, onPick: (String) -> Unit) {
+    val kinds = listOf("" to "Still", "bob" to "Bob", "sway" to "Rock", "pulse" to "Pulse", "twinkle" to "Twinkle", "rise" to "Float up", "fall" to "Fall", "swim" to "Swim")
+    val name = current.substringBefore(':').substringBefore('@')
+    Text("Motion", style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        kinds.forEach { (k, label) -> PlaitFilterChip(label, name == k || (k.isEmpty() && name.isEmpty()), { onPick(k) }) }
+    }
+    if (name.isNotEmpty() && name != "spin") Text("A moving widget is redrawn a few times a second, which uses a little more battery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

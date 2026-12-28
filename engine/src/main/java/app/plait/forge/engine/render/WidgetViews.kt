@@ -31,7 +31,7 @@ object WidgetViews {
 
     /** The sizes (dp) the launcher is showing this widget at now. Falls back to the minimum size, then to the template's. */
     fun sizesOf(options: Bundle, t: Template): List<SizeF> {
-        val list = options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+        val list = androidx.core.os.BundleCompat.getParcelableArrayList(options, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
         if (!list.isNullOrEmpty()) return list.distinct().take(MAX_SIZES)
         val w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, t.size.defaultWidthDp)
         val h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, t.size.defaultHeightDp)

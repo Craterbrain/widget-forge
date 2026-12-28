@@ -75,6 +75,13 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
 
     val fontPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addFont(ctx, uri, t, ::change) }
 
+    // a design with something moving is drawn as a short looping set of pictures: give it frames when the first motion is added, none when the last is removed
+    val moving = t.layers.any { it.motion.isNotEmpty() }
+    LaunchedEffect(moving) {
+        val want = if (moving) maxOf(t.animFrames, 12) else 0
+        if (t.animFrames != want) change(t.copy(animFrames = want))
+    }
+
     BackHandlerCompat { if (dirty) leaving = true else onClose() }
 
     Scaffold2(

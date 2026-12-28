@@ -136,7 +136,8 @@ class Redraw : BroadcastReceiver() {
             val now = System.currentTimeMillis()
             if (need == Cadence.MINUTE) {
                 val next = (now / 60_000 + 1) * 60_000 + 200
-                if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+                // USE_EXACT_ALARM (a clock app's permission) is declared in the manifest and granted at install
+                @Suppress("MissingPermission") if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
                 else am.setWindow(AlarmManager.RTC_WAKEUP, next, 30_000, pi)
                 return
             }
@@ -171,5 +172,5 @@ object DataRefresh {
 
 /** Widgets survive a reboot or an update of the app; the redraw alarm does not, so re-arm it. */
 class Rearm : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, i: Intent) { Widgets.updateAll(ctx); Redraw.schedule(ctx); if (LiveMemo.on(ctx)) LiveMemo.show(ctx) }
+    override fun onReceive(ctx: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; Widgets.updateAll(ctx); Redraw.schedule(ctx); if (LiveMemo.on(ctx)) LiveMemo.show(ctx) }
 }

@@ -37,6 +37,6 @@ class MainActivity : ComponentActivity() {
 
     private fun takeImport(i: Intent) {
         if (i.action == Intent.ACTION_VIEW && i.data != null) importUri = i.data
-        if (i.action == Intent.ACTION_SEND) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.let { importUri = it }
+        if (i.action == Intent.ACTION_SEND) androidx.core.content.IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { importUri = it }
     }
 }

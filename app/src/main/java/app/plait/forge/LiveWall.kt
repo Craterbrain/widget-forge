@@ -52,7 +52,6 @@ object LiveWall {
     fun setIntent(ctx: Context): Intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
         .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(ctx, VideoWallpaperService::class.java)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    fun isActive(ctx: Context): Boolean = WallpaperManager.getInstance(ctx).wallpaperInfo?.packageName == ctx.packageName
 }
 
 /**

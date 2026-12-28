@@ -1,5 +1,7 @@
 package app.plait.forge.engine.data
 
+import app.plait.forge.engine.util.readUpTo
+
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
@@ -86,7 +88,7 @@ object YouTubeData {
     private fun get(url: String, max: Int = 400_000): ByteArray? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 8000; c.readTimeout = 8000; c.setRequestProperty("User-Agent", "WidgetForge")
-        try { if (c.responseCode != 200) null else c.inputStream.use { it.readNBytes(max) } } finally { c.disconnect() }
+        try { if (c.responseCode != 200) null else c.inputStream.use { it.readUpTo(max) } } finally { c.disconnect() }
     }.getOrNull()
 
     /** Newest video of a channel, from its public feed: (video id, title, channel name). */

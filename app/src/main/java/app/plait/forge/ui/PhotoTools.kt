@@ -1,5 +1,7 @@
 package app.plait.forge.ui
 
+import app.plait.forge.engine.util.readUpTo
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -86,7 +88,7 @@ private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss:
     val preview by produceState<Bitmap?>(null, look, strength, lut, base) { value = base?.let { b -> withContext(Dispatchers.Default) { PhotoFilters.apply(b, look, strength, if (look == "lut") lut else null) } } }
     val lutPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            val l = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readNBytes(8_000_000).toString(Charsets.UTF_8) } }.getOrNull()?.let { Lut.parse(it) } }
+            val l = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readUpTo(8_000_000).toString(Charsets.UTF_8) } }.getOrNull()?.let { Lut.parse(it) } }
             if (l != null) { lut = l; look = "lut" } else Toast.makeText(ctx, "That isn't a 3D .cube table", Toast.LENGTH_LONG).show()
         }
     }

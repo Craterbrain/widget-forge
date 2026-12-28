@@ -1,5 +1,7 @@
 package app.plait.forge.engine.catalog
 
+import app.plait.forge.engine.util.readUpTo
+
 import app.plait.forge.engine.pack.Pack
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -50,7 +52,7 @@ object Catalog {
         c.connectTimeout = 8000; c.readTimeout = 12000; c.instanceFollowRedirects = true; c.setRequestProperty("User-Agent", "WidgetForge")
         try {
             if (c.responseCode != 200) throw Failure("The catalog answered ${c.responseCode}.")
-            val b = c.inputStream.use { it.readNBytes((max + 1).toInt()) }
+            val b = c.inputStream.use { it.readUpTo((max + 1).toInt()) }
             if (b.size > max) throw Failure("That file is bigger than a design should be.")
             return b
         } catch (e: Failure) { throw e } catch (e: Exception) { throw Failure("Couldn't reach the catalog.") } finally { c.disconnect() }

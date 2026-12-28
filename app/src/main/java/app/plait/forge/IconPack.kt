@@ -132,7 +132,7 @@ class IconPackInstallReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         when (val status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION ->
-                i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                androidx.core.content.IntentCompat.getParcelableExtra(i, Intent.EXTRA_INTENT, Intent::class.java)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             PackageInstaller.STATUS_SUCCESS -> { IconPackStatus.message = "Installed"; Toast.makeText(ctx, "Icon pack installed. Choose it in your launcher's settings.", Toast.LENGTH_LONG).show() }
             else -> { IconPackStatus.message = "Failed: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE); Toast.makeText(ctx, "The icon pack was not installed (${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status}).", Toast.LENGTH_LONG).show() }
         }

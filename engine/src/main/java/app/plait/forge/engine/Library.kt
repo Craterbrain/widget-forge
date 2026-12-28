@@ -51,12 +51,6 @@ class Library(private val ctx: Context) {
         return id
     }
 
-    /** Adds a file to the design's own folder (a font the person imported), creating the folder; returns its path inside it. */
-    fun addFile(id: String, path: String, bytes: ByteArray) {
-        require(id.startsWith("u:") && app.plait.forge.engine.pack.Pack.safe(path))
-        File(File(dir, id.drop(2)), path).also { it.parentFile?.mkdirs() }.writeBytes(bytes)
-    }
-
     /** Writes [t] as a design of the person's own and returns its id. A built-in or unsaved template gets a new id. */
     fun save(t: Template): String {
         val id = if (t.id.startsWith("u:")) t.id else "u:" + UUID.randomUUID().toString().take(8)

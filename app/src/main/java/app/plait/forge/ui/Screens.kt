@@ -413,7 +413,7 @@ private fun DesignGrid(list: List<Template>, way: String?, onOpen: (String) -> U
     ) {
         items(list, key = { it.id }, span = { GridItemSpan(if (it.size == WidgetSize.SMALL) 1 else 2) }) { t ->
             Column(Modifier.clip(RoundedCornerShape(20.dp)).clickable { onOpen(t.id) }) {
-                TemplatePreview(remember(t, way, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t, way) }, defaults(t), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
+                TemplatePreview(remember(t, way, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t, way) }, emptyMap(), Modifier.fillMaxWidth(), widthPx = if (t.size == WidgetSize.SMALL) 480 else 900)
                 Spacer(Modifier.height(6.dp))
                 Text(t.name, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelLarge)
             }
@@ -508,10 +508,10 @@ private fun HelpSheet(onDismiss: () -> Unit) {
             "My home app can't add widgets from here" to "Some home apps (certain Xiaomi, Sony and LG ones) don't allow it. Long-press an empty spot on your home screen, choose Widgets, find Widget Forge and drag one out. Or switch to a home app like Lawnchair or Nova Launcher.",
             "Icons I made don't look like my other icons" to "New icons are placed next to your apps, not over them. Hide the originals by long-pressing them and choosing Remove (not Uninstall), so only the new ones show.",
             "What is the small badge on my icon?" to "That is Android marking a shortcut as coming from Widget Forge, and apps cannot remove it. Choose \"Icon widgets\" when you place icons and there is no badge. The trade-off: some home apps won't let a widget sit in the bottom dock.",
-            "Can I change every icon at once?" to "Yes, with a home app that supports icon packs (Nova, Lawnchair, Niagara, Smart Launcher). In Explore, Icons, tap Icon pack: Widget Forge builds a pack and Android installs it. Then choose it in that home app's settings. The Pixel home app can't use packs.",
+            "Can I change every icon at once?" to "Yes, with a home app that supports icon packs (Nova, Lawnchair, Niagara, Smart Launcher). Open a theme and tap Install the icons, or in Explore, Icons, tap Pack all apps: Widget Forge builds a pack and Android installs it. Then choose it in that home app's settings. The Pixel home app can't use packs.",
             "Do new icons show notification dots?" to "No. A replacement icon is only a picture that opens the app, so Android cannot put the app's notification dot on it.",
             "A widget shows an old photo or time" to "Open Widget Forge once: it refreshes every widget. If it still looks old, remove the widget and add it again.",
-            "Is anything sent anywhere?" to "No account, no ads, no tracking. Only the things you turn on use the internet: weather for your city, a YouTube link you paste, Unsplash search with your own key.",
+            "Is anything sent anywhere?" to "No account, no ads, no tracking. Only the things you turn on use the internet: weather for your city, a YouTube link you paste, Unsplash search with your own key, and the check for a new version of Widget Forge (switch it off in About).",
         ).forEach { (q, a) ->
             Text(q, style = MaterialTheme.typography.titleSmall)
             Text(a, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -519,8 +519,6 @@ private fun HelpSheet(onDismiss: () -> Unit) {
         }
     }
 }
-
-fun defaults(t: Template): Map<String, String> = emptyMap()
 
 enum class Mode { PIN, USE, SAVE }
 
