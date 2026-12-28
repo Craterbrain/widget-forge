@@ -27,16 +27,19 @@ import kotlinx.coroutines.withContext
 
 /** For a design that reads phone data: what it uses, in plain words, and the one tap that allows it. Nothing is asked until the person is here. */
 @Composable
-fun DataNeedsCards(t: Template) {
+fun DataNeedsCards(t: Template) = DataNeedsCards(remember(t) { Need.of(t) }, "This widget uses")
+
+/** The same cards for several designs at once (a theme kit): what any of them reads, once each. */
+@Composable
+fun DataNeedsCards(needs: Set<Need>, title: String) {
     val ctx = LocalContext.current
-    val needs = remember(t) { Need.of(t) }
     if (needs.isEmpty()) return
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     var weather by remember { mutableStateOf(false) }
     val cal = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++; DataRefresh.async(ctx) }
     val steps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++; DataRefresh.async(ctx) }
-    SectionLabel("This widget uses")
+    SectionLabel(title)
     needs.forEach { n ->
         val on = tick >= 0 && when (n) {
             Need.CALENDAR -> CalendarData.allowed(ctx)

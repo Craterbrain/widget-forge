@@ -198,7 +198,14 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var queue by remember { mutableStateOf(emptyList<Instance>()) }
     var wallDone by remember { mutableStateOf(false) }
+    // The wallpaper goes on last: it changes the phone's colours, which restarts this app and would forget the widgets still waiting to be added.
+    var wallPending by remember { mutableStateOf(false) }
     val titles = remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template)?.name } }
+
+    fun wallpaper() = scope.launch {
+        val ok = withContext(Dispatchers.IO) { Kits.setWallpaper(ctx, kit) }
+        wallDone = ok; Toast.makeText(ctx, if (ok) "Wallpaper set" else "Couldn't set the wallpaper", Toast.LENGTH_SHORT).show()
+    }
 
     fun pinNext() {
         val inst = queue.firstOrNull() ?: return
@@ -211,12 +218,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
         mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
     }
     // the system asks about each widget in turn; coming back from one, ask about the next
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() }
-    fun wallpaper() = scope.launch {
-        val ok = withContext(Dispatchers.IO) { Kits.setWallpaper(ctx, kit) }
-        wallDone = ok; Toast.makeText(ctx, if (ok) "Wallpaper set" else "Couldn't set the wallpaper", Toast.LENGTH_SHORT).show()
-    }
-
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (queue.isNotEmpty()) pinNext() else if (wallPending) { wallPending = false; wallpaper() } }
     Scaffold(topBar = { PlaitAppBar(kit.name, onBack = onBack) }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             KitPhone(kit, lib, Modifier.fillMaxWidth(0.72f).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(30.dp)), corner = 30)
@@ -230,8 +232,9 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
                     Text("Icons: " + when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" } + " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            DataNeedsCards(remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template) }.flatMap { app.plait.forge.engine.data.Need.of(it) }.toSet() }, "This kit uses")
             PlaitFilledButton({
-                wallpaper(); Kits.rememberIconStyle(ctx, kit); queue = Kits.instances(kit); pinNext()
+                Kits.rememberIconStyle(ctx, kit); wallPending = true; queue = Kits.instances(kit); pinNext()
             }, Modifier.fillMaxWidth(), enabled = queue.isEmpty()) { Text(if (queue.isNotEmpty()) "Adding widgets… ${queue.size} left" else "Use this kit") }
             Text("Android asks you to confirm each widget. Nothing is locked, and nothing is sent anywhere.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
