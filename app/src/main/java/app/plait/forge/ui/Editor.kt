@@ -5,6 +5,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -102,11 +104,13 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().heightIn(max = 330.dp).padding(16.dp), contentAlignment = Alignment.Center) {
+            // the picture takes a third of the screen at most, so a small phone still has room for the controls under it
+            val canvasMax = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .3f).coerceIn(150f, 330f).dp
+            Box(Modifier.fillMaxWidth().heightIn(max = canvasMax).padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
                 EditorCanvas(t, sel, { sel = it }, { i, f -> editLayer(i, "drag", f) })
             }
             if (sel in t.layers.indices) QuickBar(
-                t.layers[sel].title,
+                t.layers[sel].title, onTitle = { tab = 2 },
                 onCopy = { change(t.copy(layers = t.layers.toMutableList().also { it.add(sel + 1, it[sel].moved(0.04f, 0.04f)) })); sel += 1 },
                 onFront = { if (sel < t.layers.lastIndex) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(x) })); sel = t.layers.lastIndex } },
                 onBack = { if (sel > 0) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(0, x) })); sel = 0 } },
@@ -119,9 +123,14 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
             ) {
                 when (tab) {
                     0 -> if (sel !in t.layers.indices) {
-                        Text("Tap something on the widget to change it, or add something new:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(10.dp))
-                        AddPanel(t, { l, ex -> addLayer(l, ex) }, onIcon = { picking = -1 }, onSticker = { picking = -2 })
+                        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text("Tap a part of the widget to change it", style = MaterialTheme.typography.titleMedium)
+                            Text("Its words, colors and size show up here. Drag to move it, pinch to resize, twist to turn.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                PlaitTonalButton({ tab = 1 }) { Text("Add something") }
+                                PlaitTonalButton({ tab = 3 }) { Text("Colors and size") }
+                            }
+                        }
                     } else LayerPanel(t, sel, { key, f -> editLayer(sel, key, f) }, changeIcon = { picking = sel }, addFont = { fontPicker.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }, setGallery = { i, on ->
                         val l = t.layers[i] as Layer.Image
                         change(t.copy(params = t.params.map { if (it.id == l.param) it.copy(type = if (on) ParamType.GALLERY else ParamType.IMAGE, label = if (on) "Photos" else "Photo") else it },
@@ -232,35 +241,48 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
 
 private fun Color.toArgb() = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AddPanel(t: Template, add: (Layer, (Template) -> Template) -> Unit, onIcon: () -> Unit, onSticker: () -> Unit = {}) {
     val none: (Template) -> Template = { it }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PlaitLabelTile("Text", PlaitIcon.TextFields, { add(Layer.Text("hello", .5f, .5f, .14f, "@ink", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Time", PlaitIcon.Clock, { add(Layer.Clock("h:mm", "HH:mm", .5f, .5f, .28f, "@ink", "playfair_bold"), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Date", PlaitIcon.Calendar, { add(Layer.Clock("EEE, MMM d", "EEE, MMM d", .5f, .5f, .1f, "@accent", "quicksand_bold"), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Shape", PlaitIcon.Category, { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Circle", PlaitIcon.FiberManualRecord, { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Icon", PlaitIcon.Spark, onIcon, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Sticker", PlaitIcon.Favorite, onSticker, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Ticks", PlaitIcon.Timelapse, { add(Layer.Ticks(.5f, .5f, .8f, 12, .012f, .05f, "@ink"), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Hand", PlaitIcon.Timer, { add(Layer.Shape(ShapeKind.RECT, .5f, .36f, .03f, .28f, .5f, Fill.Solid("@ink"), spin = "minute", pivotX = .5f, pivotY = .5f), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Heart", PlaitIcon.Favorite, { add(Layer.Shape(ShapeKind.HEART, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent")), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Arch", PlaitIcon.CropSquare, { add(Layer.Shape(ShapeKind.ARCH, .5f, .5f, .4f, .6f, 0f, Fill.Solid("@card")), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Flower", PlaitIcon.Spark, { add(Layer.Shape(ShapeKind.SCALLOP, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .6f), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Month", PlaitIcon.Today, { add(Layer.Calendar(.5f, .55f, .8f, .65f, "quicksand", "@ink", "@accent", "#ffffff"), none) }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Slideshow", PlaitIcon.Slideshow, {
-                val id = nextParamId(t, "photos")
-                add(Layer.Image(id, .5f, .5f, .7f, .7f, ShapeKind.RECT, .1f, cycleMin = 60)) { it.copy(params = it.params + Param(id, ParamType.GALLERY, "Photos")) }
-            }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Photo", PlaitIcon.Image, {
+    // the things to add, in groups with a name each, so "what do I want?" is a choice of a few words and not a strip of seventeen icons
+    @Composable fun group(title: String, content: @Composable () -> Unit) {
+        SectionLabel(title)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    }
+    @Composable fun tile(label: String, icon: Int, onClick: () -> Unit) = PlaitLabelTile(label, icon, onClick, width = 56.dp, height = 44.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        group("Words and time") {
+            tile("Text", PlaitIcon.TextFields) { add(Layer.Text("hello", .5f, .5f, .14f, "@ink", "quicksand_bold"), none) }
+            tile("Time", PlaitIcon.Clock) { add(Layer.Clock("h:mm", "HH:mm", .5f, .5f, .28f, "@ink", "playfair_bold"), none) }
+            tile("Date", PlaitIcon.Calendar) { add(Layer.Clock("EEE, MMM d", "EEE, MMM d", .5f, .5f, .1f, "@accent", "quicksand_bold"), none) }
+            tile("Month", PlaitIcon.Today) { add(Layer.Calendar(.5f, .55f, .8f, .65f, "quicksand", "@ink", "@accent", "#ffffff"), none) }
+        }
+        group("Pictures and icons") {
+            tile("Photo", PlaitIcon.Image) {
                 val id = nextParamId(t, "photo")
                 add(Layer.Image(id, .5f, .5f, .6f, .6f, ShapeKind.RECT, .1f)) { it.copy(params = it.params + Param(id, ParamType.IMAGE, "Photo")) }
-            }, width = 40.dp, height = 40.dp)
-            PlaitLabelTile("Battery", PlaitIcon.Battery, { add(Layer.Ring(.5f, .5f, .7f, .7f, .1f, "@accent", "battery"), none) }, width = 40.dp, height = 40.dp)
+            }
+            tile("Slideshow", PlaitIcon.Slideshow) {
+                val id = nextParamId(t, "photos")
+                add(Layer.Image(id, .5f, .5f, .7f, .7f, ShapeKind.RECT, .1f, cycleMin = 60)) { it.copy(params = it.params + Param(id, ParamType.GALLERY, "Photos")) }
+            }
+            tile("Icon", PlaitIcon.Spark, onIcon)
+            tile("Sticker", PlaitIcon.Favorite, onSticker)
         }
-        SectionLabel("Stickers")
+        group("Shapes") {
+            tile("Box", PlaitIcon.Category) { add(Layer.Shape(ShapeKind.RECT, .5f, .5f, .6f, .4f, .2f, Fill.Solid("@card")), none) }
+            tile("Circle", PlaitIcon.FiberManualRecord) { add(Layer.Shape(ShapeKind.ELLIPSE, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .5f), none) }
+            tile("Heart", PlaitIcon.Favorite) { add(Layer.Shape(ShapeKind.HEART, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent")), none) }
+            tile("Arch", PlaitIcon.CropSquare) { add(Layer.Shape(ShapeKind.ARCH, .5f, .5f, .4f, .6f, 0f, Fill.Solid("@card")), none) }
+        }
+        group("Flowers, meters and clock parts") {
+            tile("Flower", PlaitIcon.Spark) { add(Layer.Shape(ShapeKind.SCALLOP, .5f, .5f, .5f, .5f, 0f, Fill.Solid("@accent"), alpha = .6f), none) }
+            tile("Battery", PlaitIcon.Battery) { add(Layer.Ring(.5f, .5f, .7f, .7f, .1f, "@accent", "battery"), none) }
+            tile("Ticks", PlaitIcon.Timelapse) { add(Layer.Ticks(.5f, .5f, .8f, 12, .012f, .05f, "@ink"), none) }
+            tile("Hand", PlaitIcon.Timer) { add(Layer.Shape(ShapeKind.RECT, .5f, .36f, .03f, .28f, .5f, Fill.Solid("@ink"), spin = "minute", pivotX = .5f, pivotY = .5f), none) }
+        }
+        SectionLabel("Emoji")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             STICKERS.forEach { e ->
                 Box(Modifier.size(52.dp).clickable { add(Layer.Text(e, .5f, .5f, .25f, "@ink", "quicksand"), none) }, contentAlignment = Alignment.Center) {
@@ -283,7 +305,12 @@ private fun LayersPanel(t: Template, sel: Int, onPick: (Int) -> Unit, change: (T
             val l = t.layers[i]
             Row(Modifier.fillMaxWidth().clickable { onPick(i) }.background(if (i == sel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(l.title, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                // the layer's own color, so six "Circle"s can be told apart
+                val ink = when (l) { is Layer.Text -> l.color; is Layer.Clock -> l.color; is Layer.Shape -> l.fill.inks().first(); is Layer.Icon -> l.color; is Layer.Ring -> l.color; is Layer.Ticks -> l.color; is Layer.Calendar -> l.color; is Layer.Image -> null }
+                Box(Modifier.padding(start = 10.dp).size(20.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(ink?.let { Color(t.color(it)) } ?: MaterialTheme.colorScheme.outlineVariant)
+                    .border(androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), androidx.compose.foundation.shape.CircleShape))
+                Text(l.title, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring forward", { swap(i, i + 1) })
                 PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send back", { swap(i, i - 1) })
                 PlaitIconButton(PlaitIcon.Copy, "Duplicate", {
@@ -314,14 +341,15 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
             ColorRow("Background, to", lin.colors.getOrElse(1) { "@bg2" }, t) { c -> change(t.copy(bg = lin.copy(colors = listOf(lin.colors.first(), c))), "bg2") }
             SliderRow("Angle", lin.angle, 0f..360f, { change(t.copy(bg = lin.copy(angle = it)), "angle") }) { "${it.toInt()}°" }
         }
-        if (t.palette.isNotEmpty()) {
-            SectionLabel("Palette (every colorway of this design shares these roles)")
+        if (t.palette.isNotEmpty()) EditSection("Palette", "The colors this design is built from, and a generator") {
+            Text("Every color choice in this design points at one of these. Change one here and everything using it follows.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             var generating by remember { mutableStateOf(false) }
-            PlaitTonalButton({ generating = true }, Modifier.fillMaxWidth()) { Text("Generate from a root color") }
+            PlaitTonalButton({ generating = true }, Modifier.fillMaxWidth()) { Text("Make a palette from one color") }
             if (generating) PaletteSheet(t.palette["accent"] ?: 0xFF8855DD.toInt(), { generating = false }, t,
                 saveVariant = { variant -> change(variant, "") })
+            val names = mapOf("bg1" to "Background 1", "bg2" to "Background 2", "ink" to "Text", "accent" to "Accent", "card" to "Cards", "oncard" to "Text on cards")
             t.palette.keys.sorted().forEach { role ->
-                ColorRow(role, "#" + "%06x".format(t.palette[role]!! and 0xFFFFFF), t) { c ->
+                ColorRow(names[role] ?: role, "#" + "%06x".format(t.palette[role]!! and 0xFFFFFF), t) { c ->
                     TemplateJson.parseColor(c)?.let { change(t.copy(palette = t.palette + (role to it)), "pal$role") }
                 }
             }
@@ -331,15 +359,19 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
 
 /** What most edits need in one tap, right under the picture: duplicate, front, back, center, delete. */
 @Composable
-private fun QuickBar(title: String, onCopy: () -> Unit, onFront: () -> Unit, onBack: () -> Unit, onCenterX: () -> Unit, onCenterY: () -> Unit, onDelete: () -> Unit) {
+private fun QuickBar(title: String, onTitle: () -> Unit, onCopy: () -> Unit, onFront: () -> Unit, onBack: () -> Unit, onCenterX: () -> Unit, onCenterY: () -> Unit, onDelete: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.widthIn(max = 76.dp).padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // what is selected; a tap opens the list of every layer, which is the way to reach one that is hidden under another
+        Row(Modifier.padding(end = 6.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onTitle).heightIn(min = 48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title.removeSuffix(" ↗"), Modifier.widthIn(max = 150.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, color = MaterialTheme.colorScheme.primary)
+            PlaitIcon(PlaitIcon.KeyboardArrowDown, "All layers", Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+        }
         PlaitIconButton(PlaitIcon.Copy, "Duplicate", onCopy)
+        PlaitIconButton(PlaitIcon.Delete, "Delete", onDelete)
         PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring to front", onFront)
         PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send to back", onBack)
         PlaitFilterChip("Center ↔", false, onCenterX)
         Spacer(Modifier.width(6.dp))
         PlaitFilterChip("Center ↕", false, onCenterY)
-        PlaitIconButton(PlaitIcon.Delete, "Delete", onDelete)
     }
 }

@@ -52,8 +52,8 @@ fun Layer.withTap(spec: String): Layer = when (this) {
 val Layer.title: String
     get() = when (this) {
         is Layer.Text -> "Text: " + text.replace("\n", " ").take(18)
-        is Layer.Clock -> "Time: $format"
-        is Layer.Shape -> kind.label + if (spin.isNotEmpty()) " ($spin hand)" else ""
+        is Layer.Clock -> "Time"
+        is Layer.Shape -> (if (w >= .85f && h >= .8f && spin.isEmpty()) "Background panel" else kind.label) + if (spin.isNotEmpty()) " ($spin hand)" else ""
         is Layer.Ticks -> "Ticks"
         is Layer.Ring -> "Ring"
         is Layer.Calendar -> "Calendar"

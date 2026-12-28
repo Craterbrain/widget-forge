@@ -76,8 +76,10 @@ fun PlaitSectionTitle(title: String, appName: String, modifier: Modifier = Modif
 @Composable
 fun PlaitChipStrip(height: Dp, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
     if (height == 0.dp) return
-    Box(modifier.fillMaxWidth().height(height).then(if (height < 40.dp) Modifier.clipToBounds() else Modifier)) {
-        Row(Modifier.align(Alignment.CenterStart).fillMaxWidth().requiredHeight(40.dp).padding(horizontal = 12.dp),
+    // with the phone's text made bigger the chips need more room, or their words are cut off
+    val grow = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Box(modifier.fillMaxWidth().height(height * grow).then(if (height < 40.dp) Modifier.clipToBounds() else Modifier)) {
+        Row(Modifier.align(Alignment.CenterStart).fillMaxWidth().requiredHeight(40.dp * grow).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = content)
@@ -89,7 +91,7 @@ fun PlaitChipStrip(height: Dp, modifier: Modifier = Modifier, trailing: (@Compos
 /** A [PlaitFilterChip] for a [PlaitChipStrip]: 32 dp to look at, 48 dp to touch. */
 @Composable
 fun PlaitStripChip(label: String, selected: Boolean, onClick: () -> Unit) =
-    StripText(16) { PlaitFilterChip(label, selected, onClick, Modifier.minimumInteractiveComponentSize().height(32.dp)) }
+    StripText(16) { PlaitFilterChip(label, selected, onClick, Modifier.minimumInteractiveComponentSize().height(32.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) }
 
 /** The strip's one creation chip ("New"), which opens a sheet. */
 @Composable
