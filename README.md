@@ -23,7 +23,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 
 ## What is in it
 
-- **193 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colorways, and can follow your wallpaper's colors (Material You).
+- **205 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, stickers, and tools (flashlight and quick switches, water and habit trackers, a tally counter, a daily checklist, phone health, next alarm, screen time). Every design comes in ten colorways, and can follow your wallpaper's colors (Material You).
 - **66 themes**: a wallpaper, a set of widgets and an icon style that go together. One tap sets them up. 18 of the wallpapers are drawn by this project (gingham, polka dots, hearts, glitter, clouds and more); the rest are public-domain paintings and photographs.
 - **Change the background in one tap**: on any widget's page, a Background row offers colors, gradients, your own color or a photo (with light or dark text to match), without opening the editor.
 - **A full editor**: add and move text, times, shapes, icons, photos, rings, calendars and stickers; fonts (bundled, the phone's own, or your own file); tap actions on every layer; undo and redo; a quick bar for duplicate, front, back and center.
@@ -49,7 +49,7 @@ Everything is drawn on your phone. The app has no account, no analytics and no a
 
 Android's own backup is switched off for this app (`android:allowBackup="false"`), so your designs, photos and settings are never copied to Google Drive or another device by the system. (Whether Google's backup would even include an app that is installed from a file and not from Google Play is not documented; switching it off removes the question.)
 
-Permissions are asked for only when a feature needs them: calendar (calendar widgets), activity recognition (steps), microphone (voice widgets), notification access (to see what music is playing, for album-art widgets; the notifications themselves are not read), and "install unknown apps" (only to install the icon pack it builds for you).
+Permissions are asked for only when a feature needs them: calendar (calendar widgets), activity recognition (steps), microphone (voice widgets), notification access (to see what music is playing, for album-art widgets; the notifications themselves are not read), Do Not Disturb access (only for a widget that switches it), "modify system settings" (only for a brightness widget), usage access (only for the screen-time widget; it adds up today's total and never keeps or shows which apps), and "install unknown apps" (only to install the icon pack it builds for you). Each tool widget shows a card that says what it uses and opens the right Settings screen; the flashlight, ringer, counters and phone-health widgets need no permission. A widget's own counts (glasses of water, ticks) stay on the phone, in the app's private storage.
 
 ## Install
 

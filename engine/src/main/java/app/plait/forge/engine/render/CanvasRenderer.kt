@@ -193,6 +193,8 @@ object CanvasRenderer {
 
     private fun icon(ctx: Context, c: Canvas, t: Template, l: Layer.Icon, vars: Map<String, String>, w: Int, h: Int) {
         val id = interpolate(l.icon, vars)
+        // a name that is a variable with nothing in it (a tick that is not ticked yet) draws nothing, not the missing-icon square
+        if (id.substringAfter(':', id).isEmpty()) return
         val box = l.size * h
         val color = t.color(l.color).let { (it and 0x00FFFFFF) or ((((it ushr 24) * l.alpha).toInt()) shl 24) }
         if (l.style == "sticker" && Stickers.draw(ctx, c, id, l.x * w, l.y * h, box * 1.25f, t.color(l.color), l.alpha)) return

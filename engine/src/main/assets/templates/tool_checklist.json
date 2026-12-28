@@ -1,0 +1,341 @@
+{
+ "schema": 1,
+ "id": "tool_checklist",
+ "name": "Daily checklist",
+ "category": "Tools",
+ "size": "large",
+ "designAspect": 1.0,
+ "radius": 0.1,
+ "bg": {
+  "colors": [
+   "@bg1",
+   "@bg2"
+  ],
+  "angle": 135
+ },
+ "font": "quicksand",
+ "palette": {
+  "bg1": "#e8f1dd",
+  "bg2": "#bfd8a8",
+  "ink": "#2f4a2a",
+  "accent": "#448020",
+  "card": "#f8fbf3",
+  "oncard": "#2f4a2a"
+ },
+ "colorways": {
+  "Strawberry": {
+   "bg1": "#ffe3ec",
+   "bg2": "#ffc2d6",
+   "ink": "#7a1d3f",
+   "accent": "#dc286a",
+   "card": "#fff7fa",
+   "oncard": "#7a1d3f"
+  },
+  "Lavender": {
+   "bg1": "#ece3ff",
+   "bg2": "#cbb6ff",
+   "ink": "#4b2a8a",
+   "accent": "#7946df",
+   "card": "#faf7ff",
+   "oncard": "#4b2a8a"
+  },
+  "Butter": {
+   "bg1": "#fff7d1",
+   "bg2": "#ffe58f",
+   "ink": "#6b4200",
+   "accent": "#c46900",
+   "card": "#fffdf2",
+   "oncard": "#6b4200"
+  },
+  "Matcha": {
+   "bg1": "#e8f1dd",
+   "bg2": "#bfd8a8",
+   "ink": "#2f4a2a",
+   "accent": "#448020",
+   "card": "#f8fbf3",
+   "oncard": "#2f4a2a"
+  },
+  "Peach": {
+   "bg1": "#ffe5d6",
+   "bg2": "#ffb8a0",
+   "ink": "#7a2e1d",
+   "accent": "#cb3916",
+   "card": "#fff6f1",
+   "oncard": "#7a2e1d"
+  },
+  "Sky": {
+   "bg1": "#e1f1ff",
+   "bg2": "#b3d9ff",
+   "ink": "#1d3f7a",
+   "accent": "#2a71e4",
+   "card": "#f6fbff",
+   "oncard": "#1d3f7a"
+  },
+  "Cherry": {
+   "bg1": "#8a1230",
+   "bg2": "#4a0816",
+   "ink": "#ffe9ee",
+   "accent": "#ff8aa5",
+   "card": "#a31b3e",
+   "oncard": "#ffe9ee"
+  },
+  "Midnight": {
+   "bg1": "#2a1f5c",
+   "bg2": "#0f0b26",
+   "ink": "#efe9ff",
+   "accent": "#c4a8ff",
+   "card": "#3b2f7a",
+   "oncard": "#efe9ff"
+  },
+  "Y2K": {
+   "bg1": "#ff9de0",
+   "bg2": "#a98bff",
+   "ink": "#2a0a4a",
+   "accent": "#0a2fd6",
+   "card": "#ffffff",
+   "oncard": "#2a0a4a"
+  },
+  "Noir": {
+   "bg1": "#202024",
+   "bg2": "#0b0b0c",
+   "ink": "#ffffff",
+   "accent": "#ff5fa2",
+   "card": "#2e2e34",
+   "oncard": "#ffffff"
+  }
+ },
+ "params": [
+  {
+   "id": "item1",
+   "type": "text",
+   "label": "Task 1",
+   "default": "Drink water"
+  },
+  {
+   "id": "item2",
+   "type": "text",
+   "label": "Task 2",
+   "default": "Stretch"
+  },
+  {
+   "id": "item3",
+   "type": "text",
+   "label": "Task 3",
+   "default": "Read"
+  },
+  {
+   "id": "item4",
+   "type": "text",
+   "label": "Task 4",
+   "default": "Tidy up"
+  },
+  {
+   "id": "item5",
+   "type": "text",
+   "label": "Task 5",
+   "default": "Call someone"
+  }
+ ],
+ "layers": [
+  {
+   "type": "text",
+   "text": "Today",
+   "x": 0.5,
+   "y": 0.1,
+   "size": 0.08,
+   "color": "@accent",
+   "font": "pacifico",
+   "align": "center"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.24,
+   "w": 0.88,
+   "h": 0.13,
+   "fill": "@card",
+   "radius": 0.5,
+   "tap": "state:c1:toggle:{_id}:day"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.14,
+   "y": 0.24,
+   "w": 0.08,
+   "h": 0.08,
+   "fill": "@bg1",
+   "tap": "state:c1:toggle:{_id}:day"
+  },
+  {
+   "type": "icon",
+   "icon": "material-fill:{s_c1_icon}",
+   "x": 0.14,
+   "y": 0.24,
+   "size": 0.07,
+   "color": "@accent",
+   "tap": "state:c1:toggle:{_id}:day"
+  },
+  {
+   "type": "text",
+   "text": "{item1}",
+   "x": 0.24,
+   "y": 0.24,
+   "size": 0.055,
+   "color": "@oncard",
+   "font": "quicksand_bold",
+   "align": "left"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.4,
+   "w": 0.88,
+   "h": 0.13,
+   "fill": "@card",
+   "radius": 0.5,
+   "tap": "state:c2:toggle:{_id}:day"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.14,
+   "y": 0.4,
+   "w": 0.08,
+   "h": 0.08,
+   "fill": "@bg1",
+   "tap": "state:c2:toggle:{_id}:day"
+  },
+  {
+   "type": "icon",
+   "icon": "material-fill:{s_c2_icon}",
+   "x": 0.14,
+   "y": 0.4,
+   "size": 0.07,
+   "color": "@accent",
+   "tap": "state:c2:toggle:{_id}:day"
+  },
+  {
+   "type": "text",
+   "text": "{item2}",
+   "x": 0.24,
+   "y": 0.4,
+   "size": 0.055,
+   "color": "@oncard",
+   "font": "quicksand_bold",
+   "align": "left"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.56,
+   "w": 0.88,
+   "h": 0.13,
+   "fill": "@card",
+   "radius": 0.5,
+   "tap": "state:c3:toggle:{_id}:day"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.14,
+   "y": 0.56,
+   "w": 0.08,
+   "h": 0.08,
+   "fill": "@bg1",
+   "tap": "state:c3:toggle:{_id}:day"
+  },
+  {
+   "type": "icon",
+   "icon": "material-fill:{s_c3_icon}",
+   "x": 0.14,
+   "y": 0.56,
+   "size": 0.07,
+   "color": "@accent",
+   "tap": "state:c3:toggle:{_id}:day"
+  },
+  {
+   "type": "text",
+   "text": "{item3}",
+   "x": 0.24,
+   "y": 0.56,
+   "size": 0.055,
+   "color": "@oncard",
+   "font": "quicksand_bold",
+   "align": "left"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.72,
+   "w": 0.88,
+   "h": 0.13,
+   "fill": "@card",
+   "radius": 0.5,
+   "tap": "state:c4:toggle:{_id}:day"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.14,
+   "y": 0.72,
+   "w": 0.08,
+   "h": 0.08,
+   "fill": "@bg1",
+   "tap": "state:c4:toggle:{_id}:day"
+  },
+  {
+   "type": "icon",
+   "icon": "material-fill:{s_c4_icon}",
+   "x": 0.14,
+   "y": 0.72,
+   "size": 0.07,
+   "color": "@accent",
+   "tap": "state:c4:toggle:{_id}:day"
+  },
+  {
+   "type": "text",
+   "text": "{item4}",
+   "x": 0.24,
+   "y": 0.72,
+   "size": 0.055,
+   "color": "@oncard",
+   "font": "quicksand_bold",
+   "align": "left"
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.88,
+   "w": 0.88,
+   "h": 0.13,
+   "fill": "@card",
+   "radius": 0.5,
+   "tap": "state:c5:toggle:{_id}:day"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.14,
+   "y": 0.88,
+   "w": 0.08,
+   "h": 0.08,
+   "fill": "@bg1",
+   "tap": "state:c5:toggle:{_id}:day"
+  },
+  {
+   "type": "icon",
+   "icon": "material-fill:{s_c5_icon}",
+   "x": 0.14,
+   "y": 0.88,
+   "size": 0.07,
+   "color": "@accent",
+   "tap": "state:c5:toggle:{_id}:day"
+  },
+  {
+   "type": "text",
+   "text": "{item5}",
+   "x": 0.24,
+   "y": 0.88,
+   "size": 0.055,
+   "color": "@oncard",
+   "font": "quicksand_bold",
+   "align": "left"
+  }
+ ]
+}

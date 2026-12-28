@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- the phone-health widgets tell Wi-Fi from mobile data -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application>
         <receiver android:name="app.plait.forge.engine.icons.MediaKeyReceiver" android:exported="false"/>
         <service android:name="app.plait.forge.engine.icons.SoundService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>

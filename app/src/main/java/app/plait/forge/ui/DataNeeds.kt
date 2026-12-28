@@ -35,7 +35,8 @@ fun DataNeedsCards(needs: Set<Need>, title: String) {
     val ctx = LocalContext.current
     if (needs.isEmpty()) return
     var tick by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    // coming back from a Settings screen: redraw, so a switch that was asking for permission now does its job
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++; if (needs.any { it == Need.DND || it == Need.BRIGHTNESS || it == Need.USAGE }) DataRefresh.async(ctx) }
     var weather by remember { mutableStateOf(false) }
     val cal = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++; DataRefresh.async(ctx) }
     val steps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++; DataRefresh.async(ctx) }
@@ -47,6 +48,9 @@ fun DataNeedsCards(needs: Set<Need>, title: String) {
             Need.WEATHER -> WeatherData.place(ctx) != null
             Need.MUSIC -> NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
             Need.YOUTUBE -> true
+            Need.DND -> PhoneVitals.dndAllowed(ctx)
+            Need.BRIGHTNESS -> PhoneVitals.brightnessAllowed(ctx)
+            Need.USAGE -> PhoneVitals.usageAllowed(ctx)
         }
         PlaitCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,6 +67,9 @@ fun DataNeedsCards(needs: Set<Need>, title: String) {
                         Need.STEPS -> steps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                         Need.WEATHER -> weather = true
                         Need.YOUTUBE -> {}
+                        Need.DND -> ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        Need.BRIGHTNESS -> ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        Need.USAGE -> ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         Need.MUSIC -> ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                             .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, android.content.ComponentName(ctx, MusicListener::class.java).flattenToString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }

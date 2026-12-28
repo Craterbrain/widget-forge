@@ -39,6 +39,7 @@ abstract class ForgeProvider : AppWidgetProvider() {
         val store = WidgetStore(ctx)
         ids.forEach { id -> store.get(id)?.let { Photos.deleteFor(it) } }
         store.forget(ids)
+        ids.forEach { app.plait.forge.engine.data.WidgetState.forget(ctx, it) }
     }
 }
 
@@ -57,7 +58,7 @@ object Widgets {
     /** The template a widget shows, with its colorway applied. */
     fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { app.plait.forge.engine.spec.BackgroundOverride.apply(Theming.apply(ctx, it, i.colorway), i.values) }
 
-    fun inputFor(ctx: Context, t: Template, i: Instance): RenderInput {
+    fun inputFor(ctx: Context, t: Template, i: Instance, widgetId: Int = 0): RenderInput {
         val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap().toMutableMap()
         // the subject cut out of a photo (found when the photo was chosen), for designs that put it in front of their text
         t.params.filter { it.type == ParamType.IMAGE }.forEach { p -> i.values[p.id + "_pop"]?.let { photos["sys_${p.id}_pop"] = it } }
@@ -65,7 +66,14 @@ object Widgets {
         // the cover of whatever is playing is not something a person picks: the music listener keeps it as a file
         MusicState.artFile(ctx).takeIf { it.isFile }?.let { photos["sys_music_art"] = it.path }
         i.values["link"]?.let { l -> app.plait.forge.engine.data.YouTubeData.thumb(ctx, l) }?.let { photos["sys_youtube_thumb"] = it }
-        return RenderInput(Vars.collect(ctx, t.params, i.values, needs = Need.of(t)), photos)
+        var vars = Vars.collect(ctx, t.params, i.values, needs = Need.of(t))
+        // a widget that keeps its own numbers (water, a tally) knows which one it is, so its taps reach the right counts
+        val used = Need.variablesUsed(t)
+        if (widgetId != 0 || used.any { it.startsWith("s_") }) {
+            val goal = (i.values["goal"] ?: t.params.firstOrNull { it.id == "goal" }?.default)?.trim()?.toIntOrNull() ?: 10
+            vars = vars + mapOf("_id" to "$widgetId") + app.plait.forge.engine.data.WidgetState.vars(ctx, widgetId, used, goal)
+        }
+        return RenderInput(vars, photos)
     }
 
     /** Every kind of phone data the placed widgets use. */
@@ -84,7 +92,7 @@ object Widgets {
             ctx, id, Intent(ctx, MainActivity::class.java).setData(Uri.parse("forge://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        mgr.updateAppWidget(id, WidgetViews.build(ctx, t, inputFor(ctx, t, inst), sizes, tap))
+        mgr.updateAppWidget(id, WidgetViews.build(ctx, t, inputFor(ctx, t, inst, id), sizes, tap))
     }
 
     /** What the launcher's widget picker shows for each size: one of our own designs, drawn now (Android 15+; older systems show the icon). */
@@ -174,4 +182,22 @@ object DataRefresh {
 /** Widgets survive a reboot or an update of the app; the redraw alarm does not, so re-arm it. */
 class Rearm : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) { if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return; Widgets.updateAll(ctx); Redraw.schedule(ctx); if (LiveMemo.on(ctx)) LiveMemo.show(ctx) }
+}
+
+/**
+ * A tap on a tools widget: a counter that goes up (`state:`) or a switch that flips (`sys:`). Then the widgets are drawn again, so the number or icon changes at once.
+ */
+class ToolReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, i: Intent) {
+        val spec = i.getStringExtra("spec") ?: return
+        val pending = goAsync()
+        // the flashlight asks the camera service, so not on the main thread
+        Thread {
+            try {
+                if (spec.startsWith("state:")) app.plait.forge.engine.data.WidgetState.tap(ctx, spec)
+                else if (spec.startsWith("sys:")) app.plait.forge.engine.icons.SysActions.run(ctx, spec.drop(4))
+                Widgets.updateAll(ctx)
+            } finally { pending.finish() }
+        }.start()
+    }
 }

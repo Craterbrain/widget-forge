@@ -890,6 +890,64 @@ add("search_small", "Search button", "Search", "small", [
     rect(.5, .5, 1, 1, "#00000000", 0, tap="act:search"), ell(.5, .46, .62, .62, "@card", shadow=.02), icon("material-fill:search", .5, .46, .4, "@accent"),
     text("{hint}", .5, .86, .1, "@ink", "quicksand_bold"), icon("emoji:sparkles", .84, .14, .2, "@ink", style="sticker", rotate=12)], [dict(id="hint", type="text", label="Words under it", default="search")], radius=.3)
 
+
+# ---------------- Tools: widgets that do something. Counts live on the widget itself (state:), switches flip real settings (sys:) ----------------
+AR = 2.2727
+TID = "{_id}"
+def count(name, op, period="day"): return f"state:{name}:{op}:{TID}" + (f":{period}" if period else "")
+def mini(x, y, d, ar, glyph, tap, fill="@accent", ink="#ffffff", **k): return [tile(x, y, d, ar, fill, tap=tap, **k), icon("material-fill:" + glyph, x, y, round(d * .55, 4), ink, tap=tap)]
+GOAL = [dict(id="goal", type="text", label="Goal for the day", default="8")]
+add("tool_torch", "Flashlight", "Tools", "small", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="sys:torch"), ell(.5, .44, .66, .66, "@card", shadow=.02), icon("material-fill:{torch_icon}", .5, .44, .42, "@accent"),
+    text("{torch_state}", .5, .85, .12, "@ink", "quicksand_bold")], radius=.3)
+add("tool_dnd", "Do Not Disturb", "Tools", "small", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="sys:dnd"), ell(.5, .44, .66, .66, "@card", shadow=.02), icon("material-fill:{dnd_icon}", .5, .44, .42, "@accent"),
+    text("Quiet: {dnd_state}", .5, .85, .1, "@ink", "quicksand_bold")], radius=.3, base="Midnight")
+add("tool_switches", "Quick switches", "Tools", "medium", [
+    glass(.5, .5, .96, .84, .3),
+    *[x for i, (g, tap, label) in enumerate([("{torch_icon}", "sys:torch", "Light"), ("{ringer_icon}", "sys:ringer", "Sound"), ("{dnd_icon}", "sys:dnd", "Quiet"), ("light_mode", "sys:brightness", "Bright"), ("wifi", "act:wifi", "Wi-Fi")])
+      for x in (*mini(round(.12 + i * .19, 3), .42, .4, AR, g, tap), text(label, round(.12 + i * .19, 3), .78, .1, "@ink", "quicksand_bold"))]], radius=.28)
+add("tool_water", "Water counter", "Tools", "small", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap=count("water", "+1")), ring(.5, .42, .64, "s_water_pct", "@accent", .11),
+    icon("material-fill:water_drop", .5, .25, .13, "@accent"), text("{s_water}", .5, .45, .22, "@ink", "fredoka"), text("of {goal}", .5, .62, .09, "@accent", "quicksand_bold"),
+    *mini(.16, .88, .18, 1, "remove", count("water", "-1"), "@card", "@oncard"), text("tap to add", .58, .9, .08, "@ink", "quicksand", alpha=.7)], GOAL, radius=.26, base="Sky")
+add("tool_water_wide", "Water counter, wide", "Tools", "medium", [
+    ring(.19, .5, .8, "s_water_pct", "@accent", .1), icon("material-fill:water_drop", .19, .5, .24, "@accent"),
+    text("{s_water} of {goal}", .62, .3, .2, "@ink", "fredoka"), text("glasses today", .62, .52, .1, "@accent", "quicksand_bold"),
+    *mini(.5, .78, .26, AR, "remove", count("water", "-1"), "@card", "@oncard"), *mini(.74, .78, .26, AR, "add", count("water", "+1")), *mini(.9, .78, .26, AR, "restart_alt", count("water", "reset"), "@card", "@oncard"),
+    rect(.19, .5, .36, .9, "#00000000", 0, tap=count("water", "+1"))], GOAL, radius=.26, base="Sky")
+add("tool_tally", "Tally counter", "Tools", "medium", [
+    text("{label}", .5, .17, .12, "@accent", "quicksand_bold"), text("{s_count}", .5, .5, .42, "@ink", "playfair_bold"),
+    *mini(.14, .5, .4, AR, "remove", count("count", "-1", ""), "@card", "@oncard"), *mini(.86, .5, .4, AR, "add", count("count", "+1", "")),
+    text("reset", .5, .88, .1, "@accent", "quicksand_bold", tap=count("count", "reset", ""))], [dict(id="label", type="text", label="What are you counting?", default="Tally")], radius=.26)
+DAYS = ["M", "T", "W", "T", "F", "S", "S"]
+add("tool_habit", "Habit week", "Tools", "medium", [
+    text("{habit}", .5, .2, .16, "@ink", "quicksand_bold"),
+    *[x for i, d in enumerate(DAYS) for x in (
+        ell(round(.1 + i * .133, 3), .62, round(.3 / AR, 4), .3, "@card", tap=count(f"d{i+1}", "toggle", "week")),
+        icon("material-fill:{s_d%d_icon}" % (i + 1), round(.1 + i * .133, 3), .62, .24, "@accent", tap=count(f"d{i+1}", "toggle", "week")),
+        text(d, round(.1 + i * .133, 3), .9, .1, "@accent", "quicksand_bold"))]],
+    [dict(id="habit", type="text", label="Your habit", default="Read for 10 minutes")], radius=.26, base="Lavender")
+CHECKS = [dict(id=f"item{i}", type="text", label=f"Task {i}", default=d) for i, d in enumerate(["Drink water", "Stretch", "Read", "Tidy up", "Call someone"], 1)]
+add("tool_checklist", "Daily checklist", "Tools", "large", [
+    text("Today", .5, .1, .08, "@accent", "pacifico"),
+    *[x for i in range(1, 6) for x in (
+        rect(.5, round(.24 + (i - 1) * .16, 3), .88, .13, "@card", .5, tap=count(f"c{i}", "toggle")),
+        ell(.14, round(.24 + (i - 1) * .16, 3), .08, .08, "@bg1", tap=count(f"c{i}", "toggle")),
+        icon("material-fill:{s_c%d_icon}" % i, .14, round(.24 + (i - 1) * .16, 3), .07, "@accent", tap=count(f"c{i}", "toggle")),
+        text("{item%d}" % i, .24, round(.24 + (i - 1) * .16, 3), .055, "@oncard", "quicksand_bold", align="left"))]], CHECKS, radius=.1, base="Matcha")
+add("tool_vitals", "Phone health", "Tools", "medium", [
+    *[x for i, (v, label, glyph) in enumerate([("storage_pct", "Storage", "storage"), ("ram_pct", "Memory", "memory"), ("battery", "Battery", "bolt")])
+      for x in (ring(round(.12 + i * .21, 3), .4, .56, v, "@accent", .12), icon("material-fill:" + glyph, round(.12 + i * .21, 3), .4, .12, "@accent"), text(label, round(.12 + i * .21, 3), .8, .09, "@ink", "quicksand_bold"))],
+    text("{net}", .83, .2, .11, "@ink", "quicksand_bold"), text("up {uptime}", .83, .42, .1, "@accent", "quicksand_bold"), text("{battery_temp}", .83, .62, .1, "@ink", "quicksand"),
+    text("{storage_free} free", .83, .83, .09, "@accent", "quicksand")], radius=.26, base="Noir")
+add("tool_storage", "Storage", "Tools", "small", [
+    ring(.5, .5, .78, "storage_pct", "@accent", .1), icon("material-fill:storage", .5, .28, .14, "@accent"), text("{storage_free}", .5, .5, .17, "@ink", "fredoka"), text("free", .5, .69, .09, "@accent", "quicksand_bold")], radius=.26, base="Noir")
+add("tool_alarm", "Next alarm", "Tools", "small", [
+    rect(.5, .5, 1, 1, "#00000000", 0, tap="act:alarms"), icon("material-fill:alarm", .5, .26, .2, "@accent"), text("{next_alarm}", .5, .52, .17, "@ink", "fredoka"), text("in {alarm_in}", .5, .74, .09, "@accent", "quicksand_bold")], radius=.26, base="Peach")
+add("tool_screen", "Screen time", "Tools", "small", [
+    ring(.5, .5, .78, "screen_pct", "@accent", .1), icon("material-fill:phone_android", .5, .27, .13, "@accent"), text("{screen_time}", .5, .5, .15, "@ink", "fredoka"), text("today", .5, .69, .09, "@accent", "quicksand_bold")], radius=.26, base="Lavender")
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")
@@ -914,6 +972,7 @@ Live values (use these instead of typing numbers or words that change; a widget 
 - Weather, now: {temp} (a number, add the unit yourself or use {temp_unit}), {temp_unit}, {weather_text}, {weather_icon}, {hi}, {lo}, {feels}, {rain} (chance of rain today, a number), {city}, {sunrise}, {sunset}.
 - Weather, the next six hours: {h1_time} (like 3 PM), {h1_temp}, {h1_icon} up to {h6_time}, {h6_temp}, {h6_icon}.
 - Weather, the next five days (d1 is tomorrow): {d1_name} (like Tue), {d1_hi}, {d1_lo}, {d1_icon}, {d1_text}, {d1_rain} up to {d5_name} and so on.
+- Phone: {storage_pct}, {storage_free}, {ram_pct}, {ram_free}, {uptime}, {battery_temp}, {net}, {next_alarm}, {alarm_in}, {screen_time} (asks for usage access). A ring value may be any of the numbers: "storage_pct", "ram_pct", "battery", "screen_pct".
 - Steps: {steps}, {steps_pct}, {steps_goal}. Calendar: {events_today}, {event_next}, {event1_title}, {event1_time}, {event1_day} up to event3. Music: {music_title}, {music_artist}.
 A forecast is a row or column of repeated groups: for example an hour group is text {h1_time}, an icon material-fill:{h1_icon} and text {h1_temp}°, repeated with h2, h3 and so on. Do not write sample temperatures or day names. The app asks the person for the city (weather) or permission (steps, calendar, music) when they add the widget.
 Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs, actions or formulas. If a feature isn't supported, approximate its appearance with shapes.

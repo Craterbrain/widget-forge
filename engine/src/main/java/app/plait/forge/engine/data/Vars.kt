@@ -22,9 +22,12 @@ object Vars {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
         val base = builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
-        if (sample) return base + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE + YouTubeData.SAMPLE
+        if (sample) return base + PhoneVitals.SAMPLE + WidgetState.SAMPLE + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE + YouTubeData.SAMPLE
         val now = System.currentTimeMillis()
-        var m = base
+        var m = base + PhoneVitals.basics(ctx)
+        if (Need.DND in needs) m = m + PhoneVitals.dnd(ctx)
+        if (Need.BRIGHTNESS in needs) m = m + PhoneVitals.brightness(ctx)
+        if (Need.USAGE in needs) m = m + PhoneVitals.screen(ctx)
         if (Need.CALENDAR in needs) m = m + CalendarData.vars(CalendarData.upcoming(ctx, now), now)
         if (Need.WEATHER in needs) m = m + WeatherData.vars(WeatherData.cached(ctx), WeatherData.place(ctx)?.name.orEmpty(), with(WeatherData) { ctx.fahrenheit })
         if (Need.MUSIC in needs) m = m + MusicState.vars(ctx)

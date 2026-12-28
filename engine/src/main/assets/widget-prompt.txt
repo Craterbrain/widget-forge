@@ -15,6 +15,7 @@ Live values (use these instead of typing numbers or words that change; a widget 
 - Weather, now: {temp} (a number, add the unit yourself or use {temp_unit}), {temp_unit}, {weather_text}, {weather_icon}, {hi}, {lo}, {feels}, {rain} (chance of rain today, a number), {city}, {sunrise}, {sunset}.
 - Weather, the next six hours: {h1_time} (like 3 PM), {h1_temp}, {h1_icon} up to {h6_time}, {h6_temp}, {h6_icon}.
 - Weather, the next five days (d1 is tomorrow): {d1_name} (like Tue), {d1_hi}, {d1_lo}, {d1_icon}, {d1_text}, {d1_rain} up to {d5_name} and so on.
+- Phone: {storage_pct}, {storage_free}, {ram_pct}, {ram_free}, {uptime}, {battery_temp}, {net}, {next_alarm}, {alarm_in}, {screen_time} (asks for usage access). A ring value may be any of the numbers: "storage_pct", "ram_pct", "battery", "screen_pct".
 - Steps: {steps}, {steps_pct}, {steps_goal}. Calendar: {events_today}, {event_next}, {event1_title}, {event1_time}, {event1_day} up to event3. Music: {music_title}, {music_artist}.
 A forecast is a row or column of repeated groups: for example an hour group is text {h1_time}, an icon material-fill:{h1_icon} and text {h1_temp}°, repeated with h2, h3 and so on. Do not write sample temperatures or day names. The app asks the person for the city (weather) or permission (steps, calendar, music) when they add the widget.
 Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs, actions or formulas. If a feature isn't supported, approximate its appearance with shapes.
