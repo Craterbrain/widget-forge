@@ -25,7 +25,7 @@ class AiFeaturesTest {
     @Test fun aPromptNeverPromisesANameItsFeaturesDoNotDefine() {
         // every {name} written in a feature's text is one of its own values, a counter's placeholder, or `_id`
         AiFeatures.ALL.forEach { f ->
-            val known = f.variables + f.iconVariables + setOf("_id", "s_NAME", "s_NAME_pct", "s_NAME_left", "s_NAME_icon")
+            val known = f.variables + f.iconVariables + setOf("_id", "clip", "s_NAME", "s_NAME_pct", "s_NAME_left", "s_NAME_icon")
             names.findAll(f.prompt).forEach { m -> assertTrue("${f.id} mentions {${m.groupValues[1]}}", m.groupValues[1] in known) }
         }
         // and the base prompt, which has no live values at all
@@ -78,8 +78,23 @@ class AiFeaturesTest {
         for (spec in listOf("act:camera", "media:next", "sys:dnd", "state:water:+1:7", "", "url:javascript:alert(1)", "tel:abc")) assertFalse(spec, app.plait.forge.engine.icons.TapActions.isExternal(spec))
     }
 
+    @Test fun aSoundTapAsksThePersonForTheClip() {
+        val t = WidgetReply.parse(withTap("sound:{clip}"))
+        val clip = t.params.single { it.id == "clip" }
+        assertEquals(ParamType.AUDIO, clip.type)
+        assertEquals("sound:{clip}", (t.layers.first { it is Layer.Icon } as Layer.Icon).tap)
+        assertTrue(app.plait.forge.engine.icons.TapActions.valid("sound:{clip}"))
+        // together with a counter's goal both parameters are there
+        val both = WidgetReply.parse(reply("""{"type":"icon","icon":"material-fill:star","x":0.5,"y":0.5,"size":0.3,"color":"@ink","tap":"sound:{clip}"}""", goal = 5))
+        assertEquals(setOf("goal", "clip"), both.params.map { it.id }.toSet())
+        // no sound tap, no parameter
+        assertTrue(WidgetReply.parse(withTap("act:camera")).params.none { it.id == "clip" })
+        // a file path or another name is not a clip the person can give
+        for (bad in listOf("sound:clip", "sound:/data/x.m4a", "sound:{other}", "sound:../x", "sound:")) assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(withTap(bad)) }
+    }
+
     @Test fun brokenTapsAndOnesAReplyCannotBackAreRefused() {
-        for (bad in listOf("sound:clip", "sys:reboot", "act:nothing", "state:water:+1", "state:water:rm:{_id}", "url:javascript:alert(1)", "url:file:///etc/passwd", "tel:abc", "tel:{phone}", "wave:hi")) {
+        for (bad in listOf("sys:reboot", "act:nothing", "state:water:+1", "state:water:rm:{_id}", "url:javascript:alert(1)", "url:file:///etc/passwd", "tel:abc", "tel:{phone}", "wave:hi")) {
             assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(withTap(bad)) }
         }
     }

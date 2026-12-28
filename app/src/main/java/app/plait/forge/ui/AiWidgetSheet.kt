@@ -83,6 +83,9 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
             // an AI's reply can be wrong or sneaky: say where every tap that leaves the app goes, so the person keeps only what they recognize
             val external = remember(shown) { shown.layers.filter { TapActions.isExternal(it.tap) }.groupBy { it.tap }.map { (spec, layers) -> spec to layers.size } }
             if (external.isNotEmpty()) TapWarning(external)
+            // a sound is not in the reply: the person gives it when adding the widget (record, or choose an audio file; it stays on the phone)
+            if (shown.params.any { it.type == app.plait.forge.engine.spec.ParamType.AUDIO })
+                Text("This widget plays a sound when tapped. You record one or choose an audio file when you add the widget; the clip stays on your phone.", style = MaterialTheme.typography.bodyMedium)
             PlaitFilledButton({ edit(shown) }, Modifier.fillMaxWidth()) { Text(if (external.isEmpty()) "Open in editor" else "Keep it and open in editor") }
             if (external.isNotEmpty()) PlaitTonalButton({ edit(shown.copy(layers = shown.layers.map { if (TapActions.isExternal(it.tap)) it.withTap("") else it })) }, Modifier.fillMaxWidth()) { Text("Open without these taps") }
         }

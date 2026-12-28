@@ -69,6 +69,9 @@ object AiFeatures {
         Feature("apps", "Open apps and links", "Tap to do", "Camera, maps, websites, calls, apps", listOf("shortcut", "launch", "open", "camera", "dialer", "maps", "browser", "search", "dock", "link", "website", "url", "call", "text message", "phone number", "app"),
             "Opening things: a layer's tap field may be act:camera, act:phone, act:messages, act:contacts, act:alarms, act:calendar, act:music, act:gallery, act:maps, act:browser, act:search, act:voice, act:assistant, act:email, act:settings, act:wifi or act:bluetooth; or url:https://example.com (a web page), tel:+15551234 (opens the dialer), sms:+15551234 (opens a message), or app:com.example.app (an installed app, by its Android package name; only if you are sure of it). Put it on an icon or card at least 0.2 of the height. A search bar is a wide rounded rectangle with act:search, a search icon and the hint text. Only use links, numbers and apps I asked for.",
             taps = setOf("act:", "url:", "tel:", "sms:", "app:")),
+        Feature("sound", "Play a sound", "Tap to do", "Your own recording or audio file", listOf("sound", "audio", "voice", "record", "recording", "recorded", "play a", "chime", "bell", "clip", "message from"),
+            "Playing a sound: set a layer's tap field to exactly sound:{clip}. You cannot supply the audio: the person records a clip or chooses an audio file when they add the widget (one clip, shared by every layer that uses it), so never describe what the sound is, only make a button for it (a round card with a play or speaker icon, at least 0.2 of the height) and a short label such as Tap to play.",
+            taps = setOf("sound:{clip}")),
         Feature("emoji", "Emoji and stickers", "Look", "Color emoji and sticker icons", listOf("emoji", "sticker", "cute", "kawaii", "cartoon", "animal", "bunny", "cat", "heart", "flower"),
             "Emoji and stickers: an icon layer may be emoji:NAME, a color 3D emoji (its color field is ignored), for example emoji:sparkles, rabbit-face, cat-face, strawberry, red-heart, rainbow, glowing-star, crescent-moon, butterfly, cherry-blossom, sun, cloud, fire, musical-note, ribbon, cherries, sunflower, teddy-bear, cupcake, seedling, four-leaf-clover. There are about 750; a name is the lowercase words joined by dashes (for example face-with-tears-of-joy). Add \"style\":\"sticker\" for a white sticker edge and an optional \"rotate\" (-45 to 45) for a tilt."),
         Feature("motion", "Motion", "Look", "Things that bob, sway, twinkle", listOf("animate", "animation", "moving", "float", "floating", "twinkle", "bounce", "swim", "falling", "snow"),
@@ -90,10 +93,14 @@ object AiFeatures {
 
     /**
      * Is [spec] a tap a reply may carry? Any tap the app can run, so a person who likes a design gets the links, calls and apps in it.
-     * Not `sound:` (it plays a file kept in the app, which a pasted design cannot bring) and not a spec that names a parameter the reply cannot have.
+     * A sound is only `sound:{clip}`, with the clip supplied by the person (a pasted design cannot bring audio). Not a spec that names a parameter the reply cannot have.
      * What the ones that leave the app do is the person's to judge: the preview lists where each goes (see `TapActions.isExternal`).
      */
-    fun tapAllowed(spec: String): Boolean = !spec.startsWith("sound:") && '{' !in spec.replace("{_id}", "") && app.plait.forge.engine.icons.TapActions.valid(spec)
+    fun tapAllowed(spec: String): Boolean = spec == SOUND_TAP ||
+        (!spec.startsWith("sound:") && '{' !in spec.replace("{_id}", "") && app.plait.forge.engine.icons.TapActions.valid(spec))
+
+    /** The one sound tap a reply may use: the clip is a parameter the person fills in (record or choose a file) when adding the widget. */
+    const val SOUND_TAP = "sound:{clip}"
 
     // ---- the prompt ----
 

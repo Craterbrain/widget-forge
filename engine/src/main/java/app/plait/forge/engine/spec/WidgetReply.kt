@@ -116,8 +116,12 @@ object WidgetReply {
                 else -> throw IllegalArgumentException("Unsupported layer '$type'. Use the types in the prompt.")
             }
         }
-        // a counter's goal is a parameter the person can change when adding the widget
-        if (root.has("goal")) root.put("params", org.json.JSONArray().put(JSONObject().put("id", "goal").put("type", "text").put("label", "Goal").put("default", root.optInt("goal").toString())))
+        // a counter's goal and a sound's clip are parameters the person fills in when adding the widget
+        val params = org.json.JSONArray()
+        if (root.has("goal")) params.put(JSONObject().put("id", "goal").put("type", "text").put("label", "Goal").put("default", root.optInt("goal").toString()))
+        if ((0 until layers.length()).any { layers.getJSONObject(it).optString("tap") == AiFeatures.SOUND_TAP })
+            params.put(JSONObject().put("id", "clip").put("type", "audio").put("label", "Sound").put("default", ""))
+        if (params.length() > 0) root.put("params", params)
         root.remove("goal")
         val result = TemplateJson.parse("new", root.toString())
         require(result.problems.isEmpty()) { result.problems.first() }
