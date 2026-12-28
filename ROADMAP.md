@@ -138,3 +138,7 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - How: a design with an image layer `param: "sys_<id>_pop"` opts in. After a photo is chosen the Detail screen runs `DepthSubject` (`ui/PhotoTools.kt`): IS-Net on the phone, saved as `<id>_pop` + `<id>_popsrc` in the widget's values; `Widgets.inputFor` and `TemplatePreview` hand it to the renderer as `sys_<id>_pop`. It re-runs when the photo changes (new pick, a filter). The manual "Cut out the subject" button is hidden for these (it would throw the background away).
 - Preview before a photo is chosen: `samples/depth_photo.jpg` + `depth_cut.webp` (same canvas, the astronaut). Tested on the emulator with the original astronaut photo. Not tried on the phone with a person yet.
 - Gallery/slideshow photo params and bitmap fonts only: clocks must be bundled fonts, since a native system-font clock would sit above the subject.
+
+## Update check (2026-12-28)
+- About screen: "Check for updates" asks the GitHub releases API for the newest published release (`engine/.../data/Updates.kt`, compares `v0.2.0` style tags with the app's versionName) and says whether a newer one exists; "Latest release" / "Get x.y.z" opens the release page in the browser. Manual only, so the "nothing is sent unless you switch it on" promise holds; the app never downloads or installs an update itself.
+- Credits list names Lucide, Tabler, Bootstrap, Heroicons, Fluent icons properly and credits Fluent Emoji.

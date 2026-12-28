@@ -25,13 +25,14 @@ Everything is drawn on your phone. The app has no account, no analytics and no a
 - weather, from [Open-Meteo](https://open-meteo.com/) (only the coordinates of the city you pick are sent),
 - a YouTube video or channel title and thumbnail, if you add a YouTube widget (only the video or channel id is sent),
 - Unsplash photo search, if you paste your own access key,
-- the community pack list, if you open it.
+- the community pack list, if you open it,
+- the update check, only when you tap "Check for updates" on the About screen (one request to the public GitHub releases page; nothing about you or your phone is sent).
 
 Permissions are asked for only when a feature needs them: calendar (calendar widgets), activity recognition (steps), microphone (voice widgets), notification access (to see what music is playing, for album-art widgets; the notifications themselves are not read), and "install unknown apps" (only to install the icon pack it builds for you).
 
 ## Install
 
-Download the latest APK from [Releases](../../releases). Each release is built by GitHub Actions from the tagged source and signed with the project's release key; the file's SHA-256 is published beside it. Android will ask you to allow installs from your browser or file manager the first time.
+Download the latest APK from [Releases](../../releases). Once installed, the About screen has a **Check for updates** button and a link to the latest release. Each release is built by GitHub Actions from the tagged source and signed with the project's release key; the file's SHA-256 is published beside it. Android will ask you to allow installs from your browser or file manager the first time.
 
 ## Build it yourself
 

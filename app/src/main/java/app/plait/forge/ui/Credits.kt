@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** One line of credit: what, whose, under which licence, and where it came from. */
@@ -30,7 +33,7 @@ private fun sections(ctx: android.content.Context): List<Section> {
         out += Section("Icons", "Line, rounded, bubbly and solid icons for your widgets.", byLicense.values.map { sets ->
             val first = sets.first()
             val src = first.getString("source")
-            Credit(when { "iconoir" in src -> "Iconoir"; "phosphor" in src -> "Phosphor Icons"; "material" in src -> "Material Symbols"; else -> src.substringAfterLast('/') }, sets.joinToString(" and ") { it.getString("label") }.let { "$it styles, " + sets.sumOf { s -> s.getInt("icons") } + " icons" },
+            Credit(when { "iconoir" in src -> "Iconoir"; "phosphor" in src -> "Phosphor Icons"; "material" in src -> "Material Symbols"; "lucide" in src -> "Lucide"; "tabler" in src -> "Tabler Icons"; "twbs/icons" in src -> "Bootstrap Icons"; "heroicons" in src -> "Heroicons"; "fluentui-system-icons" in src -> "Fluent UI System Icons"; else -> src.substringAfterLast('/') }, sets.joinToString(" and ") { it.getString("label") }.let { "$it styles, " + sets.sumOf { s -> s.getInt("icons") } + " icons" },
                 first.getString("license"), first.getString("source"))
         })
     }
@@ -51,6 +54,7 @@ private fun sections(ctx: android.content.Context): List<Section> {
     out += Section("How it is made", "Open building blocks with no tracking and no ads.", listOf(
         Credit("Jetpack Compose and Material 3", "Google", "Apache-2.0", "https://developer.android.com/jetpack/compose"),
         Credit("OKLab colour maths", "Björn Ottosson", "Public domain / MIT", "https://bottosson.github.io/posts/oklab/"),
+        Credit("Fluent Emoji (3D style)", "Microsoft", "MIT", "https://github.com/microsoft/fluentui-emoji"),
         Credit("Subject cut-out", "IS-Net (Qin et al.) run with ONNX Runtime on your phone, edges refined with a guided filter", "Apache-2.0 and MIT", "https://www.apache.org/licenses/LICENSE-2.0"),
         Credit("Photos you search for", "Unsplash and its photographers; each photo shows its photographer's name", "Unsplash License", "https://unsplash.com/license"),
         Credit("KWGT file format notes", "The unofficial KWGT docs", "MIT", "https://github.com/GAMEA9G/unofficial-kwgt-docs"),
@@ -72,6 +76,7 @@ fun CreditsScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            item { UpdateCard(version) }
             data.forEach { sec ->
                 item { SectionLabel(sec.title) }
                 if (sec.note != null) item { Text(sec.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -106,3 +111,37 @@ private fun LicenseText(title: String, text: String) {
 }
 
 private const val MIT = "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY.\\n\\nCopyright (c) 2021 Luca Burgio (Iconoir). Copyright (c) 2023 Phosphor Icons."
+
+/** "Check for updates" (one request to GitHub, only when tapped) and a button to the latest release page. */
+@Composable
+private fun UpdateCard(version: String) {
+    val uri = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<String>("idle") } // idle, checking, current, newer, failed
+    var found by remember { mutableStateOf<app.plait.forge.engine.data.Updates.Release?>(null) }
+    PlaitTextCard("Updates") {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(when (state) {
+                "checking" -> "Looking on GitHub…"
+                "current" -> "You have the latest version ($version)."
+                "newer" -> "Version ${found?.version} is available. You have $version."
+                "failed" -> "Couldn't reach GitHub. Check your connection and try again."
+                else -> "New versions are published on GitHub. Checking sends one request to GitHub and nothing about you or your phone."
+            }, style = MaterialTheme.typography.bodyMedium)
+            if (state == "newer") found?.notes?.takeIf { it.isNotBlank() }?.let { Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                PlaitTonalButton({
+                    state = "checking"
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { app.plait.forge.engine.data.Updates.latest() }
+                        found = r
+                        state = if (r == null) "failed" else if (app.plait.forge.engine.data.Updates.isNewer(r.version, version)) "newer" else "current"
+                    }
+                }, Modifier.weight(1f), enabled = state != "checking") { Text("Check for updates") }
+                PlaitFilledButton({ uri.openUri(if (state == "newer") found?.page ?: app.plait.forge.engine.data.Updates.RELEASES_PAGE else app.plait.forge.engine.data.Updates.RELEASES_PAGE) }, Modifier.weight(1f)) {
+                    Text(if (state == "newer") "Get ${found?.version}" else "Latest release")
+                }
+            }
+        }
+    }
+}
