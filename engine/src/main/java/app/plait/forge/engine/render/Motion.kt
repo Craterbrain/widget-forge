@@ -12,6 +12,24 @@ import kotlin.math.sin
  */
 object Motion {
     /** The picture(s) a layer is at [t]: one for a named motion or none, several for an `anim` with copies (see [app.plait.forge.engine.spec.Anim]). */
+    /**
+     * Every layer of a design as it is at [t], copies included, in drawing order. The total is capped so a frame stays cheap to draw. Two phases that give equal lists look
+     * the same, which is how a pause costs nothing: its frames are one picture.
+     */
+    fun expandAll(layers: List<Layer>, t: Float): List<Layer> {
+        var budget = app.plait.forge.engine.spec.Anim.MAX_COPIES
+        return layers.flatMap { l0 -> expand(l0, t).let { if (it.size > 1) it.take(maxOf(1, budget)).also { c -> budget -= c.size } else it } }
+    }
+
+    /** Which picture each of [n] frames is: equal frames (a pause) share one. [count] is how many different pictures there are. */
+    class FrameGroups(val of: IntArray, val count: Int, /** The first frame of each picture. */ val first: IntArray)
+
+    fun frameGroups(t: app.plait.forge.engine.spec.Template, n: Int): FrameGroups {
+        val seen = HashMap<List<Layer>, Int>(); val of = IntArray(n); val first = ArrayList<Int>()
+        for (i in 0 until n) of[i] = seen.getOrPut(expandAll(t.layers, i / n.toFloat())) { first += i; first.size - 1 }
+        return FrameGroups(of, first.size, first.toIntArray())
+    }
+
     fun expand(l: Layer, t: Float): List<Layer> = if (app.plait.forge.engine.spec.Anim.isAnim(l.motion)) app.plait.forge.engine.spec.Anim.expand(l, t) else listOf(apply(l, t))
 
     fun apply(l: Layer, t: Float): Layer {

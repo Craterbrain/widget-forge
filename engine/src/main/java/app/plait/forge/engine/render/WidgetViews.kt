@@ -26,7 +26,10 @@ import kotlin.math.max
  */
 object WidgetViews {
     const val MAX_SIZES = 4
-    const val MAX_FRAMES = 24
+    /** Frames in a loop. A pause is frames that do not change and share one picture, so this can be well above [MAX_DISTINCT_FRAMES]. */
+    const val MAX_FRAMES = 60
+    /** Different pictures in a loop: about as many as fit the launcher's picture memory at a useful size. */
+    const val MAX_DISTINCT_FRAMES = 24
     /** More frames than this means something spinning: it uses the layout with the short interval and the cross-fade. */
     const val SPIN_FRAMES = 12
 
@@ -89,15 +92,19 @@ object WidgetViews {
         rv.removeAllViews(R.id.forge_flip)
         rv.setViewVisibility(R.id.forge_overlay, View.GONE)
         if (animating) {
-            val n = t.animFrames.coerceIn(2, MAX_FRAMES)
-            // all the frames together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
-            val dp2 = size.width * size.height
-            val fscale = minOf(scale, Math.sqrt(2_400_000.0 / n / dp2).toFloat())
-            val fw = (size.width * fscale).toInt(); val fh = (size.height * fscale).toInt()
-            // the set is built once for this exact design, size and data, and reused by every update that follows
             val still = t.withoutOverlay() // a clock drawn on top is its own picture, below, so these frames hold still from minute to minute
+            var n = t.animFrames.coerceIn(2, MAX_FRAMES)
+            var groups = Motion.frameGroups(still, n)
+            // too many different pictures would not fit: play fewer frames
+            if (groups.count > MAX_DISTINCT_FRAMES) { n = n.coerceAtMost(MAX_DISTINCT_FRAMES); groups = Motion.frameGroups(still, n) }
+            // all the different pictures together stay under about 2.4 million pixels (a RemoteViews may hold about 3.4 million on a phone this size)
+            val dp2 = size.width * size.height
+            val fscale = minOf(scale, Math.sqrt(2_400_000.0 / groups.count / dp2).toFloat())
+            val fw = (size.width * fscale).toInt(); val fh = (size.height * fscale).toInt()
+            // the set is built once for this exact design, size and data, and reused by every update that follows; frames that look the same are one picture
             val frames = FrameCache.frames(FrameCache.signature(still, input, listOf(size)) + "|$n|${fw}x$fh") {
-                (0 until n).map { i -> CanvasRenderer.render(ctx, still, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), fw, fh, nativeClocks = true) }
+                val pictures = groups.first.map { i -> CanvasRenderer.render(ctx, still, RenderInput(input.vars, input.photos, input.now, i / n.toFloat()), fw, fh, nativeClocks = true) }
+                (0 until n).map { pictures[groups.of[it]] }
             }
             for (frame in frames) {
                 val f = RemoteViews(ctx.packageName, R.layout.forge_frame)

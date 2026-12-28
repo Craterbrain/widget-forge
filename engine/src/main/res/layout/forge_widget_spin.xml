@@ -6,7 +6,7 @@
         android:scaleType="fitCenter" android:importantForAccessibility="no"/>
     <!-- the fast variant, for spinning things: many frames, a short interval and a cross-fade between them, so the steps blend into motion. Animated designs: the frames loop here instead of the single picture (autoStart works in a widget; a flip interval cannot be set from code) -->
     <ViewFlipper android:id="@+id/forge_flip" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:autoStart="true" android:flipInterval="110" android:inAnimation="@android:anim/fade_in" android:outAnimation="@android:anim/fade_out" android:visibility="gone"/>
+        android:autoStart="true" android:flipInterval="110" android:inAnimation="@anim/forge_fade_in" android:outAnimation="@anim/forge_fade_out" android:visibility="gone"/>
     <!-- animated designs: what is drawn over the looping frames and changes by itself (a clock drawn into the picture), so the frames need not be drawn and sent again every minute -->
     <ImageView android:id="@+id/forge_overlay" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitCenter" android:importantForAccessibility="no" android:visibility="gone"/>

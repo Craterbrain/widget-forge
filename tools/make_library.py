@@ -970,6 +970,12 @@ add("ripples", "Ripples", "Animated", "small", [
     ell(.5, .5, .3, .3, "#00000000", stroke="@accent", strokeWidth=.012, anim=dict(repeat=3, tracks=[dict(p="scale", **{"from": 0}, to=3, ease="out"), dict(p="alpha", **{"from": .9}, to=0)])),
     icon("emoji:red-heart", .5, .5, .26, "@ink", style="sticker"), text("{battery_pct}", .5, .86, .1, "@oncard", "quicksand_bold")], base="Synthwave", radius=.3, frames=16)
 
+add("shine_clock", "Shine", "Animated", "medium", [
+    rect(.5, .5, .94, .78, "@card", .3, stroke="@accent", strokeWidth=.006),
+    # a band of light sweeps across, then the card rests: 40 frames, the last 60% of them a pause (they are one picture, so they cost nothing)
+    rect(.5, .5, .07, 1.5, "#ffffff", 0, rotate=18, alpha=.25, anim=dict(pause=.6, tracks=[dict(p="dx", **{"from": -.75}, to=.75)])),
+    clock("h:mm", .5, .42, .4, "@ink", "playfair_bold"), clock("EEEE, MMM d", .5, .78, .1, "@accent", "quicksand_bold")], base="Midnight", radius=.26, frames=40)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

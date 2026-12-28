@@ -23,6 +23,9 @@ import kotlin.math.floor
  * `mode` is `loop` (from to `to`, then straight back to `from`) or `bounce` (to `to` and smoothly back, always seamless). `cycles` is how many cycles fit one
  * loop of the frames (default 1/repeat for identical copies, which makes a staggered set loop with no seam; 1 when step or jitter make the copies differ); `phase` (0 to 1) starts it part-way.
  *
+ * `pause` (0 to 0.9, default 0) is the share of the whole loop the animation rests at the end, in its starting pose, before it plays again: a shine that sweeps
+ * every few seconds, a bell that rings and waits. The loop is a fixed number of frames, so a pause is frames that do not change (they cost nothing extra to store).
+ *
  * Pure data and math: no Android, so it is tested on the JVM and an AI reply can be checked against it ([check]).
  */
 object Anim {
@@ -30,6 +33,7 @@ object Anim {
     const val PREFIX = "anim:"
     const val MAX_REPEAT = 24
     const val MAX_TRACKS = 6
+    const val MAX_PAUSE = 0.9f
     /** Copies drawn for a whole design are capped (a frame is drawn on a phone, 12 to 24 times). */
     const val MAX_COPIES = 120
 
@@ -38,7 +42,10 @@ object Anim {
     private val MODES = setOf("loop", "bounce")
 
     class Track(val p: String, val from: Float, val to: Float, val ease: String, val bounce: Boolean, val cycles: Float?, val phase: Float)
-    class Spec(val repeat: Int, val step: FloatArray, val jitter: FloatArray, val seed: Int, val tracks: List<Track>) {
+    class Spec(val repeat: Int, val step: FloatArray, val jitter: FloatArray, val seed: Int, val tracks: List<Track>, val pause: Float = 0f) {
+        /** The time the animation itself has reached at loop time [t]: it plays over the first part of the loop and rests (in its starting pose) for the last [pause] of it. */
+        fun clock(t: Float): Float = if (pause <= 0f) t else if (t < 1f - pause) t / (1f - pause) else 0f
+
         /** Copies that sit in different places (step, jitter) each keep their own place, so each completes whole cycles; identical copies share the work, a 1/repeat share each. */
         val varied: Boolean get() = step.any { it != 0f } || jitter.any { it != 0f }
         val defaultCycles: Float get() = if (varied) 1f else 1f / repeat
@@ -67,6 +74,7 @@ object Anim {
                 Track(p, t.optDouble("from", 0.0).toFloat(), t.optDouble("to", 1.0).toFloat(), t.optString("ease", "linear").takeIf { it in EASES } ?: "linear",
                     t.optString("mode", "loop") == "bounce", if (t.has("cycles")) t.optDouble("cycles", 1.0).toFloat() else null, t.optDouble("phase", 0.0).toFloat())
             },
+            o.optDouble("pause", 0.0).toFloat().coerceIn(0f, MAX_PAUSE),
         )
     }
 
@@ -98,7 +106,8 @@ object Anim {
     /** The layer as it is at [t], as one picture per copy. A layer with no readable animation comes back unchanged. */
     fun expand(l: Layer, t: Float): List<Layer> {
         val s = parse(l.motion) ?: return listOf(l)
-        return (0 until s.repeat).map { i -> frame(l, s, t, i) }
+        val at = s.clock(t)
+        return (0 until s.repeat).map { i -> frame(l, s, at, i) }
     }
 
     private fun frame(l0: Layer, s: Spec, t: Float, i: Int): Layer {
@@ -141,7 +150,9 @@ object Anim {
      */
     fun seamless(l: Layer): String? {
         if (parse(l.motion) == null) return null
-        val end = visible(l, 1f - 1e-4f); val start = visible(l, 0f)
+        val s = parse(l.motion)!!
+        // the animation plays over the first part of the loop and then rests in its starting pose, so the seam to test is where it stops playing
+        val end = visible(l, 1f - s.pause - 1e-4f); val start = visible(l, 0f)
         val same = end.size == start.size && end.zip(start).all { (e, s) ->
             Math.abs(e.x - s.x) < .01f && Math.abs(e.y - s.y) < .01f && Math.abs(e.w - s.w) < .01f * maxOf(1f, e.w) && Math.abs(e.h - s.h) < .01f * maxOf(1f, e.h) && Math.abs(e.rot - s.rot) < 1f && Math.abs(e.a - s.a) < .03f
         }
@@ -163,13 +174,14 @@ object Anim {
      * Checks the `anim` object of an AI reply and returns what is wrong, or null. [type] is the layer's type: text and icons have no width or height of their own.
      */
     fun check(o: JSONObject, type: String): String? {
-        val allowed = setOf("repeat", "step", "jitter", "tracks")
+        val allowed = setOf("repeat", "step", "jitter", "tracks", "pause")
         o.keys().forEach { if (it !in allowed) return "anim: unsupported field '$it'." }
         if (o.has("repeat") && o.optInt("repeat", 0) !in 1..MAX_REPEAT) return "anim: repeat must be a whole number from 1 to $MAX_REPEAT."
         for ((name, keys) in listOf("step" to setOf("x", "y", "rotate"), "jitter" to setOf("x", "y", "seed"))) {
             val m = o.optJSONObject(name) ?: if (o.has(name)) return "anim: $name must be an object." else continue
             m.keys().forEach { if (it !in keys) return "anim: unsupported $name field '$it'." }
         }
+        if (o.has("pause") && o.optDouble("pause", -1.0) !in 0.0..MAX_PAUSE.toDouble()) return "anim: pause must be between 0 and $MAX_PAUSE (a share of the whole loop)."
         val tracks = o.optJSONArray("tracks") ?: return "anim: add a tracks list."
         if (tracks.length() !in 1..MAX_TRACKS) return "anim: use 1 to $MAX_TRACKS tracks."
         val seen = HashSet<String>()

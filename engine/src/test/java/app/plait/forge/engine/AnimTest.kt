@@ -141,6 +141,55 @@ class AnimTest {
         assertTrue("at least one shipped design uses anim", n >= 2)
     }
 
+    private val shine = """{"pause":0.6,"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}"""
+    private fun band(a: String = shine) = Layer.Shape(ShapeKind.RECT, .5f, .5f, .07f, 1.5f, 0f, Fill.Solid("#ffffff"), rotate = 18f, alpha = .25f, motion = Anim.PREFIX + a)
+
+    @Test fun anAnimationPlaysThenRestsInItsStartingPose() {
+        val l = band()
+        // it plays over the first 40% of the loop: half way across at 20%
+        assertEquals(.5f, Anim.expand(l, .2f).single().x, 1e-4f)
+        // from 40% on it rests where it began and does not move
+        val rest1 = Anim.expand(l, .41f).single().x; val rest2 = Anim.expand(l, .99f).single().x
+        assertEquals(.5f - .75f, rest1, 1e-4f); assertEquals(rest1, rest2, 1e-6f)
+        // no pause: unchanged behavior
+        assertEquals(.5f - .75f + 1.5f * .41f, Anim.expand(band("""{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}"""), .41f).single().x, 1e-4f)
+    }
+
+    @Test fun thePauseSeamIsTheEndOfThePlayingPartNotTheEndOfTheLoop() {
+        assertNull(Anim.seamless(band()))
+        // an animation that ends visible and jumps back is caught even when a pause follows it
+        assertNotNull(Anim.seamless(band("""{"pause":0.5,"tracks":[{"p":"dy","from":0,"to":0.2}]}""")))
+        // one that comes back to where it started by itself is fine
+        assertNull(Anim.seamless(Layer.Icon("emoji:bell", .5f, .5f, .3f, "@ink", motion = Anim.PREFIX + """{"pause":0.7,"tracks":[{"p":"rotate","from":0,"to":20,"mode":"bounce"},{"p":"scale","from":1,"to":1.2,"mode":"bounce"}]}""")))
+    }
+
+    @Test fun framesThatLookTheSameAreOnePictureSoAPauseIsFree() {
+        val t = TemplateJson.parse("x", File("../content/src/main/assets/templates/shine_clock.json").readText()).template!!
+        assertEquals(40, t.animFrames)
+        assertEquals(2, t.animOverlay.size) // the time and the date sit on top as their own picture
+        val g = app.plait.forge.engine.render.Motion.frameGroups(t.withoutOverlay(), 40)
+        // 40% of 40 frames play (16 pictures) and the other 24 are the resting picture, the same as the first
+        assertEquals(16, g.count)
+        assertEquals(g.of[0], g.of[39]); assertEquals(g.of[0], g.of[16]); assertNotEquals(g.of[0], g.of[8])
+        assertEquals(0, g.first[0])
+        // with no pause every frame is its own picture
+        val moving = t.copy(layers = t.layers.map { if (Anim.isAnim(it.motion)) (it as Layer.Shape).copy(motion = Anim.PREFIX + """{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}""") else it })
+        assertEquals(40, app.plait.forge.engine.render.Motion.frameGroups(moving.withoutOverlay(), 40).count)
+    }
+
+    @Test fun aReplyMayPauseAndAsksForFrames() {
+        val line = """{"type":"rect","x":0.5,"y":0.5,"w":0.07,"h":1.5,"fill":"#ffffff","rotate":18,"alpha":0.25,"anim":$shine}"""
+        val t = WidgetReply.parse(reply(line) { put("frames", 40) })
+        assertEquals(40, t.animFrames); assertEquals(.6f, Anim.parse(t.layers.single().motion)!!.pause, 1e-6f)
+        // too many different pictures: 50 frames that all move
+        val busy = """{"type":"rect","x":0.5,"y":0.5,"w":0.07,"h":1.5,"fill":"#ffffff","alpha":0.25,"anim":{"tracks":[{"p":"dx","from":-0.75,"to":0.75}]}}"""
+        assertTrue(runCatching { WidgetReply.parse(reply(busy) { put("frames", 50) }) }.exceptionOrNull()!!.message!!.contains("different pictures"))
+        WidgetReply.parse(reply(busy) { put("frames", 24) })
+        assertThrows(IllegalArgumentException::class.java) { WidgetReply.parse(reply(busy) { put("frames", 61) }) }
+        for (bad in listOf("0.95", "-0.1", "\"long\"")) assertThrows(bad, IllegalArgumentException::class.java) {
+            WidgetReply.parse(reply("""{"type":"rect","x":0.5,"y":0.5,"w":0.07,"h":1.5,"fill":"#ffffff","anim":{"tracks":[{"p":"dx","from":-0.75,"to":0.75}],"pause":$bad}}""")) }
+    }
+
     @Test fun theAnimationFeatureTeachesWhatTheCheckerAccepts() {
         val prompt = AiFeatures.byId("anim")!!.prompt
         // the grid example in the prompt is a layer a reply may carry, exactly as written

@@ -38,7 +38,7 @@ object WidgetReply {
             throw IllegalArgumentException("Incomplete or invalid JSON. Ask the AI to resend one complete object.")
         }
         root.only(setOf("schema", "name", "size", "font", "radius", "bg", "palette", "layers", "goal", "frames"))
-        if (root.has("frames")) require(root.optInt("frames", 0) in 2..24) { "frames must be a whole number from 2 to 24." }
+        if (root.has("frames")) require(root.optInt("frames", 0) in 2..60) { "frames must be a whole number from 2 to 60." }
         if (root.has("goal")) require(root.optInt("goal", 0) in 1..999) { "goal must be a whole number from 1 to 999." }
         require(root.optInt("schema") == 1) { "Use schema 1." }
         require(root.optString("name").trim().length in 1..80) { "Give the widget a short name." }
@@ -143,6 +143,11 @@ object WidgetReply {
         val result = TemplateJson.parse("new", root.toString())
         require(result.problems.isEmpty()) { result.problems.first() }
         val t = requireNotNull(result.template)
+        if (t.animated) {
+            // the loop is its frames; frames that look the same (a pause) cost nothing, but there is only room for so many different pictures
+            val pictures = app.plait.forge.engine.render.Motion.frameGroups(t.withoutOverlay(), t.animFrames.coerceIn(2, 60)).count
+            require(pictures <= 24) { "The animation has $pictures different pictures; 24 at most fit. Use fewer frames, or a pause (it adds frames that do not change)." }
+        }
         require(t.layers.count { it is Layer.Clock } <= 3) { "Use at most three clocks." }
         return t.copy(designAspect = t.size.defaultWidthDp.toFloat() / t.size.defaultHeightDp)
     }

@@ -14,7 +14,7 @@ import java.security.MessageDigest
  */
 object FrameCache {
     private val sets = object : LruCache<String, List<Bitmap>>(32 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: List<Bitmap>) = value.sumOf { it.byteCount }
+        override fun sizeOf(key: String, value: List<Bitmap>) = value.distinct().sumOf { it.byteCount } // equal frames are one picture
     }
 
     /** The frames for [key], built by [build] the first time. A cached set is shared, never changed and never recycled. */
