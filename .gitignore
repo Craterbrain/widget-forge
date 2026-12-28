@@ -3,5 +3,8 @@ build/
 .idea/
 local.properties
 *.apk
+!app/src/main/assets/iconpack-template.apk
 refs/
 CONTEXT.md
+__pycache__/
+*.pyc

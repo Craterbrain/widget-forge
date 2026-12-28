@@ -15,8 +15,19 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // phones (a Pixel is arm64) and the emulator; the model runtime is large per ABI
     }
     buildFeatures { compose = true }
+    // Releases are signed when the build is given a keystore (the release workflow does); locally the release build is left unsigned.
+    val keystorePath = System.getenv("FORGE_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) create("release") {
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("FORGE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("FORGE_KEY_ALIAS") ?: "forge"
+            keyPassword = System.getenv("FORGE_KEY_PASSWORD") ?: System.getenv("FORGE_KEYSTORE_PASSWORD")
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
