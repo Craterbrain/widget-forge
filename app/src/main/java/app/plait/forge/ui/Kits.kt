@@ -212,7 +212,7 @@ fun KitsScreen(lib: Library, onOpen: (String) -> Unit) {
 
 /** One kit, full size on a phone, with what is in it and one button to apply it. */
 @Composable
-fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
+fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit, onIcons: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var queue by remember { mutableStateOf(emptyList<Instance>()) }
@@ -265,7 +265,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
                     Text("Wallpaper: " + if (kit.wallpaper != null) "set on home and lock screen" else "soft colours", style = MaterialTheme.typography.bodyMedium)
                     Kits.credit(ctx, kit)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("Widgets: " + titles.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-                    Text("Icons: " + when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" } + if (packLauncher != null) " for every app, as an icon pack ($packLauncher uses it)" else " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
+                    Text("Icons: " + describeIcons(kit) + if (packLauncher != null) ", for every app, as an icon pack ($packLauncher uses it)" else " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             DataNeedsCards(remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template) }.flatMap { app.plait.forge.engine.data.Need.of(it) }.toSet() }, "This kit uses")
@@ -280,12 +280,19 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit) {
             PlaitFilledButton({
                 Kits.rememberIconStyle(ctx, kit); wallPending = true; packPending = withIcons && packLauncher != null && allowed; queue = Kits.instances(kit); pinNext()
             }, Modifier.fillMaxWidth(), enabled = queue.isEmpty()) { Text(if (queue.isNotEmpty()) "Adding widgets… ${queue.size} left" else "Use this kit") }
+            // the icons on their own, for any launcher: an icon pack where the home app can use one, else a way to set them one by one
+            if (packLauncher != null) {
+                PlaitTonalButton({ if (allowed) installPack() else ctx.startActivity(IconPack.allowIntent(ctx)) }, Modifier.fillMaxWidth()) { Text(if (allowed) "Install the icons" else "Allow, then install the icons") }
+                Text("Makes an icon pack with this theme's icons for every app on your phone. Android asks once to confirm; then choose it in $packLauncher's settings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                PlaitTonalButton({ Kits.rememberIconStyle(ctx, kit); onIcons() }, Modifier.fillMaxWidth()) { Text("Set the icons one by one") }
+                Text("Your home app can't use icon packs, so pick which apps change in the Icons tab, started with this theme's style. (Lawnchair, Nova, Niagara and Smart Launcher can change every icon at once.)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text("Android asks you to confirm each widget. Nothing is locked, and nothing is sent anywhere.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PlaitTonalButton({ wallpaper() }, Modifier.weight(1f)) { Text(if (wallDone) "Wallpaper ✓" else "Wallpaper only") }
                 PlaitTonalButton({ queue = Kits.instances(kit); pinNext() }, Modifier.weight(1f), enabled = queue.isEmpty()) { Text("Widgets only") }
             }
-            if (packLauncher != null) PlaitTonalButton({ if (allowed) installPack() else ctx.startActivity(IconPack.allowIntent(ctx)) }, Modifier.fillMaxWidth()) { Text(if (allowed) "Icons only" else "Allow, then Icons only") }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -299,4 +306,16 @@ object IconPackSupport {
         val home = ctx.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         return NAMES[home]
     }
+}
+
+/** The kit's icons in plain words: from its recipe, or the older tile or jelly look. */
+private fun describeIcons(kit: Kit): String {
+    val r = kit.recipe ?: return when (kit.icons) { "tile" -> "glossy jelly tiles"; "outline" -> "soft outline circles"; else -> "jelly glyphs" }
+    val shape = when (r.shape) { ShapeKind.ELLIPSE -> "round "; ShapeKind.HEART -> "heart "; ShapeKind.SCALLOP -> "flower "; ShapeKind.HEXAGON -> "hexagon "; ShapeKind.ARCH -> "arch "; else -> "" }
+    val tile = when (r.bg) {
+        app.plait.forge.engine.icons.Bg.NONE -> "bare "; app.plait.forge.engine.icons.Bg.FLAT -> "flat ${shape}tiles"; app.plait.forge.engine.icons.Bg.JELLY -> "jelly ${shape}tiles"
+        app.plait.forge.engine.icons.Bg.GLASS -> "glass ${shape}tiles"; app.plait.forge.engine.icons.Bg.GRADIENT -> "gradient ${shape}tiles"; app.plait.forge.engine.icons.Bg.PATTERN -> "patterned ${shape}tiles"
+    }
+    val glyph = if (r.emoji) "with emoji" else when (r.finish) { app.plait.forge.engine.icons.Finish.JELLY -> "with jelly glyphs"; app.plait.forge.engine.icons.Finish.FLAT -> "with solid glyphs"; app.plait.forge.engine.icons.Finish.PALE -> "with pale glyphs"; app.plait.forge.engine.icons.Finish.ORIGINAL -> "with colourful glyphs" }
+    return "$tile $glyph".trim()
 }

@@ -120,7 +120,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
         is Screen.KitView -> {
             val k = remember(s.id) { Kits.get(ctx, s.id) }
             BackHandler { screen = Screen.Home }
-            if (k == null) screen = Screen.Home else KitDetailScreen(k, lib, onBack = { screen = Screen.Home })
+            if (k == null) screen = Screen.Home else KitDetailScreen(k, lib, onBack = { screen = Screen.Home }, onIcons = { HomeNav.icons = true; screen = Screen.Home })
         }
         Screen.Credits -> {
             BackHandler { screen = Screen.Home }
@@ -222,6 +222,8 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
     var tab by rememberSaveable { mutableIntStateOf(0) }       // 0 Explore, 1 Create, 2 Mine
     var section by rememberSaveable { mutableIntStateOf(0) }   // Explore: 0 Themes, 1 Widgets, 2 Icons, 3 Wallpapers
     var showColours by rememberSaveable { mutableStateOf(true) } // the colour row under Widgets; tapping the Widgets chip again hides or shows it
+    // "Set the icons one by one" on a theme page lands here, on the Icons tab
+    LaunchedEffect(HomeNav.icons) { if (HomeNav.icons) { tab = 0; section = 2; HomeNav.icons = false } }
     if (settings) ColourSettings(onDismiss = { settings = false })
     if (help) HelpSheet { help = false }
     Scaffold(
@@ -650,3 +652,6 @@ private fun Swatch(name: String?, colors: Map<String, Int>, selected: Boolean, o
 fun SearchField(value: String, onChange: (String) -> Unit, hint: String) {
     Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { PlaitSearchField(value, onChange, hint) }
 }
+
+/** One-shot requests from other screens to the home screen. */
+object HomeNav { var icons by mutableStateOf(false) }
