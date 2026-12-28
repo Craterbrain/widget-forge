@@ -1,4 +1,4 @@
-"""Colour maths for the kit and library audits: sRGB <-> OKLab/OKLCH, WCAG contrast, and harmony picks."""
+"""Color maths for the kit and library audits: sRGB <-> OKLab/OKLCH, WCAG contrast, and harmony picks."""
 import math
 def hex2rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
 def rgb2hex(c): return '#%02x%02x%02x' % tuple(max(0, min(255, round(v * 255))) for v in c)
@@ -23,7 +23,7 @@ def from_oklab(L, a, b):
     return tuple(delin(max(0.0, min(1.0, v))) for v in (r, g, bb))
 def to_oklch(rgb): L, a, b = to_oklab(rgb); return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
 def from_oklch(L, C, H):
-    """Closest in-gamut colour: chroma is reduced until it fits."""
+    """Closest in-gamut color: chroma is reduced until it fits."""
     for k in range(40):
         c = C * (1 - k / 40)
         rgb = from_oklab(L, c * math.cos(math.radians(H)), c * math.sin(math.radians(H)))
@@ -31,7 +31,7 @@ def from_oklch(L, C, H):
         if abs(l2[0] - L) < 0.02: return rgb
     return rgb
 def mean_hue(pixels):
-    """Chroma-weighted mean hue of the colourful pixels, plus mean lightness; pixels are sRGB 0..1 triples."""
+    """Chroma-weighted mean hue of the colorful pixels, plus mean lightness; pixels are sRGB 0..1 triples."""
     x = y = w = 0.0; Ls = []
     for p in pixels:
         L, C, H = to_oklch(p); Ls.append(L)

@@ -5,9 +5,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** A 3D colour lookup table (a `.cube` file, the format colourists and photo apps share). */
+/** A 3D color lookup table (a `.cube` file, the format colorists and photo apps share). */
 class Lut(val size: Int, private val data: FloatArray) {
-    /** The colour [c] (ARGB) looked up in the table, blended trilinearly; alpha is kept. */
+    /** The color [c] (ARGB) looked up in the table, blended trilinearly; alpha is kept. */
     fun map(c: Int): Int {
         val r = ((c shr 16) and 255) / 255f * (size - 1); val g = ((c shr 8) and 255) / 255f * (size - 1); val b = (c and 255) / 255f * (size - 1)
         val r0 = r.toInt().coerceAtMost(size - 2); val g0 = g.toInt().coerceAtMost(size - 2); val b0 = b.toInt().coerceAtMost(size - 2)
@@ -47,7 +47,7 @@ class Lut(val size: Int, private val data: FloatArray) {
 }
 
 /**
- * Photo looks: colour matrices with an optional soft glow, vignette and grain, the way camera apps do it. The look is blended with the original by [strength],
+ * Photo looks: color matrices with an optional soft glow, vignette and grain, the way camera apps do it. The look is blended with the original by [strength],
  * so every look can be turned down. Imported `.cube` tables are applied the same way.
  */
 object PhotoFilters {

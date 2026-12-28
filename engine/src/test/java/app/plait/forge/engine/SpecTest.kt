@@ -32,12 +32,12 @@ class SpecTest {
         assertTrue(t.needsRedraw)
     }
 
-    @Test fun colourwaysSwapRoles() {
+    @Test fun colorwaysSwapRoles() {
         val t = parse(full).template!!
         assertEquals(0xFFFF0000.toInt(), t.color("@a"))
         assertEquals(0xFF0000FF.toInt(), t.withColorway("Blue").color("@a"))
-        assertEquals(0xFF000000.toInt(), t.withColorway("Blue").color("@ink")) // roles not in the colourway stay
-        assertEquals(t, t.withColorway("Nope")) // an unknown colourway changes nothing
+        assertEquals(0xFF000000.toInt(), t.withColorway("Blue").color("@ink")) // roles not in the colorway stay
+        assertEquals(t, t.withColorway("Nope")) // an unknown colorway changes nothing
     }
 
     @Test fun everyLayerKeepsItsTapAndJellyThroughJson() {
@@ -164,7 +164,7 @@ class SpecTest {
 }
 
 class LibraryFilesTest {
-    /** Every template in assets/templates must load without a single problem, in every colourway. */
+    /** Every template in assets/templates must load without a single problem, in every colorway. */
     @Test fun shippedTemplatesAreClean() {
         val dir = java.io.File("src/main/assets/templates")
         val files = dir.listFiles { f -> f.name.endsWith(".json") }!!.sorted()
@@ -176,7 +176,7 @@ class LibraryFilesTest {
             t.layers.filterIsInstance<Layer.Image>().filter { it.src.startsWith("asset:") }.forEach {
                 assertTrue("${f.name}: missing ${it.src}", java.io.File("src/main/assets/" + it.src.drop(6)).isFile)
             }
-            assertTrue("${f.name}: no colourways", t.colorways.size >= 8)
+            assertTrue("${f.name}: no colorways", t.colorways.size >= 8)
             for (cw in t.colorways.keys) {
                 val c = t.withColorway(cw)
                 (c.bg.inks() + c.layers.flatMap { it.inks() }).forEach { assertNotEquals("${f.name}/$cw: $it", 0xFFFF00FF.toInt(), c.color(it)) }

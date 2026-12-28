@@ -106,7 +106,7 @@ private fun JellyPackSheet(tones: app.plait.forge.engine.theme.Tones, initialSet
     val count = remember(set) { JellyPack.count(ctx, set) }
     PlaitSheet({ cancel = true; onDismiss() }, "Jelly icon set") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Text("Every glyph in a set, made as jelly PNGs in your colours, in one zip you can share.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Every glyph in a set, made as jelly PNGs in your colors, in one zip you can share.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SetRow(set) { if (!running) set = it }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(Monet.A1, Monet.A2, Monet.A3).forEachIndexed { i, f ->

@@ -315,9 +315,9 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
             SliderRow("Angle", lin.angle, 0f..360f, { change(t.copy(bg = lin.copy(angle = it)), "angle") }) { "${it.toInt()}°" }
         }
         if (t.palette.isNotEmpty()) {
-            SectionLabel("Palette (every colourway of this design shares these roles)")
+            SectionLabel("Palette (every colorway of this design shares these roles)")
             var generating by remember { mutableStateOf(false) }
-            PlaitTonalButton({ generating = true }, Modifier.fillMaxWidth()) { Text("Generate from a root colour") }
+            PlaitTonalButton({ generating = true }, Modifier.fillMaxWidth()) { Text("Generate from a root color") }
             if (generating) PaletteSheet(t.palette["accent"] ?: 0xFF8855DD.toInt(), { generating = false }, t,
                 saveVariant = { variant -> change(variant, "") })
             t.palette.keys.sorted().forEach { role ->

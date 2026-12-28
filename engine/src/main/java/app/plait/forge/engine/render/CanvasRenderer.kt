@@ -102,7 +102,7 @@ object CanvasRenderer {
         val fm = p.fontMetrics
         val lineH = (fm.descent - fm.ascent) * 0.92f
         val top = y * h - lineH * (lines.size - 1) / 2
-        if (color2 != null) { // fades from the first colour at the top of the text to the second at the bottom
+        if (color2 != null) { // fades from the first color at the top of the text to the second at the bottom
             val half = lineH * lines.size / 2
             p.shader = LinearGradient(0f, y * h - half, 0f, y * h + half, t.color(color), t.color(color2), Shader.TileMode.CLAMP)
         }

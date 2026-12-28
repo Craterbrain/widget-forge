@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Theme kits: a wallpaper, a set of widgets placed on a phone, and an icon style that go together. Writes app/src/main/assets/kits.json.
-Layout: each widget is (template, colourway, centre x, top y, width), all fractions of the phone mock; a medium is 2.27x wide as tall, a small is square.
+Layout: each widget is (template, colorway, centre x, top y, width), all fractions of the phone mock; a medium is 2.27x wide as tall, a small is square.
 
-Colour: the icon colour is not picked by eye. It is derived from the wallpaper itself:
+Color: the icon color is not picked by eye. It is derived from the wallpaper itself:
   1. the wallpaper's own hue (chroma-weighted mean, in OKLCH) under the icon rows and dock;
   2. a hue harmony of that hue: `complement` (opposite, the strongest pop), `split` (two hues either side of the opposite, a softer pop),
      `analogous` (neighbours, calm), at a chroma that suits the mood (pastel is low, "dopamine" is high);
@@ -10,14 +10,14 @@ Colour: the icon colour is not picked by eye. It is derived from the wallpaper i
 The rest of the screen follows the 60-30-10 idea: a quiet wallpaper, supporting widgets, and the accent kept to the icons and small details."""
 import json, os, sys, colorsys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from colour import *
+from color import *
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GLYPHS = ["chat-circle", "camera", "music-notes", "image", "envelope", "map-pin", "calendar", "heart"]
 XS = (.14, .38, .62, .86)
 
 def vivid(rgb):
-    """What the app's jelly renderer does to a colour (saturation up, value kept in .72-.98): contrast is checked on this, not on the raw pick."""
+    """What the app's jelly renderer does to a color (saturation up, value kept in .72-.98): contrast is checked on this, not on the raw pick."""
     h, sat, v = colorsys.rgb_to_hsv(*rgb)
     return colorsys.hsv_to_rgb(h, min(.95, sat * 1.9 + .05), min(.98, max(.72, v)))
 
@@ -90,13 +90,13 @@ def kit(id, name, styles, wall, icons, widgets, rows=(0.76,), grad=None, hue=330
     if h0 is not None:
         d = abs((hue - h0 + 180) % 360 - 180)
         k["harmony"] = "complement" if d > 150 else "split" if d > 110 else "triad" if d > 90 else "analogous" if d < 50 else "contrast"
-    if got is None: raise SystemExit(f"{id}: no icon colour at hue {hue} clears contrast even with a scrim; pick another hue")
+    if got is None: raise SystemExit(f"{id}: no icon color at hue {hue} clears contrast even with a scrim; pick another hue")
     k["accent"] = rgb2hex(got[0]); k["worst"] = got[3]; k["icons"] = got[4]
     if got[5]: k["scrim"] = dict(color=rgb2hex(got[5][0]), alpha=got[5][1])
     return k
 
 def LAY(code, ws, cw):
-    """a phone layout from a letter and widget ids ('id' or 'id@Colourway'); returns (widgets, icon rows)"""
+    """a phone layout from a letter and widget ids ('id' or 'id@Colorway'); returns (widgets, icon rows)"""
     def w(i, x, y, wd):
         t, _, c = ws[i].partition("@"); return W(t, (c or cw) if (c or cw) != "-" else None, x, y, wd)
     if code == "A": return [w(0, .27, .07, .42), w(1, .73, .07, .42), w(2, .5, .30, .9)], (.54, .70)
@@ -148,7 +148,7 @@ KITS = [
  K("starlight", "Starlight", ["Dreamy", "Dark"], "forge_stars_night", "tile", "A", ["moon_phase", "star_wish@Midnight", "starry_night"], "Midnight", 335, .15, ic=R("GLASS", "FLAT", "", "ELLIPSE")),
  K("candy_stripe", "Candy stripe", ["Sweet", "Cute"], "forge_candy_stripes", "tile", "A", ["candy_countdown", "cupcake_time", "sticker_sweet"], "Strawberry", 350, .15, ic=R("PATTERN", "FLAT", "forge_polka_cream")),
  K("cloud_kit", "Cloud nine", ["Dreamy", "Cute"], "forge_cloud_sky", "tile", "A", ["rainbow_cloud", "cloud_battery", "kawaii_weather"], "Sky", 350, .14, ic=R("GLASS", "FLAT", "", "ELLIPSE")),
- K("watercolor_blush", "Watercolour blush", ["Dreamy", "Coquette"], "forge_watercolor", "tile", "B", ["date_script", "tulip_date@-", "sparkle_weather@Peach"], "Strawberry", 350, .14),
+ K("watercolor_blush", "Watercolor blush", ["Dreamy", "Coquette"], "forge_watercolor", "tile", "B", ["date_script", "tulip_date@-", "sparkle_weather@Peach"], "Strawberry", 350, .14),
  K("pastel_dream", "Pastel dream", ["Dreamy", "Cute"], "forge_pastel_mesh", "jelly", "D", ["pink_planner"], "Strawberry", 330, .15),
  K("lilac_glitter", "Lilac glitter", ["Y2K", "Dreamy"], "forge_glitter_lilac", "tile", "B", ["ballet_time", "angel_time", "butterfly_clock"], "Lavender", 345, .16, ic=R("PATTERN", "FLAT", "forge_gingham_lilac", "ELLIPSE")),
  K("pink_glitter", "Pink glitter", ["Y2K", "Sweet"], "forge_glitter_pink", "jelly", "B", ["sticker_name", "sticker_bow", "sticker_time"], "Strawberry", 170, .17),

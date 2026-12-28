@@ -78,7 +78,7 @@ class IconEntry(pkg: String, val appLabel: String) {
     var showLabel by mutableStateOf(true)
     var src by mutableStateOf<IconSrc>(IconSrc.App)
     var checked by mutableStateOf(false)
-    /** Mix and match: a look, shape or colour of this icon's own; null follows the whole set. */
+    /** Mix and match: a look, shape or color of this icon's own; null follows the whole set. */
     var look by mutableStateOf<IconMaker.Look?>(null)
     var shape by mutableStateOf<ShapeKind?>(null)
     var color by mutableStateOf<Int?>(null)
@@ -92,7 +92,7 @@ class IconEntry(pkg: String, val appLabel: String) {
 
 private data class StyleKey(val shape: ShapeKind, val look: IconMaker.Look, val seed: Int?, val finish: JellyStyle, val recipe: IconRecipe)
 
-/** The icon style for a look, shape and colour: tile and glyph colours come from the colour's Monet tones, or the wallpaper's when [seed] is null. */
+/** The icon style for a look, shape and color: tile and glyph colors come from the color's Monet tones, or the wallpaper's when [seed] is null. */
 internal fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle, recipe: IconRecipe = IconRecipe()): IconMaker.Style {
     val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
     return IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f),
@@ -189,7 +189,7 @@ fun IconChangerScreen() {
             }
             if (look != IconMaker.Look.ORIGINAL && look != IconMaker.Look.JELLY)
                 SliderRow("Glyph size", scale, .7f..1.25f, { scale = it }) { "${(it * 100).toInt()}%" }
-            Text("Colour", style = MaterialTheme.typography.labelLarge)
+            Text("Color", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlaitFilterChip("Monet", seed == null, { seed = null })
                 PlaitFilterChip(seed?.let { "#%06X".format(it and 0xffffff) } ?: "Custom…", seed != null, { choosing = true })
@@ -543,14 +543,14 @@ internal fun pinIcon(ctx: Context, pkg: String, bmp: Bitmap, label: String, shor
 }
 
 /**
- * Mix and match: pick a few shapes, looks and colours, then shuffle them across the icons (the ticked ones, or all of them). Each icon keeps its
+ * Mix and match: pick a few shapes, looks and colors, then shuffle them across the icons (the ticked ones, or all of them). Each icon keeps its
  * own mix until it is reset; tap an icon in the list to change just that one.
  */
 @Composable
 private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
     var shapes by remember { mutableStateOf(setOf(ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.SCALLOP)) }
     var looks by remember { mutableStateOf(setOf(IconMaker.Look.JELLY, IconMaker.Look.GLYPH)) }
-    var colours by remember { mutableStateOf(SEEDS.take(4).toSet()) }
+    var colors by remember { mutableStateOf(SEEDS.take(4).toSet()) }
     var round by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     // backgrounds and glyph finishes may be left empty: then each icon keeps what it has
@@ -561,7 +561,7 @@ private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
     val targets = entries.filter { it.pkg.isNotEmpty() && it.checked }.ifEmpty { entries.filter { it.pkg.isNotEmpty() } }
     fun <T> toggle(set: Set<T>, v: T) = if (v in set) (set - v).takeIf { it.isNotEmpty() } ?: set else set + v
     PlaitScrollSheet(onDismiss, "Mix & match") {
-        val cycle = IconMix.combinations(shapes, looks, colours)
+        val cycle = IconMix.combinations(shapes, looks, colors)
         val choices = IconMaker.Look.entries.filter { it != IconMaker.Look.ORIGINAL }
         val targetLabel = if (targets.any { it.checked }) "${targets.size} selected" else "all ${targets.size}"
         Text("${cycle.size} ${if (cycle.size == 1) "combination" else "combinations"} for $targetLabel ${if (targets.size == 1) "icon" else "icons"}", style = MaterialTheme.typography.bodyMedium)
@@ -575,8 +575,8 @@ private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
         ChoiceGrid(Bg.entries.map { it.label }, { Bg.entries[it] in bgs }) { val b = Bg.entries[it]; bgs = if (b in bgs) bgs - b else bgs + b }
         Text("Glyph finishes", style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(Finish.entries.map { it.label }, { Finish.entries[it] in finishes }) { val f = Finish.entries[it]; finishes = if (f in finishes) finishes - f else finishes + f }
-        Text("Colours", style = MaterialTheme.typography.labelLarge)
-        Swatches({ it in colours }) { colours = toggle(colours, it) }
+        Text("Colors", style = MaterialTheme.typography.labelLarge)
+        Swatches({ it in colors }) { colors = toggle(colors, it) }
         PlaitSwitchRow("Shuffle the glyphs too", shuffleGlyphs) { shuffleGlyphs = it }
         if (shuffleGlyphs) StyleChoices(listOf("Every set", "Emoji", "Outline sets", "Solid sets"), pool) { pool = it }
         PlaitSwitchRow("Apply in order", round) { round = it }
@@ -614,7 +614,7 @@ internal fun buildIconPackFile(ctx: Context, entries: List<IconEntry>, style: Ic
     IconPack.sign(raw, signed); signed
 }.onFailure { android.util.Log.e("IconPack", "build failed", it) }.getOrNull()
 
-/** The icon style a theme kit asks for: its own recipe (background, glyph finish, shape) when it has one, else the older tile or jelly look, in the kit's accent colour. */
+/** The icon style a theme kit asks for: its own recipe (background, glyph finish, shape) when it has one, else the older tile or jelly look, in the kit's accent color. */
 internal fun kitIconStyle(ctx: Context, kit: Kit): IconMaker.Style {
     val accent = kit.accent
     val r = kit.recipe
@@ -627,7 +627,7 @@ internal fun kitIconStyle(ctx: Context, kit: Kit): IconMaker.Style {
     // on a real home screen (a busy photo, small icons) a bare glyph is hard to read, so a pack always gets a glossy tile behind the glyph
     val finish = JellyStyle(true, app.plait.forge.engine.icons.Backdrop.JELLY, pale = true)
     val base = buildStyle(ctx, accent.takeIf { it != 0 }, ShapeKind.RECT, if (jelly) IconMaker.Look.JELLY else IconMaker.Look.GLYPH, Monet.isDark(ctx), 1f, finish)
-    // one colour, the kit's own accent, as the theme's preview shows it (not three tones of it)
+    // one color, the kit's own accent, as the theme's preview shows it (not three tones of it)
     return if (jelly && accent != 0) IconMaker.Style(base.shape, base.look, base.tile, base.glyph, base.boldTile, base.boldGlyph, listOf(accent), base.scale, base.finish) else base
 }
 

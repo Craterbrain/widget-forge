@@ -160,7 +160,7 @@ class KwgtImportMoreTest {
         assertEquals(1f, s.w, 0.01f) // the full width of a 400 x 600 canvas
     }
 
-    @Test fun coloursFollowGlobalsAndKeepTheirTransparency() {
+    @Test fun colorsFollowGlobalsAndKeepTheirTransparency() {
         val g = """{"fg":{"type":"COLOR","toggles":10,"global_formula":"${'$'}if(si(darkmode)=1, #FFFFFFFF, #FF1B1B1D)${'$'}"},"soft":{"type":"COLOR","toggles":10,"global_formula":"${'$'}ce(gv(fg), alpha, 50)${'$'}"}}"""
         val r = import("""{"internal_type":"ShapeModule","shape_width":10,"shape_height":10,"internal_toggles":{"paint_color":100},"internal_globals":{"paint_color":"soft"}}""", g)
         val fill = (r.template.layers.single() as Layer.Shape).fill as Fill.Solid

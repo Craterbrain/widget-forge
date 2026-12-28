@@ -8,14 +8,14 @@ import java.io.File
 class BackgroundOverrideTest {
     private fun load(id: String): Template = TemplateJson.parse("b:$id", File("src/main/assets/templates/$id.json").readText()).template!!
 
-    @Test fun aDarkColourTurnsTheTextLight() {
+    @Test fun aDarkColorTurnsTheTextLight() {
         val t = load("soft_time"); val darkInk = BackgroundOverride.luminance(t.color("@ink")) < .5
         val out = BackgroundOverride.apply(t, mapOf(BackgroundOverride.KEY to "#202024"))
         assertEquals(Fill.Solid("#202024"), out.bg)
         if (darkInk) assertTrue(BackgroundOverride.luminance(out.color("@ink")) > .8)
     }
 
-    @Test fun aLightColourTurnsLightTextDark() {
+    @Test fun aLightColorTurnsLightTextDark() {
         val t = load("cherry_date") // a dark design
         val out = BackgroundOverride.apply(t, mapOf(BackgroundOverride.KEY to "#fff6e6"))
         assertTrue(BackgroundOverride.luminance(out.color("@ink")) < .2)
@@ -31,7 +31,7 @@ class BackgroundOverrideTest {
         assertTrue(BackgroundOverride.luminance(dark.color("@ink")) < .2)
     }
 
-    @Test fun aBigCardTakesTheColourToo() {
+    @Test fun aBigCardTakesTheColorToo() {
         val t = load("coquette_time")
         val out = BackgroundOverride.apply(t, mapOf(BackgroundOverride.KEY to "#202024"))
         val card = out.layers.filterIsInstance<Layer.Shape>().first { it.w >= .85f }

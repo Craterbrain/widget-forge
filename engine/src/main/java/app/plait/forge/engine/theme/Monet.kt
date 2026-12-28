@@ -15,8 +15,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Material You ("Monet") colours: five tonal families (three accents, two neutrals), each 13 steps from white to black,
- * either the ones Android derived from the wallpaper or ones made here from a seed colour the person picked.
+ * Material You ("Monet") colors: five tonal families (three accents, two neutrals), each 13 steps from white to black,
+ * either the ones Android derived from the wallpaper or ones made here from a seed color the person picked.
  * Everything that wants to follow the theme (the app, every widget, an imported design) asks this one class.
  */
 class Tones(private val fam: List<IntArray>) {
@@ -59,7 +59,7 @@ object Monet {
 
     fun isDark(ctx: Context) = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** Tones for a [colorway] id: [WALLPAPER] (the system's) or `seed:#rrggbb`; null for an ordinary named colourway. */
+    /** Tones for a [colorway] id: [WALLPAPER] (the system's) or `seed:#rrggbb`; null for an ordinary named colorway. */
     fun tonesFor(ctx: Context, colorway: String?): Tones? = when {
         colorway == WALLPAPER -> system(ctx)
         colorway != null && colorway.startsWith(SEED_PREFIX) -> parseSeed(colorway)?.let { fromSeed(it) }
@@ -70,7 +70,7 @@ object Monet {
 
     fun parseSeed(id: String): Int? = id.removePrefix(SEED_PREFIX).removePrefix("#").toIntOrNull(16)?.let { it or (0xFF shl 24) }
 
-    /** Five families from one colour: its hue at a lively strength, a quiet cousin, a hue 60 degrees round, and two near-greys with a hint of it. */
+    /** Five families from one color: its hue at a lively strength, a quiet cousin, a hue 60 degrees round, and two near-greys with a hint of it. */
     fun fromSeed(seed: Int): Tones {
         val lch = toOklch(seed)
         val hue = lch[2]
@@ -88,30 +88,30 @@ object Monet {
         "card" to t.at(N1, 22f), "oncard" to t.at(N1, 92f),
     )
 
-    /** [tpl] in Monet colours. A design with the six standard roles gets them; a design made of arbitrary colours is recoloured by [Recolor]. */
+    /** [tpl] in Monet colors. A design with the six standard roles gets them; a design made of arbitrary colors is recolored by [Recolor]. */
     fun apply(tpl: Template, t: Tones, dark: Boolean): Template =
         if (tpl.recolor == "auto") tpl.copy(palette = Recolor.palette(tpl, t))
         else tpl.copy(palette = tpl.palette + roles(t, dark))
 
-    /** The tones and mode for [colorway] right now, or null when it is an ordinary colourway. */
+    /** The tones and mode for [colorway] right now, or null when it is an ordinary colorway. */
     fun resolve(ctx: Context, tpl: Template, colorway: String?): Template? =
         tonesFor(ctx, colorway)?.let { apply(tpl, it, isDark(ctx)) }
 }
 
 /**
- * Recolours a design made of arbitrary colours (an imported KWGT widget) into Monet, keeping what made it work:
- * how light each colour is, so text stays readable on whatever it sat on, and which colours were the same hue.
+ * Recolors a design made of arbitrary colors (an imported KWGT widget) into Monet, keeping what made it work:
+ * how light each color is, so text stays readable on whatever it sat on, and which colors were the same hue.
  * Greys go to the neutral tones; the most used hue goes to accent 1, the next to accent 3, then accent 2.
  */
 object Recolor {
-    /** Chroma under which a colour counts as grey. */
+    /** Chroma under which a color counts as grey. */
     private const val GREY = 0.035f
 
     fun palette(tpl: Template, tones: Tones): Map<String, Int> {
         val use = HashMap<String, Int>()
         (tpl.bg.inks() + tpl.layers.flatMap { it.inks() }).forEach { use.merge(it, 1, Int::plus) }
-        val originals = tpl.palette // role -> original colour (kept in the template's own palette)
-        // group chromatic colours by hue, most used first
+        val originals = tpl.palette // role -> original color (kept in the template's own palette)
+        // group chromatic colors by hue, most used first
         data class C(val role: String, val argb: Int, val lch: FloatArray)
         val all = originals.map { (role, argb) -> C(role, argb, toOklch(argb)) }
         val chromatic = all.filter { it.lch[1] >= GREY }
@@ -134,7 +134,7 @@ object Recolor {
     private fun hueDistance(a: Float, b: Float): Float { val d = abs(a - b) % 360f; return min(d, 360f - d) }
 }
 
-// ---- colour maths (OKLab / OKLCH, Bjorn Ottosson), no library needed ----
+// ---- color maths (OKLab / OKLCH, Bjorn Ottosson), no library needed ----
 
 private fun toLinear(c: Float) = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
 private fun fromLinear(c: Float): Float { val x = c.coerceIn(0f, 1f); return if (x <= 0.0031308f) x * 12.92f else 1.055f * x.pow(1f / 2.4f) - 0.055f }
@@ -171,7 +171,7 @@ private fun fromOklab(L: Float, a: Float, b: Float): FloatArray {
 
 private fun inGamut(rgb: FloatArray) = rgb.all { it >= -0.0005f && it <= 1.0005f }
 
-/** OKLCH -> opaque ARGB, lowering the chroma until the colour fits on a screen. */
+/** OKLCH -> opaque ARGB, lowering the chroma until the color fits on a screen. */
 internal fun oklch(L: Float, C: Float, hDeg: Float): Int {
     val h = Math.toRadians(hDeg.toDouble())
     var c = C

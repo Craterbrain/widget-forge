@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-/** One widget of a kit: which design, in which colourway, and where it sits on the mock phone (centre x, top y, width; fractions). */
+/** One widget of a kit: which design, in which colorway, and where it sits on the mock phone (centre x, top y, width; fractions). */
 class KitWidget(val template: String, val colorway: String?, val x: Float, val y: Float, val w: Float, val values: Map<String, String>)
 
 /**
@@ -62,7 +62,7 @@ class KitWidget(val template: String, val colorway: String?, val x: Float, val y
  * (`assets/kits.json`, written by `tools/make_kits.py`.)
  */
 class Kit(val id: String, val name: String, val styles: List<String>, val wallpaper: String?, val gradient: List<Int>, val accent: Int, val icons: String, val widgets: List<KitWidget>, val rows: List<Float>,
-          /** A soft fade behind the icon area (colour, 0..1 strength) so icons stay readable on a busy or mid-tone wallpaper; null for none. */
+          /** A soft fade behind the icon area (color, 0..1 strength) so icons stay readable on a busy or mid-tone wallpaper; null for none. */
           val scrim: Pair<Int, Float>? = null,
           /** How the kit's icons are put together (background, glyph finish, shape, patterns, emoji glyphs); null keeps the older `icons` look. */
           val recipe: KitRecipe? = null)
@@ -112,7 +112,7 @@ object Kits {
     fun pendingIconStyle(ctx: Context): Pair<String, Int>? = ctx.getSharedPreferences("kit", 0).let { p -> p.getString("icons", null)?.let { it to p.getInt("accent", 0) } }
     fun clearIconStyle(ctx: Context) = ctx.getSharedPreferences("kit", 0).edit().clear().apply()
 
-    /** Set the kit's wallpaper as home and lock screen: the photo cropped to the screen's shape, or the kit's colours as a soft gradient. Blocking. */
+    /** Set the kit's wallpaper as home and lock screen: the photo cropped to the screen's shape, or the kit's colors as a soft gradient. Blocking. */
     fun setWallpaper(ctx: Context, k: Kit): Boolean = runCatching {
         val dm = ctx.resources.displayMetrics; val w = dm.widthPixels; val h = dm.heightPixels
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -219,7 +219,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit, onIcons: () -> U
     val scope = rememberCoroutineScope()
     var queue by remember { mutableStateOf(emptyList<Instance>()) }
     var wallDone by remember { mutableStateOf(false) }
-    // The wallpaper goes on last: it changes the phone's colours, which restarts this app and would forget the widgets still waiting to be added.
+    // The wallpaper goes on last: it changes the phone's colors, which restarts this app and would forget the widgets still waiting to be added.
     var wallPending by remember { mutableStateOf(false) }
     // Icons come after the widgets and before the wallpaper: one more system prompt (installing the icon pack), only on launchers that can use a pack.
     var packPending by remember { mutableStateOf(false) }
@@ -264,7 +264,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit, onIcons: () -> U
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("In this kit", style = MaterialTheme.typography.titleSmall)
-                    Text("Wallpaper: " + if (kit.wallpaper != null) "set on home and lock screen" else "soft colours", style = MaterialTheme.typography.bodyMedium)
+                    Text("Wallpaper: " + if (kit.wallpaper != null) "set on home and lock screen" else "soft colors", style = MaterialTheme.typography.bodyMedium)
                     Kits.credit(ctx, kit)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("Widgets: " + titles.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
                     Text("Icons: " + describeIcons(kit) + if (packLauncher != null) ", for every app, as an icon pack ($packLauncher uses it)" else " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
@@ -318,6 +318,6 @@ private fun describeIcons(kit: Kit): String {
         app.plait.forge.engine.icons.Bg.NONE -> "bare "; app.plait.forge.engine.icons.Bg.FLAT -> "flat ${shape}tiles"; app.plait.forge.engine.icons.Bg.JELLY -> "jelly ${shape}tiles"
         app.plait.forge.engine.icons.Bg.GLASS -> "glass ${shape}tiles"; app.plait.forge.engine.icons.Bg.GRADIENT -> "gradient ${shape}tiles"; app.plait.forge.engine.icons.Bg.PATTERN -> "patterned ${shape}tiles"
     }
-    val glyph = if (r.emoji) "with emoji" else when (r.finish) { app.plait.forge.engine.icons.Finish.JELLY -> "with jelly glyphs"; app.plait.forge.engine.icons.Finish.FLAT -> "with solid glyphs"; app.plait.forge.engine.icons.Finish.PALE -> "with pale glyphs"; app.plait.forge.engine.icons.Finish.ORIGINAL -> "with colourful glyphs" }
+    val glyph = if (r.emoji) "with emoji" else when (r.finish) { app.plait.forge.engine.icons.Finish.JELLY -> "with jelly glyphs"; app.plait.forge.engine.icons.Finish.FLAT -> "with solid glyphs"; app.plait.forge.engine.icons.Finish.PALE -> "with pale glyphs"; app.plait.forge.engine.icons.Finish.ORIGINAL -> "with colorful glyphs" }
     return "$tile $glyph".trim()
 }

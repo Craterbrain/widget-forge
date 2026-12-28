@@ -3,7 +3,7 @@ package app.plait.forge.engine.data
 import java.time.LocalDate
 
 /**
- * A fortune for the day, the same all day and different tomorrow (nothing is sent anywhere): the line itself, a lucky number, a lucky colour
+ * A fortune for the day, the same all day and different tomorrow (nothing is sent anywhere): the line itself, a lucky number, a lucky color
  * and a mood. Variables: `{fortune}` (broken into short lines), `{fortune_wide}` (longer lines), `{fortune_line}` (one line), `{lucky_number}`, `{lucky_color}`, `{mood}`, `{mood_emoji}`, `{vibe}`.
  */
 object Fortune {
@@ -25,7 +25,7 @@ object Fortune {
         "Choose joy first, then see.", "Go outside; the day has a gift for you.", "Your heart knows the way.",
         "Today, glitter is a reasonable response.", "The little win counts, too.", "You'll find what you misplaced.",
         "Believe the good thing you heard.", "Sleep, snacks and sunshine fix a lot.", "Dream bigger than the list.",
-        "A bold colour will cheer you up.", "Be the soft place someone lands.", "It's okay to change your mind.",
+        "A bold color will cheer you up.", "Be the soft place someone lands.", "It's okay to change your mind.",
         "A friendship deepens today.", "Follow your own taste.", "You have more than enough time.",
         "Say thank you twice.", "Your next chapter has a good opening line.", "Magic is mostly paying attention.",
         "Put your phone down and look around.", "You're loved more than you know.",

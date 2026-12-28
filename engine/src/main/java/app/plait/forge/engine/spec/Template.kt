@@ -11,12 +11,12 @@ enum class Align { LEFT, CENTER, RIGHT }
 enum class ShapeKind { RECT, ELLIPSE, HEART, ARCH, SCALLOP, TRIANGLE, RTRIANGLE, HEXAGON, ARC, SLICE }
 
 /**
- * A colour in a template: `#rgb`, `#rrggbb`, `#aarrggbb`, or `@role` from the template's palette.
- * Roles are what make a colourway a one-tap swap.
+ * A color in a template: `#rgb`, `#rrggbb`, `#aarrggbb`, or `@role` from the template's palette.
+ * Roles are what make a colorway a one-tap swap.
  */
 typealias Ink = String
 
-/** A fill: one colour or a linear gradient (angle in degrees, 0 = left to right, 90 = top to bottom). */
+/** A fill: one color or a linear gradient (angle in degrees, 0 = left to right, 90 = top to bottom). */
 sealed interface Fill {
     data class Solid(val color: Ink) : Fill
     data class Linear(val colors: List<Ink>, val angle: Float) : Fill
@@ -41,7 +41,7 @@ sealed interface Layer {
         val text: String, override val x: Float, override val y: Float, val size: Float, val color: Ink,
         val font: String = DEFAULT_FONT, val align: Align = Align.CENTER, val shadow: Float = 0f,
         override val rotate: Float = 0f, override val alpha: Float = 1f, val caps: Boolean = false, val spacing: Float = 0f,
-        /** A second colour: the text fades from [color] at the top to this at the bottom. */
+        /** A second color: the text fades from [color] at the top to this at the bottom. */
         val color2: Ink? = null,
         override val tap: String = "", override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
@@ -119,7 +119,7 @@ sealed interface Layer {
         val shadow: Float = 0f, override val rotate: Float = 0f, override val alpha: Float = 1f,
         /** A picture that ships inside the design (an imported widget's bitmap), as a path under the design's folder. Wins over [param]. */
         val src: String = "", override val tap: String = "",
-        /** Paint the picture one colour (an imported widget's "colorize"). */
+        /** Paint the picture one color (an imported widget's "colorize"). */
         val tint: Ink? = null,
         /** With several photos (a gallery parameter): show the next one every this many minutes; 0 keeps the first. */
         val cycleMin: Int = 0, override val motion: String = "",
@@ -148,7 +148,7 @@ data class Template(
     val designAspect: Float? = null,
     /** The design's own folder (imported fonts and pictures). Set by [app.plait.forge.engine.Library]; not part of the JSON. */
     val dir: String? = null,
-    /** `auto` for a design of arbitrary colours (an import): its palette holds the original colours and Monet recolours them by lightness and hue. */
+    /** `auto` for a design of arbitrary colors (an import): its palette holds the original colors and Monet recolors them by lightness and hue. */
     val recolor: String? = null,
     /** An animated widget: the picture is drawn as [animFrames] frames that loop (see the layers' `motion`). 0 for a still. */
     val animFrames: Int = 0,

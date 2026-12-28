@@ -54,7 +54,7 @@ object Widgets {
         return providers.flatMap { m.getAppWidgetIds(ComponentName(ctx, it)).toList() }
     }
 
-    /** The template a widget shows, with its colourway applied. */
+    /** The template a widget shows, with its colorway applied. */
     fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { app.plait.forge.engine.spec.BackgroundOverride.apply(Theming.apply(ctx, it, i.colorway), i.values) }
 
     fun inputFor(ctx: Context, t: Template, i: Instance): RenderInput {
@@ -109,7 +109,7 @@ object Widgets {
         val store = WidgetStore(ctx); val lib = Library(ctx)
         val insts = ids(ctx).mapNotNull { store.get(it) }
         val ts = insts.mapNotNull { templateOf(ctx, lib, it) }
-        // a widget in Monet colours must follow the wallpaper and light/dark, so it is redrawn now and then too
+        // a widget in Monet colors must follow the wallpaper and light/dark, so it is redrawn now and then too
         val follows = insts.any { it.colorway == Monet.WALLPAPER || it.colorway?.startsWith(Monet.SEED_PREFIX) == true }
         return when { ts.any { it.ticksEveryMinute } -> Cadence.MINUTE; follows || ts.any { it.needsRedraw } -> Cadence.SLOW; else -> Cadence.NONE }
     }

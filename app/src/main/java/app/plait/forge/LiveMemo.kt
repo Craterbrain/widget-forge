@@ -89,7 +89,7 @@ class LiveMemoService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
     private fun refresh() {
         val p = pill ?: return; val t = label ?: return; val h = hideBtn ?: return
         val d = resources.displayMetrics.density
-        val (bg, fg) = colours()
+        val (bg, fg) = colors()
         p.background = GradientDrawable().apply { cornerRadius = 999f * d; setColor(bg) }
         t.setTextColor(fg); h.setTextColor(ColorUtils.setAlphaComponent(fg, 190))
         t.text = LiveMemo.text(this)
@@ -99,7 +99,7 @@ class LiveMemoService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         p.background = GradientDrawable().apply { cornerRadius = (if (open) 24f else 999f) * d; setColor(bg) }
     }
 
-    private fun colours(): Pair<Int, Int> = when (LiveMemo.style(this)) {
+    private fun colors(): Pair<Int, Int> = when (LiveMemo.style(this)) {
         "monet" -> runCatching { Theming.tones(this, Monet.WALLPAPER, ThemeSettings(this))!!.let { it.at(Monet.A1, 30f) to it.at(Monet.A1, 96f) } }.getOrDefault(0xFF3B4A7A.toInt() to Color.WHITE)
         "blush" -> 0xFFFFC2D6.toInt() to 0xFF7A1D3F.toInt()
         "lilac" -> 0xFFD9C7FF.toInt() to 0xFF3E1F7A.toInt()

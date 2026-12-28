@@ -25,7 +25,7 @@ class FormulaTest {
         assertEquals(5.0, n("if(gv(on)=0, 3, gv(on)=1, 5, 6)")!!, 1e-9) // chained conditions
     }
 
-    @Test fun stringsAndColoursCompare() {
+    @Test fun stringsAndColorsCompare() {
         val f = Formula({ g[it] }, 1.0, 1.0)
         assertEquals("#FF112233", f.value("if(gv(name)=clear, #FF112233, #FFFFFFFF)"))
         assertEquals("rain", f.text("rain"))

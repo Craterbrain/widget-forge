@@ -14,7 +14,7 @@ import app.plait.forge.engine.theme.Monet
 import app.plait.forge.engine.theme.ThemeSettings
 import app.plait.forge.engine.theme.Tones
 
-/** The colour choice, shared by every screen: change it and the app and the previews follow at once. */
+/** The color choice, shared by every screen: change it and the app and the previews follow at once. */
 object ForgeTheme {
     var version by mutableIntStateOf(0)
         private set
@@ -24,7 +24,7 @@ object ForgeTheme {
     fun change(ctx: Context, f: (ThemeSettings) -> Unit) { f(ThemeSettings(ctx)); version++ }
 }
 
-/** The app's colours: the wallpaper's (the Plait default) or, when the person picked one, a scheme made from their colour. */
+/** The app's colors: the wallpaper's (the Plait default) or, when the person picked one, a scheme made from their color. */
 @Composable
 fun ForgeRoot(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
@@ -35,7 +35,7 @@ fun ForgeRoot(content: @Composable () -> Unit) {
     PlaitTheme(dark = dark, dynamicColor = true, colorScheme = scheme, content = content)
 }
 
-/** Material colour roles from five tonal families, the way Material You assigns them. */
+/** Material color roles from five tonal families, the way Material You assigns them. */
 fun schemeFor(t: Tones, dark: Boolean): ColorScheme {
     fun a(f: Int, tone: Int) = Color(t.at(f, tone.toFloat()))
     return if (!dark) lightColorScheme(

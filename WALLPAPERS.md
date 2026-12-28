@@ -19,7 +19,7 @@ Other sources checked (2026-12-26, from search summaries; confirm per file befor
 | Wikimedia Commons | per file | usable per file, slow to curate |
 | Unsplash/Pexels | their own licences (not CC0), no redistribution as a collection | do not bundle |
 
-Also planned (no licence question at all): **generated wallpapers**, soft mesh/aura gradients drawn from the colourways.
+Also planned (no licence question at all): **generated wallpapers**, soft mesh/aura gradients drawn from the colorways.
 
 ## Also checked (2026-12-26, on the user's suggestion)
 - **Noctax/Noctax-Wallpapers**: repo licence is MIT, 181 images (589 MB) of anime, games, landscapes the owner "regularly uses". MIT on the repo does

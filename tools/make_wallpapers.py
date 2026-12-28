@@ -116,7 +116,7 @@ WALLS = {
  "stars_night":   ("Starry night", moon_night.__call__ if False else (lambda: moon_night(5))),
  "candy_stripes": ("Candy stripes", lambda: stripes("#fff4f7", "#ffb3c8", 64, -32, .55)),
  "cloud_sky":     ("Cotton clouds", lambda: clouds("#9fd4ff", "#e3f3ff", 7)),
- "watercolor":    ("Watercolour blush", lambda: blobs((["#fff0f4", "#ffe3d6"], 100), [("#ffb3c8", .2, .18, 380), ("#d9c2ff", .85, .45, 420), ("#ffd9a8", .3, .75, 380), ("#ffc4e0", .8, .95, 360)], 200)),
+ "watercolor":    ("Watercolor blush", lambda: blobs((["#fff0f4", "#ffe3d6"], 100), [("#ffb3c8", .2, .18, 380), ("#d9c2ff", .85, .45, 420), ("#ffd9a8", .3, .75, 380), ("#ffc4e0", .8, .95, 360)], 200)),
  "pastel_mesh":   ("Pastel dream", lambda: blobs((["#ffe9f3", "#e9e4ff"], 100), [("#ffb7d5", .1, .1, 420), ("#c4b5ff", .9, .35, 460), ("#b8f0e0", .15, .7, 420), ("#ffe1a8", .85, .95, 380)], 240)),
  "glitter_lilac": ("Lilac glitter", lambda: glitter(["#ead9ff", "#c3a6ff", "#ff9fd8"], 11)),
  "glitter_pink":  ("Pink glitter", lambda: glitter(["#ffd9e8", "#ff9fc4", "#ffb8e8"], 13)),

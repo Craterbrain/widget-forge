@@ -43,7 +43,7 @@ private fun load(path: String, maxSide: Int): Bitmap? = runCatching {
     BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s })
 }.getOrNull()
 
-/** Under a photo field: take a picture with the phone's own camera app, and give the photo(s) a look (filters or your own `.cube` colour table). */
+/** Under a photo field: take a picture with the phone's own camera app, and give the photo(s) a look (filters or your own `.cube` color table). */
 @Composable
 fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = false, cutOut: Boolean = true) {
     val ctx = LocalContext.current
@@ -107,7 +107,7 @@ private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss:
                 }
             }
             SliderRow("Strength", strength, 0f..1f, { strength = it }) { "${(it * 100).toInt()}%" }
-            PlaitTonalButton({ lutPick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(if (lut != null) "Your .cube table: loaded (choose another)" else "Use your own .cube colour table…") }
+            PlaitTonalButton({ lutPick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(if (lut != null) "Your .cube table: loaded (choose another)" else "Use your own .cube color table…") }
             PlaitFilledButton({
                 busy = true
                 scope.launch {
@@ -134,7 +134,7 @@ private fun FilterSheet(p: Param, values: MutableMap<String, String>, onDismiss:
     }
 }
 
-/** Take the subject out of the photo(s): see the result on a colour first, add a white sticker edge if you like, or put the background back. */
+/** Take the subject out of the photo(s): see the result on a color first, add a white sticker edge if you like, or put the background back. */
 @Composable
 private fun CutoutSheet(p: Param, values: MutableMap<String, String>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current

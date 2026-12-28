@@ -24,7 +24,7 @@ object Icons {
     private val sets = HashMap<String, IconSet?>()
     private val parsed = HashMap<String, Path?>()
 
-    /** Colour emoji (Fluent Emoji, 3D style, `assets/emoji/<name>.webp`): an icon id `emoji:<name>`; the colour of the layer is ignored. */
+    /** Color emoji (Fluent Emoji, 3D style, `assets/emoji/<name>.webp`): an icon id `emoji:<name>`; the color of the layer is ignored. */
     const val EMOJI = "emoji"
     private val emojiBitmaps = object : LruCache<String, Bitmap>(16 * 1024 * 1024) { override fun sizeOf(key: String, value: Bitmap) = value.byteCount }
 

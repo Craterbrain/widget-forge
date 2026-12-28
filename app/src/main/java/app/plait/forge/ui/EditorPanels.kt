@@ -38,7 +38,7 @@ fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float
     }
 }
 
-/** Colour choices: the template's palette roles first (they follow colourways), then white, black and a custom colour. */
+/** Color choices: the template's palette roles first (they follow colorways), then white, black and a custom color. */
 @Composable
 fun ColorRow(label: String, ink: Ink, t: Template, onPick: (Ink) -> Unit) {
     var custom by remember { mutableStateOf(false) }
@@ -70,13 +70,13 @@ private fun Dot(c: Color, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Hue, saturation and brightness sliders with a live swatch, for any colour not in the palette. */
+/** Hue, saturation and brightness sliders with a live swatch, for any color not in the palette. */
 @Composable
 fun ColorSheet(start: Int, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start, it) } }
     var h by remember { mutableFloatStateOf(hsv[0]) }; var s by remember { mutableFloatStateOf(hsv[1]) }; var v by remember { mutableFloatStateOf(hsv[2]) }
     val argb = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
-    PlaitSheet(onDismiss, "Colour") {
+    PlaitSheet(onDismiss, "Color") {
         Box(Modifier.fillMaxWidth().height(56.dp).clip(MaterialTheme.shapes.medium).background(Color(argb)))
         SliderRow("Hue", h, 0f..360f, { h = it; onPick(TemplateJson.hex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))) }) { "${it.toInt()}" }
         SliderRow("Softness", s, 0f..1f, { s = it; onPick(TemplateJson.hex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))) })
@@ -144,9 +144,9 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 PlaitSwitchRow("Ask when adding the widget", param != null) { on -> if (on) addTextParam(index) }
                 FontRow(l.font, t, { f -> edit("font") { (it as Layer.Text).copy(font = f) } }, addFont)
                 SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Text).copy(size = v) } })
-                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Text).copy(color = c) } }
-                PlaitSwitchRow("Fade to a second colour", l.color2 != null) { v -> edit("color2") { (it as Layer.Text).copy(color2 = if (v) "@accent" else null) } }
-                l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Text).copy(color2 = c) } } }
+                ColorRow("Color", l.color, t) { c -> edit("color") { (it as Layer.Text).copy(color = c) } }
+                PlaitSwitchRow("Fade to a second color", l.color2 != null) { v -> edit("color2") { (it as Layer.Text).copy(color2 = if (v) "@accent" else null) } }
+                l.color2?.let { c2 -> ColorRow("Second color", c2, t) { c -> edit("color2c") { (it as Layer.Text).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Text).copy(align = a) } }
                 SliderRow("Glow", l.shadow, 0f..0.05f, { v -> edit("shadow") { (it as Layer.Text).copy(shadow = v) } })
                 PlaitSwitchRow("CAPITAL LETTERS", l.caps) { v -> edit("caps") { (it as Layer.Text).copy(caps = v) } }
@@ -163,9 +163,9 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                     error = if (Vars.validFormat(l.format)) null else "Not a valid pattern", help = "h hour, mm minute, EEEE weekday, MMMM month, d day")
                 FontRow(l.font, t, { f -> edit("font") { (it as Layer.Clock).copy(font = f) } }, addFont)
                 SliderRow("Size", l.size, 0.03f..0.8f, { v -> edit("size") { (it as Layer.Clock).copy(size = v) } })
-                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Clock).copy(color = c) } }
-                PlaitSwitchRow("Fade to a second colour", l.color2 != null) { v -> edit("color2") { (it as Layer.Clock).copy(color2 = if (v) "@accent" else null) } }
-                l.color2?.let { c2 -> ColorRow("Second colour", c2, t) { c -> edit("color2c") { (it as Layer.Clock).copy(color2 = c) } } }
+                ColorRow("Color", l.color, t) { c -> edit("color") { (it as Layer.Clock).copy(color = c) } }
+                PlaitSwitchRow("Fade to a second color", l.color2 != null) { v -> edit("color2") { (it as Layer.Clock).copy(color2 = if (v) "@accent" else null) } }
+                l.color2?.let { c2 -> ColorRow("Second color", c2, t) { c -> edit("color2c") { (it as Layer.Clock).copy(color2 = c) } } }
                 AlignRow(l.align) { a -> edit("align") { (it as Layer.Clock).copy(align = a) } }
                 PlaitSwitchRow("CAPITAL LETTERS", l.caps) { v -> edit("caps") { (it as Layer.Clock).copy(caps = v) } }
                 SliderRow("Spacing", l.spacing, -0.05f..0.5f, { v -> edit("spacing") { (it as Layer.Clock).copy(spacing = v) } })
@@ -206,7 +206,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                     }
                 }
                 SliderRow("Size", l.size, 0.05f..0.9f, { v -> edit("size") { (it as Layer.Icon).copy(size = v) } })
-                if (!isApp && !l.icon.startsWith("emoji:")) ColorRow(if (l.style.startsWith("jelly")) "Jelly colour" else "Colour", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
+                if (!isApp && !l.icon.startsWith("emoji:")) ColorRow(if (l.style.startsWith("jelly")) "Jelly color" else "Color", l.color, t) { c -> edit("color") { (it as Layer.Icon).copy(color = c) } }
                 if (l.icon.substringBefore(':') in setOf("iconoir")) SliderRow("Line weight", l.weight, 0.5f..2.5f, { v -> edit("weight") { (it as Layer.Icon).copy(weight = v) } })
                 SliderRow("Tilt", l.rotate, -45f..45f, { v -> edit("rotate") { (it as Layer.Icon).copy(rotate = v) } }) { "${it.toInt()}°" }
                 SliderRow("Fade", l.alpha, 0.1f..1f, { v -> edit("alpha") { (it as Layer.Icon).copy(alpha = v) } })
@@ -217,7 +217,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                 SliderRow("Size", l.size, 0.2f..1.4f, { v -> edit("size") { (it as Layer.Ticks).copy(size = v) } })
                 SliderRow("Mark width", l.w, 0.004f..0.06f, { v -> edit("w") { (it as Layer.Ticks).copy(w = v) } })
                 SliderRow("Mark length", l.h, 0.01f..0.15f, { v -> edit("h") { (it as Layer.Ticks).copy(h = v) } })
-                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Ticks).copy(color = c) } }
+                ColorRow("Color", l.color, t) { c -> edit("color") { (it as Layer.Ticks).copy(color = c) } }
                 PlaitSwitchRow("Round ends", l.round) { v -> edit("round") { (it as Layer.Ticks).copy(round = v) } }
                 PlaitSwitchRow("Fill with the battery", l.value == "battery") { v -> edit("value") { (it as Layer.Ticks).copy(value = if (v) "battery" else "") } }
             }
@@ -238,7 +238,7 @@ fun LayerPanel(t: Template, index: Int, edit: (String, (Layer) -> Layer) -> Unit
                     listOf("battery" to "Battery", "year_pct" to "Year") .plus(t.params.filter { it.type == ParamType.DATE }.map { "${it.id}_ring" to it.label })
                         .forEach { (v, n) -> PlaitFilterChip(n, l.value == v, { edit("value") { (it as Layer.Ring).copy(value = v) } }) }
                 }
-                ColorRow("Colour", l.color, t) { c -> edit("color") { (it as Layer.Ring).copy(color = c) } }
+                ColorRow("Color", l.color, t) { c -> edit("color") { (it as Layer.Ring).copy(color = c) } }
                 SliderRow("Size", l.w, 0.1f..1.5f, { v -> edit("size") { (it as Layer.Ring).copy(w = v, h = v) } })
                 SliderRow("Thickness", l.stroke, 0.03f..0.3f, { v -> edit("stroke") { (it as Layer.Ring).copy(stroke = v) } })
             }

@@ -50,7 +50,7 @@ object WidgetReply {
         val palette = requireNotNull(root.optJSONObject("palette")) { "Include a palette." }
         require(palette.keys().asSequence().toSet() == roles) { "Use all six palette roles: ${roles.joinToString()}." }
         require(root.opt("bg") is String || (root.optJSONObject("bg")?.optJSONArray("colors")?.length() ?: 0) in 2..8) {
-            "Use a background colour or a gradient with 2–8 colours."
+            "Use a background color or a gradient with 2–8 colors."
         }
         root.optJSONObject("bg")?.let { gradient ->
             gradient.only(setOf("angle", "colors"))
@@ -69,7 +69,7 @@ object WidgetReply {
                     l.range("size", .01, 1.0)
                     l.font()
                     require(l.optString("align", "center") in setOf("center", "left", "right")) { "Invalid alignment." }
-                    require(l.opt("color") is String) { "Specify a text or clock colour." }
+                    require(l.opt("color") is String) { "Specify a text or clock color." }
                     if (type == "clock") {
                         val fmt = l.optString("format")
                         require(fmt.length <= 40 && Vars.validFormat(fmt) && Vars.validFormat(TemplateJson.derive24(fmt))) {
@@ -86,7 +86,7 @@ object WidgetReply {
                 "icon" -> {
                     l.only(fields + setOf("icon", "size", "color"))
                     l.range("size", .02, 1.0)
-                    require(l.opt("color") is String) { "Specify an icon colour." }
+                    require(l.opt("color") is String) { "Specify an icon color." }
                     val icon = l.optString("icon")
                     require(iconName.matches(icon)) { "Write icons like material-fill:favorite, or material-fill:{weather_icon}." }
                     Regex("\\{([^}]*)\\}").findAll(icon).forEach { require(it.groupValues[1] in iconVariables) { "Unsupported icon variable ${it.value}." } }
@@ -102,7 +102,7 @@ object WidgetReply {
                         l.only(fields + setOf("w", "h", "radius", "rotate", "fill"))
                         if (l.has("radius")) l.range("radius", 0.0, .5)
                         if (l.has("rotate")) l.range("rotate", -360.0, 360.0)
-                        require(l.opt("fill") is String) { "Use a single colour for each shape." }
+                        require(l.opt("fill") is String) { "Use a single color for each shape." }
                     }
                 }
                 else -> throw IllegalArgumentException("Unsupported layer '$type'. Use the types in the prompt.")

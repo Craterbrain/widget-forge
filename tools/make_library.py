@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate the bundled widget library (engine/src/main/assets/templates/*.json) from one source of truth,
-so every design shares the palette roles and the ten colourways. Run: python3 tools/make_library.py"""
+so every design shares the palette roles and the ten colorways. Run: python3 tools/make_library.py"""
 import json, os, glob, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "engine/src/main/assets/templates")
@@ -901,7 +901,7 @@ prompt = """Design one original Android widget for Widget Forge from my descript
 
 Use schema 1 and only the fields below. Choose a short name. Size is "small" (square 2x2), "medium" (wide 4x2, width 2.27 times height) or "large" (square 4x4). Default to medium. Make an intentional composition with a clear focal point, strong contrast, and breathing room. Check the widest time and date, avoid text collisions and keep important content inside the rounded edges.
 
-Always include palette with six #RRGGBB colours named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recoloured. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
+Always include palette with six #RRGGBB colors named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
 
 layers contains 1 to 40 objects in drawing order, back to front. Each has type and centre x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
 - rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
@@ -919,6 +919,6 @@ A forecast is a row or column of repeated groups: for example an hour group is t
 Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs, actions or formulas. If a feature isn't supported, approximate its appearance with shapes.
 
 Working example for structure only. Invent a fresh layout for my request:
-""" + json.dumps(example, ensure_ascii=False, separators=(",", ":")) + "\n\nMy widget description (size, purpose, colours, mood, layout and details):\n"
+""" + json.dumps(example, ensure_ascii=False, separators=(",", ":")) + "\n\nMy widget description (size, purpose, colors, mood, layout and details):\n"
 with open(os.path.join(OUT, "..", "widget-prompt.txt"), "w", encoding="utf-8") as f:
     f.write(prompt)

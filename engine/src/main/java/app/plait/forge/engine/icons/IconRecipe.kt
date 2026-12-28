@@ -12,7 +12,7 @@ import app.plait.forge.engine.spec.ShapeKind
 enum class Bg(val label: String) { NONE("None"), FLAT("Flat"), JELLY("Jelly"), GLASS("Glass"), GRADIENT("Gradient"), PATTERN("Pattern") }
 
 /** How the glyph itself is painted on top. */
-enum class Finish(val label: String) { JELLY("Jelly"), FLAT("Solid"), PALE("Pale"), ORIGINAL("Original colours") }
+enum class Finish(val label: String) { JELLY("Jelly"), FLAT("Solid"), PALE("Pale"), ORIGINAL("Original colors") }
 
 /**
  * The two halves of an icon, chosen separately: a background and a glyph finish. [pattern] is a picture for the Pattern background
@@ -25,9 +25,9 @@ object IconRecipes {
     fun render(ctx: Context, style: IconMaker.Style, glyph: String?, pkg: String?, size: Int, pick: Int = 0): Bitmap {
         val r = style.recipe
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
-        // one colour per icon (the set's, or the icon's own): the palette's extra tones come out muddy on flat tiles
+        // one color per icon (the set's, or the icon's own): the palette's extra tones come out muddy on flat tiles
         val accent = (style.jelly.firstOrNull() ?: style.boldTile) or -0x1000000
-        // colourful glyphs (emoji, an app's own icon) need a pale tile to read on; the accent then becomes its rim
+        // colorful glyphs (emoji, an app's own icon) need a pale tile to read on; the accent then becomes its rim
         val soft = r.finish == Finish.ORIGINAL && (r.bg == Bg.FLAT || r.bg == Bg.JELLY || r.bg == Bg.GRADIENT)
         val base = if (soft) ColorUtils.blendARGB(accent, Color.WHITE, .72f) else accent
         val second = shiftHue(base, 38f)
@@ -85,15 +85,15 @@ object IconRecipes {
         when {
             emoji -> Icons.draw(ctx, c, id!!, cx, cy, box * 1.05f, -1)
             ownArt -> {
-                // the app's own coloured icon, as the launcher would show it
+                // the app's own colored icon, as the launcher would show it
                 app!!.setBounds((cx - box / 2).toInt(), (cy - box / 2).toInt(), (cx + box / 2).toInt(), (cy + box / 2).toInt()); app.draw(c)
             }
             finish == Finish.JELLY -> Jelly.draw(ctx, c, id ?: "", cx, cy, box, base, JellyStyle(true, Backdrop.NONE, style.shape, pale = tiled && !dark), glyphMask = mask)
             else -> {
-                // pale is nearly white, which would vanish on a light background: there it takes a deeper shade of the colour
-                val colour = if (finish == Finish.PALE) (if (behind > .6f) ColorUtils.blendARGB(base, Color.BLACK, .25f) else ColorUtils.blendARGB(Color.WHITE, base, .12f)) else ink
-                if (mask != null) c.drawBitmap(mask, null, RectF(cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2), Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(colour, PorterDuff.Mode.SRC_IN) })
-                else if (id != null) Icons.draw(ctx, c, id, cx, cy, box, colour)
+                // pale is nearly white, which would vanish on a light background: there it takes a deeper shade of the color
+                val color = if (finish == Finish.PALE) (if (behind > .6f) ColorUtils.blendARGB(base, Color.BLACK, .25f) else ColorUtils.blendARGB(Color.WHITE, base, .12f)) else ink
+                if (mask != null) c.drawBitmap(mask, null, RectF(cx - box / 2, cy - box / 2, cx + box / 2, cy + box / 2), Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) })
+                else if (id != null) Icons.draw(ctx, c, id, cx, cy, box, color)
             }
         }
         mask?.recycle()

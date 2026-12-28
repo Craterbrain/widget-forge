@@ -53,7 +53,7 @@ private fun sections(ctx: android.content.Context): List<Section> {
     }
     out += Section("How it is made", "Open building blocks with no tracking and no ads.", listOf(
         Credit("Jetpack Compose and Material 3", "Google", "Apache-2.0", "https://developer.android.com/jetpack/compose"),
-        Credit("OKLab colour maths", "Björn Ottosson", "Public domain / MIT", "https://bottosson.github.io/posts/oklab/"),
+        Credit("OKLab color maths", "Björn Ottosson", "Public domain / MIT", "https://bottosson.github.io/posts/oklab/"),
         Credit("Fluent Emoji (3D style)", "Microsoft", "MIT", "https://github.com/microsoft/fluentui-emoji"),
         Credit("Subject cut-out", "IS-Net (Qin et al.) run with ONNX Runtime on your phone, edges refined with a guided filter", "Apache-2.0 and MIT", "https://www.apache.org/licenses/LICENSE-2.0"),
         Credit("Photos you search for", "Unsplash and its photographers; each photo shows its photographer's name", "Unsplash License", "https://unsplash.com/license"),
@@ -72,7 +72,7 @@ fun CreditsScreen(onBack: () -> Unit) {
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 PlaitTextCard("Widget Forge") {
-                    Text("Version $version. Made for you to design widgets, colours and icons that feel like yours. Everything stays on your phone: no account, no ads, no tracking.",
+                    Text("Version $version. Made for you to design widgets, colors and icons that feel like yours. Everything stays on your phone: no account, no ads, no tracking.",
                         style = MaterialTheme.typography.bodyMedium)
                 }
             }

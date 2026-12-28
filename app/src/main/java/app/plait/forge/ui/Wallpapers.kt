@@ -128,7 +128,7 @@ internal fun VideoWallpaperSheet(onDismiss: () -> Unit) {
     val thumb by produceState<Bitmap?>(null, path) { value = path?.let { p -> withContext(Dispatchers.IO) { app.plait.forge.LiveWall.thumbnail(p) } } }
     PlaitSheet(onDismiss, "Video wallpaper") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Text("Your video plays on the home screen, looping, and stops whenever you are in an app. With no video it drifts in your colours.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Your video plays on the home screen, looping, and stops whenever you are in an app. With no video it drifts in your colors.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
                 thumb?.let { Image(it.asImageBitmap(), "Video", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Text(if (busy) "Copying…" else "No video yet")
             }

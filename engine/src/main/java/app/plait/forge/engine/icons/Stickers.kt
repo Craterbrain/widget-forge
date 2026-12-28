@@ -5,8 +5,8 @@ import android.graphics.*
 import android.util.LruCache
 
 /**
- * The sticker look: whatever the icon is (a colour emoji, or any line or solid icon in its colour) gets a thick white die-cut edge and a soft shadow,
- * like a sticker stuck on the widget. Drawn once per icon, colour and size, then cached.
+ * The sticker look: whatever the icon is (a color emoji, or any line or solid icon in its color) gets a thick white die-cut edge and a soft shadow,
+ * like a sticker stuck on the widget. Drawn once per icon, color and size, then cached.
  */
 object Stickers {
     private val cache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) { override fun sizeOf(key: String, value: Bitmap) = value.byteCount }

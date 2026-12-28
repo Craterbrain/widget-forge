@@ -127,7 +127,7 @@ object KwgtImport {
         }
         private fun numF(n: JSONObject, key: String, default: Double) = num(n, key, default).toFloat()
 
-        /** A colour property: its global (toggle 100), its formula (toggle 10), or the static value. */
+        /** A color property: its global (toggle 100), its formula (toggle 10), or the static value. */
         private fun col(n: JSONObject, key: String, default: String): String {
             val toggles = n.optJSONObject("internal_toggles")
             when (toggles?.optInt(key, 0)) {
@@ -239,13 +239,13 @@ object KwgtImport {
 
         private fun dynamic(n: JSONObject, what: String) {
             val f = n.optJSONObject("internal_formulas")
-            if (f != null && f.length() > 0) note(Level.APPROXIMATED, "$what had formulas (colours, sizes, conditions); their current values are not followed")
+            if (f != null && f.length() > 0) note(Level.APPROXIMATED, "$what had formulas (colors, sizes, conditions); their current values are not followed")
         }
 
         /** Kustom's outer shadow as the one soft shadow we have: its blur, in fractions of the canvas height. */
         private fun shadow(n: JSONObject, eff: Float): Float {
             if (n.optString("fx_shadow", "NONE") != "OUTER") return 0f
-            note(Level.APPROXIMATED, "Shadows are drawn as one soft shadow (colour and direction are not kept)")
+            note(Level.APPROXIMATED, "Shadows are drawn as one soft shadow (color and direction are not kept)")
             return (n.optDouble("fx_shadow_blur", 10.0).toFloat() * eff / H * 0.5f).coerceIn(0f, 0.05f)
         }
 
@@ -404,12 +404,12 @@ object KwgtImport {
             return i(16) to i(20)
         }
 
-        /** Every colour of the widget, kept as a role (`c1`, `c2` ...) so the whole design can be recoloured at once. */
+        /** Every color of the widget, kept as a role (`c1`, `c2` ...) so the whole design can be recolored at once. */
         private val roles = LinkedHashMap<Int, String>()
 
         private fun color(s: String): String {
             val argb = TemplateJson.parseColor(s) ?: 0xFFFFFFFF.toInt()
-            if (argb ushr 24 == 0) return "#00000000" // nothing to recolour
+            if (argb ushr 24 == 0) return "#00000000" // nothing to recolor
             return "@" + roles.getOrPut(argb) { "c${roles.size + 1}" }
         }
 

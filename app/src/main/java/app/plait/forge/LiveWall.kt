@@ -56,7 +56,7 @@ object LiveWall {
 
 /**
  * A live wallpaper: the chosen video, looping, filling the screen (cropped, never stretched), paused whenever the wallpaper is not showing.
- * With no video chosen it draws slow drifting colour in the phone's Monet colours instead of staying blank.
+ * With no video chosen it draws slow drifting color in the phone's Monet colors instead of staying blank.
  */
 class VideoWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = E()

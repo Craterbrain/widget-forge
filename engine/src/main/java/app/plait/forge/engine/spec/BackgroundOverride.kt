@@ -4,15 +4,15 @@ package app.plait.forge.engine.spec
  * A different background for one placed widget, chosen on the widget's page without opening the editor. It lives in the widget's own values
  * (`_bg`, `_bgphoto`, `_ink`), so the design itself is never touched.
  *
- * `_bg` is `#rrggbb` (one colour), `#rrggbb,#rrggbb@135` (a gradient at that angle) or `photo` (the picture in `_bgphoto`). The things that lie over the whole
+ * `_bg` is `#rrggbb` (one color), `#rrggbb,#rrggbb@135` (a gradient at that angle) or `photo` (the picture in `_bgphoto`). The things that lie over the whole
  * widget (a full-size card shape) are painted the same, so the change shows; smaller cards stay as they are, with the new background around them.
- * Text colour follows: light on a dark background, dark on a light one, unless `_ink` says `light` or `dark`.
+ * Text color follows: light on a dark background, dark on a light one, unless `_ink` says `light` or `dark`.
  */
 object BackgroundOverride {
     const val KEY = "_bg"; const val INK = "_ink"; const val PHOTO = "_bgphoto"
     private const val LIGHT = 0xFFFFFFFF.toInt(); private const val DARK = 0xFF2A1A24.toInt()
 
-    /** WCAG relative luminance of an ARGB colour, 0 (black) to 1 (white). */
+    /** WCAG relative luminance of an ARGB color, 0 (black) to 1 (white). */
     fun luminance(argb: Int): Double {
         fun ch(v: Int): Double { val c = v / 255.0; return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4) }
         return 0.2126 * ch(argb shr 16 and 0xff) + 0.7152 * ch(argb shr 8 and 0xff) + 0.0722 * ch(argb and 0xff)
@@ -24,9 +24,9 @@ object BackgroundOverride {
     private fun surface(l: Layer) = l is Layer.Shape && (l.kind == ShapeKind.RECT || l.kind == ShapeKind.ELLIPSE) && l.w >= .85f && l.h >= .8f && centred(l)
 
     fun parseFill(spec: String): Fill? {
-        val colour = Regex("#[0-9a-fA-F]{6}")
+        val color = Regex("#[0-9a-fA-F]{6}")
         if (!spec.startsWith("#")) return null
-        val ends = colour.findAll(spec).map { it.value }.toList()
+        val ends = color.findAll(spec).map { it.value }.toList()
         return when (ends.size) { 1 -> Fill.Solid(ends[0]); 2 -> Fill.Linear(ends, spec.substringAfter('@', "135").toFloatOrNull() ?: 135f); else -> null }
     }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Where do the colourways fail contrast? Text must be 4.5:1, icons and shapes 3:1 (WCAG 1.4.3 / 1.4.11), measured on the role pairs the library designs use."""
+"""Where do the colorways fail contrast? Text must be 4.5:1, icons and shapes 3:1 (WCAG 1.4.3 / 1.4.11), measured on the role pairs the library designs use."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from colour import *
+from color import *
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, "tools/make_library.py")).read()
 ns = {}; exec(src[src.index("ROLES"):src.index("COLORWAYS =")], ns)

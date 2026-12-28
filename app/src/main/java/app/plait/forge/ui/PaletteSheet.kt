@@ -23,7 +23,7 @@ fun PaletteSheet(start: Int, dismiss: () -> Unit, template: Template? = null,
     var code by remember { mutableStateOf(hex(start)) }
     val root = RGB.HSVToColor(hsv)
     val tones = remember(root) { Monet.fromSeed(root) }
-    PlaitScrollSheet(dismiss, "Root colour") {
+    PlaitScrollSheet(dismiss, "Root color") {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (dark in listOf(false, true)) {
                 val roles = Monet.roles(tones, dark)

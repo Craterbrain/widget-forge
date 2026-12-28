@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="video_wallpaper_description">Plays a video of your choice, or slow drifting colour in your Monet palette.</string>
+    <string name="video_wallpaper_description">Plays a video of your choice, or slow drifting color in your Monet palette.</string>
     <string name="icon_widget_description">One app icon with the picture you chose. Tap it to open the app. Add it from the Icons screen in Widget Forge.</string>
 </resources>

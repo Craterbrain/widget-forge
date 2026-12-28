@@ -50,7 +50,7 @@ object TemplateJson {
         (listOf(t.bg.inks()) + layers.map { it.inks() }).flatten().filter { !it.startsWith("@") && parseColor(it) == null }
             .distinct().forEach { problems += "bad color '$it'" }
         (listOf(t.bg.inks()) + layers.map { it.inks() }).flatten().filter { it.startsWith("@") && it.drop(1) !in palette }
-            .distinct().forEach { problems += "colour role '$it' is not in the palette" }
+            .distinct().forEach { problems += "color role '$it' is not in the palette" }
         return Parsed(t, problems)
     }
 

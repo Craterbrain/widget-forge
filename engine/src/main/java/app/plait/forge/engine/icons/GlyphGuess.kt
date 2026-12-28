@@ -2,7 +2,7 @@ package app.plait.forge.engine.icons
 
 /**
  * A clean catalogue glyph for a well-known kind of app, picked from its name and package. Most apps have no themed (monochrome) icon layer, and the
- * silhouette of a coloured one is a blob; a crisp phone, camera or chat glyph reads far better at icon size.
+ * silhouette of a colored one is a blob; a crisp phone, camera or chat glyph reads far better at icon size.
  */
 object GlyphGuess {
     private val rules: List<Pair<Regex, String>> = listOf(

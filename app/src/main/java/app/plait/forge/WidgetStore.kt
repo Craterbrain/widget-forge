@@ -3,7 +3,7 @@ package app.plait.forge
 import android.content.Context
 import org.json.JSONObject
 
-/** What one placed widget shows: a template, a colourway, and what the person filled in (names, dates, photo paths). */
+/** What one placed widget shows: a template, a colorway, and what the person filled in (names, dates, photo paths). */
 data class Instance(val template: String, val colorway: String?, val values: Map<String, String>) {
     fun toJson(): String = JSONObject().put("t", template).put("c", colorway).put("v", JSONObject(values)).toString()
 

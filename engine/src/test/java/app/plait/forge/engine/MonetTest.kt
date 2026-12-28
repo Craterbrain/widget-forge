@@ -90,7 +90,7 @@ class MonetTest {
         assertEquals(0x80, p.getValue("c2") ushr 24) // transparency kept
     }
 
-    @Test fun differentWallpapersGiveDifferentRecolours() {
+    @Test fun differentWallpapersGiveDifferentRecolors() {
         val t = imported("#e0306a")
         assertNotEquals(Recolor.palette(t, pink).getValue("c1"), Recolor.palette(t, Monet.fromSeed(0xFF3A9E5B.toInt())).getValue("c1"))
     }

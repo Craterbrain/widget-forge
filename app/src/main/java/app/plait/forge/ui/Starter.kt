@@ -2,7 +2,7 @@ package app.plait.forge.ui
 
 import app.plait.forge.engine.spec.*
 
-/** A blank design to start from; it borrows the palette and colourways of the first built-in so they match the library. */
+/** A blank design to start from; it borrows the palette and colorways of the first built-in so they match the library. */
 object Starter {
     fun blank(builtIn: List<Template>): Template {
         val base = builtIn.first()

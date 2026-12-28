@@ -123,12 +123,12 @@ object Jelly {
         val c = Canvas(out)
         val glow = lighter(base, 0.55f)
 
-        // the coloured shadow it casts
+        // the colored shadow it casts
         val sh = blurred(rim, n * 0.025f)
         tinted(sh, ColorUtils.setAlphaComponent(shade(base, 0.85f), 105), n * 0.025f, n * 0.04f, c); sh.recycle()
         // clear pale rim: the meniscus around the sweet
         tinted(rim, ColorUtils.setAlphaComponent(lighter(base, 0.62f), 120), 0f, 0f, c)
-        // body: deep colour, a touch warmer towards the bottom
+        // body: deep color, a touch warmer towards the bottom
         val bodyLayer = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); val bc = Canvas(bodyLayer)
         val top = hueShift(shade(base, 0.82f), -6f); val bot = hueShift(base, 14f)
         bc.drawRect(0f, 0f, n.toFloat(), n.toFloat(), Paint().apply { shader = LinearGradient(0f, n * 0.15f, 0f, n * 0.85f, top, bot, Shader.TileMode.CLAMP) })
@@ -179,7 +179,7 @@ object Jelly {
 
     /** Same hue, deeper and richer (not greyer): value down by [f], saturation up. */
     private fun shade(c: Int, f: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[1] = (h[1] * 1.15f).coerceAtMost(1f); h[2] *= f; return Color.HSVToColor(h) }
-    /** Same hue, lighter and softer: towards white by [t] but keeping some of the colour. */
+    /** Same hue, lighter and softer: towards white by [t] but keeping some of the color. */
     private fun lighter(c: Int, t: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[1] = h[1] * (1f - t * 0.75f); h[2] = h[2] + (1f - h[2]) * t; return Color.HSVToColor(h) }
 
 }

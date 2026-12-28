@@ -2,7 +2,7 @@ package app.plait.forge.engine.icons
 
 import app.plait.forge.engine.spec.ShapeKind
 
-/** Rotate the palette each round so even equal shape and colour counts give every pairing. */
+/** Rotate the palette each round so even equal shape and color counts give every pairing. */
 data class IconMix(val shape: ShapeKind, val look: IconMaker.Look, val color: Int) {
     companion object {
         fun combinations(shapes: Set<ShapeKind>, looks: Set<IconMaker.Look>, colors: Set<Int>): List<IconMix> {

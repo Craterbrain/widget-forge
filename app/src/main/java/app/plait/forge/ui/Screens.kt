@@ -155,17 +155,17 @@ private fun sharePack(ctx: Context, t: Template) {
     }.onFailure { Toast.makeText(ctx, "That design couldn't be shared", Toast.LENGTH_LONG).show() }
 }
 
-/** Where the app's and the widgets' colours come from: the wallpaper, or a colour of the person's own. */
+/** Where the app's and the widgets' colors come from: the wallpaper, or a color of the person's own. */
 @Composable
-private fun ColourSettings(onDismiss: () -> Unit) {
+private fun ColorSettings(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val v = ForgeTheme.version
     val s = remember(v) { ThemeSettings(ctx) }
     var pick by remember { mutableStateOf(false) }
     var applied by remember { mutableStateOf(false) }
-    PlaitScrollSheet(onDismiss, "Colours") {
-        Text("The app and every “Monet” widget use these colours.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PlaitSegmented(listOf("Own colours", "Wallpaper", "My colour"), s.source.ordinal, { i ->
+    PlaitScrollSheet(onDismiss, "Colors") {
+        Text("The app and every “Monet” widget use these colors.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlaitSegmented(listOf("Own colors", "Wallpaper", "My color"), s.source.ordinal, { i ->
             ForgeTheme.change(ctx) { it.source = ColorSource.entries[i] }
         })
         val tones = Theming.tones(ctx, Monet.WALLPAPER, s) ?: Monet.system(ctx)
@@ -174,7 +174,7 @@ private fun ColourSettings(onDismiss: () -> Unit) {
                 listOf(95f, 85f, 70f, 50f, 30f, 15f).forEach { tone -> Box(Modifier.weight(1f).height(36.dp).background(Color(tones.at(Monet.A1, tone)))) }
             }
         }
-        if (s.source == ColorSource.CUSTOM) PlaitTonalButton({ pick = true }, Modifier.fillMaxWidth()) { Text("Choose my colour") }
+        if (s.source == ColorSource.CUSTOM) PlaitTonalButton({ pick = true }, Modifier.fillMaxWidth()) { Text("Choose my color") }
         if (pick) PaletteSheet(s.seed, { pick = false }) { c -> ForgeTheme.change(ctx) { it.seed = c } }
         PlaitFilledButton({
             val store = WidgetStore(ctx)
@@ -222,10 +222,10 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
     var help by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }       // 0 Explore, 1 Create, 2 Mine
     var section by rememberSaveable { mutableIntStateOf(0) }   // Explore: 0 Themes, 1 Widgets, 2 Icons, 3 Wallpapers
-    var showColours by rememberSaveable { mutableStateOf(true) } // the colour row under Widgets; tapping the Widgets chip again hides or shows it
+    var showColors by rememberSaveable { mutableStateOf(true) } // the color row under Widgets; tapping the Widgets chip again hides or shows it
     // "Set the icons one by one" on a theme page lands here, on the Icons tab
     LaunchedEffect(HomeNav.icons) { if (HomeNav.icons) { tab = 0; section = 2; HomeNav.icons = false } }
-    if (settings) ColourSettings(onDismiss = { settings = false })
+    if (settings) ColorSettings(onDismiss = { settings = false })
     if (help) HelpSheet { help = false }
     // Scrolling down tucks everything away but the title bar and the categories; scrolling up brings it back.
     var chrome by remember { mutableStateOf(true) }
@@ -259,23 +259,23 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                     androidx.compose.animation.AnimatedVisibility(chrome && section != 2, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
                         Column { LauncherBar(onHelp = { help = true }); MusicAccessBar(lib); UpdateBar() }
                     }
-                    androidx.compose.animation.AnimatedVisibility(chrome, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) { PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } } }
+                    androidx.compose.animation.AnimatedVisibility(chrome, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) { PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColors) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColors = !showColors else section = i } } } }
                     when (section) {
                         0 -> KitsScreen(lib, onKit)
-                        1 -> WidgetsFeed(lib, showColours, onOpen, onAdded)
+                        1 -> WidgetsFeed(lib, showColors, onOpen, onAdded)
                         2 -> IconChangerScreen()
                         else -> WallpapersScreen()
                     }
                 }
                 1 -> CreateScreen(lib, onOpen, onNew, onDraft)
-                else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColours = { settings = true }, onCredits = onCredits)
+                else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColors = { settings = true }, onCredits = onCredits)
             }
         }
       }
     }
 }
 
-/** False while the person scrolls down a feed: the search box, colour strip and other extras fold away, leaving the categories and the list. */
+/** False while the person scrolls down a feed: the search box, color strip and other extras fold away, leaving the categories and the list. */
 val LocalChrome = androidx.compose.runtime.compositionLocalOf { true }
 /** Brings the folded-away search and tabs back (a feed calls it when its search or category changes, so a short list never strands the person without the search box). */
 val LocalShowChrome = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
@@ -353,21 +353,21 @@ private fun LauncherBar(onHelp: () -> Unit) {
 }
 
 
-/** What colours the widget previews are shown in, kept so Detail, Create and Mine follow: `default` (Monet if switched on), `original`, a colourway name, or `seed:#rrggbb`. */
-object BrowseColour {
+/** What colors the widget previews are shown in, kept so Detail, Create and Mine follow: `default` (Monet if switched on), `original`, a colorway name, or `seed:#rrggbb`. */
+object BrowseColor {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("browse", Context.MODE_PRIVATE)
     fun choice(ctx: Context): String = prefs(ctx).getString("way", "default")!!
     fun set(ctx: Context, v: String) = prefs(ctx).edit().putString("way", v).apply()
     fun resolve(ctx: Context, choice: String = choice(ctx)): String? = when (choice) { "default" -> ThemeSettings(ctx).defaultColorway; "original" -> null; else -> choice }
 }
 
-/** Every widget design, by kind, in the colours chosen on the strip (every preview changes at once). */
+/** Every widget design, by kind, in the colors chosen on the strip (every preview changes at once). */
 @Composable
-private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> Unit, onAdded: () -> Unit) {
+private fun WidgetsFeed(lib: Library, showColors: Boolean, onOpen: (String) -> Unit, onAdded: () -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    var choice by remember { mutableStateOf(BrowseColour.choice(ctx)) }
-    val way = remember(choice, themeVersion) { BrowseColour.resolve(ctx, choice) }
+    var choice by remember { mutableStateOf(BrowseColor.choice(ctx)) }
+    val way = remember(choice, themeVersion) { BrowseColor.resolve(ctx, choice) }
     var category by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     val builtIn = remember { lib.builtIn() }
@@ -377,7 +377,7 @@ private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> 
         androidx.compose.animation.AnimatedVisibility(LocalChrome.current, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
             Column {
                 SearchField(query, { query = it }, "Search ${builtIn.size} widgets: cherry, clock, cat…")
-                if (showColours) ColourStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColour.set(ctx, it) }
+                if (showColors) ColorStrip(builtIn.firstOrNull(), choice) { choice = it; BrowseColor.set(ctx, it) }
             }
         }
         if (query.isBlank()) PlaitChipStrip(40.dp) { CATEGORIES.forEach { PlaitStripChip(it, category == it) { category = it } } }
@@ -385,14 +385,14 @@ private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> 
         val q = query.trim().lowercase()
         val shown = if (q.isEmpty()) builtIn.filter { category == "All" || it.category == category }
             else builtIn.filter { q in it.name.lowercase() || q in it.id.lowercase().replace('_', ' ') || q in it.category.lowercase() || it.layers.any { l -> l is Layer.Icon && q in l.icon.lowercase() } }
-        if (shown.isEmpty()) Text("Nothing called “$query”. Try a colour, an animal or a mood.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (shown.isEmpty()) Text("Nothing called “$query”. Try a color, an animal or a mood.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         DesignGrid(shown, way, onOpen)
     }
 }
 
-/** One tap re-colours every widget preview: the phone's Monet colours, each design's own, one of the ten colourways, or a colour of your own. */
+/** One tap re-colors every widget preview: the phone's Monet colors, each design's own, one of the ten colorways, or a color of your own. */
 @Composable
-private fun ColourStrip(sample: Template?, choice: String, onChoose: (String) -> Unit) {
+private fun ColorStrip(sample: Template?, choice: String, onChoose: (String) -> Unit) {
     val ctx = LocalContext.current
     var picking by remember { mutableStateOf(false) }
     if (picking) PaletteSheet(ThemeSettings(ctx).seed, { picking = false }) { onChoose(Monet.seedId(it)) }
@@ -430,7 +430,7 @@ private fun DesignGrid(list: List<Template>, way: String?, onOpen: (String) -> U
 private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> Unit, onDraft: (Template) -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { BrowseColour.resolve(ctx) }
+    val defaultWay = remember(themeVersion) { BrowseColor.resolve(ctx) }
     val builtIn = remember { lib.builtIn() }
     var open by rememberSaveable { mutableStateOf("") } // "", widget, icons, wall
     var size by rememberSaveable { mutableStateOf(WidgetSize.SMALL.name) }
@@ -483,18 +483,18 @@ private fun CreateCard(title: String, text: String, open: Boolean, onClick: () -
         }
     }
 
-/** Your designs, plus the things around them: colours, import, help, credits. */
+/** Your designs, plus the things around them: colors, import, help, credits. */
 @Composable
-private fun MineScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onHelp: () -> Unit, onColours: () -> Unit, onCredits: () -> Unit) {
+private fun MineScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onHelp: () -> Unit, onColors: () -> Unit, onCredits: () -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
-    val defaultWay = remember(themeVersion) { BrowseColour.resolve(ctx) }
+    val defaultWay = remember(themeVersion) { BrowseColor.resolve(ctx) }
     val mine = remember(mineVersion) { lib.mine() }
     Column {
         PlaitChipStrip(40.dp) {
             PlaitStripNewChip("New design", onNew)
             PlaitStripNewChip("Import a KWGT widget or pack", onImport)
-            PlaitStripChip("Colours", false, onColours)
+            PlaitStripChip("Colors", false, onColors)
             PlaitStripChip("Help", false, onHelp)
             PlaitStripChip("About", false, onCredits)
         }
@@ -533,7 +533,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
     val scope = rememberCoroutineScope()
     val themeVersion = ForgeTheme.version
     val settings = remember(themeVersion) { ThemeSettings(ctx) }
-    var colorway by remember { mutableStateOf(if (start != null) start.colorway else BrowseColour.resolve(ctx)) }
+    var colorway by remember { mutableStateOf(if (start != null) start.colorway else BrowseColor.resolve(ctx)) }
     var customWay by remember { mutableStateOf(false) }
     val values = remember { mutableStateMapOf<String, String>().apply { start?.values?.let { putAll(it) } } }
     val t = remember(t0, colorway, themeVersion, Monet.isDark(ctx)) { Theming.apply(ctx, t0, colorway) }
@@ -574,7 +574,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                 val w = minOf(maxWidth * (if (t.size == WidgetSize.SMALL) 0.7f else 1f), 380.dp * t.aspect())
                 TemplatePreview(app.plait.forge.engine.spec.BackgroundOverride.apply(t, values), values, Modifier.width(w).align(Alignment.Center), widthPx = 900)
             }
-            SectionLabel("Colours")
+            SectionLabel("Colors")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val dark = Monet.isDark(ctx)
                 Swatch("Monet", Monet.roles(Theming.tones(ctx, Monet.WALLPAPER, settings)!!, dark), colorway == Monet.WALLPAPER) { colorway = Monet.WALLPAPER }

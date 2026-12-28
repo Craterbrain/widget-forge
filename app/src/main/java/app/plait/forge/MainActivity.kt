@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             .takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
         takeImport(intent)
-        // Opening the app is a good moment to bring every placed widget up to date (wallpaper colours, light/dark, a changed design).
+        // Opening the app is a good moment to bring every placed widget up to date (wallpaper colors, light/dark, a changed design).
         Widgets.updateAll(this)
         Thread { Widgets.publishPreviews(applicationContext) }.start()
         setContent { ForgeRoot { ForgeApp(widgetId = id, configuring = false, onDone = { finish() }, importUri = importUri, onImportUsed = { importUri = null; setIntent(Intent(this, MainActivity::class.java)) }) } }

@@ -32,7 +32,7 @@ private val SOLIDS = listOf("#ffffff", "#fff6e6", "#ffe3ec", "#ffe0cc", "#fff3b8
 private val GRADIENTS = listOf("#ffd1e8,#d9c8ff", "#ffe3d1,#fff0b3", "#c9f0ff,#d9ffe8", "#fff1f5,#ffc2d6", "#ffb8a0,#ff9fbc", "#ff9de0,#a98bff", "#bfd8a8,#e8f1dd", "#2a1f5c,#0f0b26", "#8a1230,#4a0816", "#202024,#0b0b0c")
 
 /**
- * "Background" on a widget's page: the quickest way to change what a widget sits on, with no editor. Colours, gradients, your own colour or a photo;
+ * "Background" on a widget's page: the quickest way to change what a widget sits on, with no editor. Colors, gradients, your own color or a photo;
  * the text turns light or dark to match. Everything is kept with this widget only (see [BackgroundOverride]).
  */
 @Composable
@@ -62,7 +62,7 @@ fun BackgroundSection(values: MutableMap<String, String>) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PlaitFilterChip("Photo…", spec == "photo", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
-        PlaitFilterChip("My colour…", spec.startsWith("#") && !spec.contains(",") && spec !in SOLIDS, { custom = true })
+        PlaitFilterChip("My color…", spec.startsWith("#") && !spec.contains(",") && spec !in SOLIDS, { custom = true })
     }
     if (spec.isNotEmpty() || values[BackgroundOverride.INK] != null) {
         Text("Text", style = MaterialTheme.typography.labelLarge)

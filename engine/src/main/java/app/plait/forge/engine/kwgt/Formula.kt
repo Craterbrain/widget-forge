@@ -79,7 +79,7 @@ internal class Formula(private val global: (String) -> Any?, private val rwidth:
             "si" -> when (a[0]().toString()) { "rwidth" -> rwidth; "rheight" -> rheight; "darkmode" -> 1.0; else -> throw Unknown() }
             "if" -> ifCall(a)
             "ce" -> {
-                // colour effect: only "alpha" (set the opacity as a percentage) is supported
+                // color effect: only "alpha" (set the opacity as a percentage) is supported
                 val c = a[0]().toString(); if (a[1]().toString() != "alpha") throw Unknown()
                 val argb = c.removePrefix("#").toLongOrNull(16) ?: throw Unknown()
                 val pct = num(a[2]()).coerceIn(0.0, 100.0)

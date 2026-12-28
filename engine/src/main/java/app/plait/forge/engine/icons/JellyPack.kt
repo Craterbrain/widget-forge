@@ -12,7 +12,7 @@ object JellyPack {
 
     /**
      * Renders every glyph of [setId] as jelly at [size] px into [out] (a zip: `<set>/<name>.png` plus a README with the source licences).
-     * [colors] are used in turn by glyph name, so one colour gives a plain set and several give a mixed one. [progress] gets (done, total);
+     * [colors] are used in turn by glyph name, so one color gives a plain set and several give a mixed one. [progress] gets (done, total);
      * return false from [keepGoing] to stop (the zip is then deleted). Returns the number written.
      */
     fun export(ctx: Context, setId: String, colors: List<Int>, size: Int, out: File, style: JellyStyle, progress: (Int, Int) -> Unit = { _, _ -> }, keepGoing: () -> Boolean = { true }): Int {

@@ -11,7 +11,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/01-themes.jpg" width="220"><br><sub><b>66 themes</b><br>wallpaper, widgets and icons together</sub></td>
-    <td align="center"><img src="docs/screenshots/02-widgets.jpg" width="220"><br><sub><b>188 widgets</b><br>in ten colourways</sub></td>
+    <td align="center"><img src="docs/screenshots/02-widgets.jpg" width="220"><br><sub><b>188 widgets</b><br>in ten colorways</sub></td>
     <td align="center"><img src="docs/screenshots/03-depth.jpg" width="220"><br><sub><b>Depth clock</b><br>the subject comes in front of the time</sub></td>
   </tr>
   <tr>
@@ -23,9 +23,9 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 
 ## What is in it
 
-- **193 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colourways, and can follow your wallpaper's colours (Material You).
+- **193 widget designs** across clocks, dates, photos, notes, countdowns, battery, weather, steps, music, animated and voice widgets, YouTube, and stickers. Every design comes in ten colorways, and can follow your wallpaper's colors (Material You).
 - **66 themes**: a wallpaper, a set of widgets and an icon style that go together. One tap sets them up. 18 of the wallpapers are drawn by this project (gingham, polka dots, hearts, glitter, clouds and more); the rest are public-domain paintings and photographs.
-- **Change the background in one tap**: on any widget's page, a Background row offers colours, gradients, your own colour or a photo (with light or dark text to match), without opening the editor.
+- **Change the background in one tap**: on any widget's page, a Background row offers colors, gradients, your own color or a photo (with light or dark text to match), without opening the editor.
 - **A full editor**: add and move text, times, shapes, icons, photos, rings, calendars and stickers; fonts (bundled, the phone's own, or your own file); tap actions on every layer; undo and redo; a quick bar for duplicate, front, back and centre.
 - **Depth widgets**: a photo with its subject in front of the time, like the iPhone lock screen.
 - **Subject cut-out**: finds the person or pet in a photo on your phone (an 8-bit IS-Net model through ONNX Runtime) for pop-out designs.
@@ -33,7 +33,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 - **Icons**: jelly, glyph and tile icon sets in 15 open icon libraries plus 748 Fluent emoji, with true mix and match (any background (flat, jelly, glass, gradient, or a pattern or your own picture) with any glyph and any glyph finish, shuffled across your apps if you like), applied as shortcuts or as a real icon pack on launchers that support one (Lawnchair, Nova, Niagara, Smart Launcher, Action).
 - **Design with an AI assistant**: copy the app's prompt into any assistant, describe the widget you want, paste its reply back, and it opens as an editable design. The app itself sends nothing anywhere.
 - **Imports**: KWGT presets, and `.forge` packs shared by friends.
-- **Extras**: video wallpapers, a Live Memo overlay, a voice widget (tap to hear a clip), camera and photo filters (including `.cube` colour tables).
+- **Extras**: video wallpapers, a Live Memo overlay, a voice widget (tap to hear a clip), camera and photo filters (including `.cube` color tables).
 
 Works on Android 12 (API 31) and newer. Tested on a Pixel 8 Pro and on emulators.
 
@@ -68,7 +68,7 @@ Layout:
 
 | Path | What |
 |---|---|
-| `engine/` | The widget engine: template format, renderer, data (weather, music, calendar), themes and colours, icons, KWGT import, subject cut-out |
+| `engine/` | The widget engine: template format, renderer, data (weather, music, calendar), themes and colors, icons, KWGT import, subject cut-out |
 | `app/` | The Compose app, widget providers, icon pack builder |
 | `plait-design/` | The shared UI library the app is built on (a copy of [Plait Design](plait-design/README.md)) |
 | `tools/` | Python scripts that generate the widget library (`make_library.py`), themes (`make_kits.py`), wallpapers, icon catalogues and emoji |

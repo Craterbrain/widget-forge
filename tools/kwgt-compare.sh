@@ -1,6 +1,6 @@
 #!/bin/sh
 # Import a .kwgt on the emulator and put its own thumbnail beside our render: tools/kwgt-compare.sh path/to/x.kwgt [out.png]
-# The thumbnail inside the file is what KWGT itself drew; ours should look like it (same layout, same fonts, the colours may differ).
+# The thumbnail inside the file is what KWGT itself drew; ours should look like it (same layout, same fonts, the colors may differ).
 E=${EMU:-emulator-5582}; F=$1; OUT=${2:-/tmp/kwgt-compare.png}; N=$(basename "$F")
 adb -s $E shell run-as app.plait.forge mkdir -p files
 adb -s $E shell "run-as app.plait.forge sh -c 'cat > files/$N'" < "$F"
