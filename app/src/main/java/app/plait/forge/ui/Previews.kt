@@ -34,6 +34,7 @@ fun TemplatePreview(t: Template, values: Map<String, String>, modifier: Modifier
         if (values[p.id] == null) { photos[p.id] = "asset:samples/depth_photo.jpg"; photos["sys_${p.id}_pop"] = "asset:samples/depth_cut.webp" }
         else values[p.id + "_pop"]?.let { photos["sys_${p.id}_pop"] = it }
     }
+    values[app.plait.forge.engine.spec.BackgroundOverride.PHOTO]?.let { photos["sys_bgphoto"] = it }
     val key = "${t.id}|${t.palette.hashCode()}|${t.layers.hashCode()}|${t.bg.hashCode()}|${values.entries.sortedBy { it.key }}|$widthPx"
     val bmp by produceState(cache.get(key), key) {
         // A new key keeps the old value until we replace it, so always look again.

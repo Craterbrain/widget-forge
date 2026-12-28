@@ -192,6 +192,8 @@ fun KitsScreen(lib: Library, onOpen: (String) -> Unit) {
     val all = remember { Kits.all(ctx) }
     var style by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
+    val showChrome = LocalShowChrome.current
+    LaunchedEffect(query, style) { showChrome() }
     Column(Modifier.fillMaxSize()) {
         androidx.compose.animation.AnimatedVisibility(LocalChrome.current, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) { SearchField(query, { query = it }, "Search ${all.size} themes: pink, dark, kitty…") }
         PlaitChipStrip(40.dp) { Kits.STYLES.forEach { PlaitStripChip(it, style == it) { style = it } } }

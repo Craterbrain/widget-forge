@@ -252,7 +252,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
             }
         },
     ) { pad ->
-      androidx.compose.runtime.CompositionLocalProvider(LocalChrome provides chrome) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalChrome provides chrome, LocalShowChrome provides { chrome = true }) {
         Column(Modifier.padding(pad).nestedScroll(hideOnScroll)) {
             when (tab) {
                 0 -> {
@@ -277,6 +277,8 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
 
 /** False while the person scrolls down a feed: the search box, colour strip and other extras fold away, leaving the categories and the list. */
 val LocalChrome = androidx.compose.runtime.compositionLocalOf { true }
+/** Brings the folded-away search and tabs back (a feed calls it when its search or category changes, so a short list never strands the person without the search box). */
+val LocalShowChrome = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
  * A bar when a widget on the home screen shows what is playing (album art, a spinning record) but Android has not been told this app may read it.
@@ -369,6 +371,8 @@ private fun WidgetsFeed(lib: Library, showColours: Boolean, onOpen: (String) -> 
     var category by rememberSaveable { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     val builtIn = remember { lib.builtIn() }
+    val showChrome = LocalShowChrome.current
+    LaunchedEffect(query, category) { showChrome() }
     Column {
         androidx.compose.animation.AnimatedVisibility(LocalChrome.current, enter = androidx.compose.animation.expandVertically(), exit = androidx.compose.animation.shrinkVertically()) {
             Column {
@@ -555,7 +559,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
         bottomBar = {
             Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding()) {
                 PlaitBottomStrip {
-                    PlaitTonalButton({ onEdit(t) }, Modifier.weight(1f)) { Text("Customize") }
+                    PlaitTonalButton({ onEdit(app.plait.forge.engine.spec.BackgroundOverride.apply(t, if (values[app.plait.forge.engine.spec.BackgroundOverride.KEY] == "photo") values.toMap() - app.plait.forge.engine.spec.BackgroundOverride.KEY else values)) }, Modifier.weight(1f)) { Text("Customize") }
                     PlaitFilledButton({ onCommit(Instance(t0.id, colorway, values.toMap())) }, Modifier.weight(1f)) {
                         Text(when (mode) { Mode.PIN -> "Add to home screen"; Mode.USE -> "Use this"; Mode.SAVE -> "Save" })
                     }
@@ -568,7 +572,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
             // a tall design (a strip) must not push everything else off the screen: cap the preview's height
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val w = minOf(maxWidth * (if (t.size == WidgetSize.SMALL) 0.7f else 1f), 380.dp * t.aspect())
-                TemplatePreview(t, values, Modifier.width(w).align(Alignment.Center), widthPx = 900)
+                TemplatePreview(app.plait.forge.engine.spec.BackgroundOverride.apply(t, values), values, Modifier.width(w).align(Alignment.Center), widthPx = 900)
             }
             SectionLabel("Colours")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -581,6 +585,7 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                     t0.colorways.forEach { (name, c) -> Swatch(name, t0.palette + c, colorway == name) { colorway = name } }
                 } else Swatch("Original", mapOf("bg1" to 0xFF2B2150.toInt(), "bg2" to 0xFF0F0B26.toInt(), "accent" to (t0.palette.values.firstOrNull() ?: 0xFFFFFFFF.toInt())), colorway == null) { colorway = null }
             }
+            BackgroundSection(values)
             if (customWay) PaletteSheet(colorway?.takeIf { it.startsWith(Monet.SEED_PREFIX) }?.let(Monet::parseSeed) ?: settings.seed, { customWay = false }, t0, values) { colorway = Monet.seedId(it) }
             t0.params.forEach { p ->
                 when (p.type) {
