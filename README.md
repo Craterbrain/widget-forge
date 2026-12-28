@@ -46,6 +46,8 @@ Everything is drawn on your phone. The app has no account, no analytics and no a
 - the community pack list, if you open it,
 - the update check: when the app opens (at most every six hours; switch it off on the About screen) and when you tap "Check for updates". One request to the public GitHub releases page; nothing about you or your phone is sent. The app never downloads or installs an update itself.
 
+Android's own backup is switched off for this app (`android:allowBackup="false"`), so your designs, photos and settings are never copied to Google Drive or another device by the system. (Whether Google's backup would even include an app that is installed from a file and not from Google Play is not documented; switching it off removes the question.)
+
 Permissions are asked for only when a feature needs them: calendar (calendar widgets), activity recognition (steps), microphone (voice widgets), notification access (to see what music is playing, for album-art widgets; the notifications themselves are not read), and "install unknown apps" (only to install the icon pack it builds for you).
 
 ## Install
