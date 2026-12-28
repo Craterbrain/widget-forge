@@ -38,9 +38,13 @@ class DataTest {
     }
 
     @Test fun allDayAndTomorrowAreLabelled() {
-        val now = 1_700_000_000_000L
-        val v = CalendarData.vars(listOf(CalendarData.Event("Holiday", now + 26 * 3_600_000L, now + 50 * 3_600_000L, true)), now)
-        assertEquals("All day", v["event1_time"]); assertEquals("Tomorrow", v["event1_day"]); assertEquals("0", v["events_today"])
+        // "tomorrow" depends on the time zone, so pin one: 2023-11-14 12:00 UTC, with an event 26 hours later (the 15th)
+        val old = java.util.TimeZone.getDefault(); java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        try {
+            val now = 1_699_963_200_000L
+            val v = CalendarData.vars(listOf(CalendarData.Event("Holiday", now + 26 * 3_600_000L, now + 50 * 3_600_000L, true)), now)
+            assertEquals("All day", v["event1_time"]); assertEquals("Tomorrow", v["event1_day"]); assertEquals("0", v["events_today"])
+        } finally { java.util.TimeZone.setDefault(old) }
     }
 
     @Test fun weatherCodesBecomeWordsAndIcons() {
