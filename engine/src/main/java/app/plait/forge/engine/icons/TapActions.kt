@@ -61,6 +61,9 @@ object TapActions {
     /** True for a spec we know how to run; anything else is ignored, never trusted. */
     fun valid(spec: String): Boolean = handlerFor(spec)?.valid(spec) == true
 
+    /** Does this tap leave the app for somewhere a design chose (a web page, a phone number, a message, another app)? A pasted design's are shown to the person before it is kept. */
+    fun isExternal(spec: String): Boolean = valid(spec) && listOf("url:", "tel:", "sms:", "app:").any { spec.startsWith(it) }
+
     fun pending(ctx: Context, spec: String): PendingIntent? = if (valid(spec)) handlerFor(spec)?.pending(ctx, spec) else null
 
     private val PERMISSION_FREE_NUMBER = Regex("\\{\\w+\\}")

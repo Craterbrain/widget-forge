@@ -66,9 +66,9 @@ object AiFeatures {
         Feature("counters", "Counters and trackers", "Tap to do", "Water, tally, habits, checklist", listOf("water", "counter", "count", "tally", "habit", "tracker", "checklist", "to-do", "todo", "tick", "streak"),
             "Counters kept on the widget itself. A layer's tap field is state:NAME:OP:{_id} with an optional :day or :week at the end (the count starts over each day or week). NAME is letters and digits (water, d1, task2); OP is +1, -1, toggle or reset. Examples: state:water:+1:{_id}:day and state:d1:toggle:{_id}:week. Show it with {s_NAME} (the number), {s_NAME_pct} (0 to 100 of the goal; a ring value may be \"s_NAME_pct\"), {s_NAME_left} (how many to go) and material-fill:{s_NAME_icon} (a check mark once the count is above zero, nothing before). Add a top-level field \"goal\" (a whole number, default 10) for what 100% means. Put each tap on a button-sized layer (at least 0.2 of the height); a toggle suits a checklist row or a day of the week.",
             taps = setOf("state:")),
-        Feature("apps", "Open apps", "Tap to do", "Camera, phone, maps, search...", listOf("shortcut", "launch", "open", "camera", "dialer", "maps", "browser", "search", "dock"),
-            "Opening things: a layer's tap field may be act:camera, act:phone, act:messages, act:contacts, act:alarms, act:calendar, act:music, act:gallery, act:maps, act:browser, act:search, act:voice, act:assistant, act:email, act:settings, act:wifi or act:bluetooth. Put it on an icon or card at least 0.2 of the height. A search bar is a wide rounded rectangle with act:search, a search icon and the hint text.",
-            taps = setOf("act:")),
+        Feature("apps", "Open apps and links", "Tap to do", "Camera, maps, websites, calls, apps", listOf("shortcut", "launch", "open", "camera", "dialer", "maps", "browser", "search", "dock", "link", "website", "url", "call", "text message", "phone number", "app"),
+            "Opening things: a layer's tap field may be act:camera, act:phone, act:messages, act:contacts, act:alarms, act:calendar, act:music, act:gallery, act:maps, act:browser, act:search, act:voice, act:assistant, act:email, act:settings, act:wifi or act:bluetooth; or url:https://example.com (a web page), tel:+15551234 (opens the dialer), sms:+15551234 (opens a message), or app:com.example.app (an installed app, by its Android package name; only if you are sure of it). Put it on an icon or card at least 0.2 of the height. A search bar is a wide rounded rectangle with act:search, a search icon and the hint text. Only use links, numbers and apps I asked for.",
+            taps = setOf("act:", "url:", "tel:", "sms:", "app:")),
         Feature("emoji", "Emoji and stickers", "Look", "Color emoji and sticker icons", listOf("emoji", "sticker", "cute", "kawaii", "cartoon", "animal", "bunny", "cat", "heart", "flower"),
             "Emoji and stickers: an icon layer may be emoji:NAME, a color 3D emoji (its color field is ignored), for example emoji:sparkles, rabbit-face, cat-face, strawberry, red-heart, rainbow, glowing-star, crescent-moon, butterfly, cherry-blossom, sun, cloud, fire, musical-note, ribbon, cherries, sunflower, teddy-bear, cupcake, seedling, four-leaf-clover. There are about 750; a name is the lowercase words joined by dashes (for example face-with-tears-of-joy). Add \"style\":\"sticker\" for a white sticker edge and an optional \"rotate\" (-45 to 45) for a tilt."),
         Feature("motion", "Motion", "Look", "Things that bob, sway, twinkle", listOf("animate", "animation", "moving", "float", "floating", "twinkle", "bounce", "swim", "falling", "snow"),
@@ -85,13 +85,15 @@ object AiFeatures {
     val variables: Set<String> = ALL.flatMapTo(HashSet()) { it.variables }
     val iconVariables: Set<String> = ALL.flatMapTo(HashSet()) { it.iconVariables }
     val rings: Set<String> = ALL.flatMapTo(HashSet()) { it.rings }
-    private val tapPrefixes: List<String> = ALL.flatMap { it.taps }
     /** `{s_water}`, `{s_d1_icon}`...: names a counter makes up. */
     val counterVariable = Regex("s_[a-z0-9]{1,12}(_pct|_left|_icon)?")
 
-    /** Is [spec] a tap an AI reply may use? (Phone numbers, links and apps are for a person to set; they are never asked of an AI.) */
-    fun tapAllowed(spec: String): Boolean = tapPrefixes.any { spec == it || (it.endsWith(":") && spec.startsWith(it)) } &&
-        app.plait.forge.engine.icons.TapActions.valid(spec)
+    /**
+     * Is [spec] a tap a reply may carry? Any tap the app can run, so a person who likes a design gets the links, calls and apps in it.
+     * Not `sound:` (it plays a file kept in the app, which a pasted design cannot bring) and not a spec that names a parameter the reply cannot have.
+     * What the ones that leave the app do is the person's to judge: the preview lists where each goes (see `TapActions.isExternal`).
+     */
+    fun tapAllowed(spec: String): Boolean = !spec.startsWith("sound:") && '{' !in spec.replace("{_id}", "") && app.plait.forge.engine.icons.TapActions.valid(spec)
 
     // ---- the prompt ----
 
@@ -108,7 +110,7 @@ layers contains 1 to 40 objects in drawing order, back to front. Each has type a
 - clock: format, size, color, font. Use "h:mm" for live time and "EEE, MMM d" for a live date. Up to three clocks. Never hardcode a time or date.
 - icon: icon, size, color. Write the icon as material-fill:name (for example material-fill:favorite, star, bolt, water_drop, air, thermostat, location_on, schedule, directions_walk, music_note, cake, coffee, spa, wb_sunny, nightlight).
 - ring: w, h, color, stroke (0.02 to 0.3), value (a live number, see below).
-Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs or formulas. If a feature isn't supported, approximate its appearance with shapes."""
+Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external image files or formulas. If a feature isn't supported, approximate its appearance with shapes."""
 
     private const val LIVE = "Live values are written in braces inside text and update by themselves. Use them instead of typing numbers or words that change (a widget that types a forecast, a count or an event is static and wrong the next day). Only the names listed here exist."
 

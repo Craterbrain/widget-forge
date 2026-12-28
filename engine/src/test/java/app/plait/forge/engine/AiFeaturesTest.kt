@@ -63,9 +63,24 @@ class AiFeaturesTest {
         assertTrue(app.plait.forge.engine.icons.TapActions.valid((t.layers[0] as Layer.Ring).tap))
     }
 
-    @Test fun tapsOutsideTheOnesInThePromptAreRefused() {
-        for (bad in listOf("tel:5551234", "sms:5551234", "url:https://example.com", "app:com.example", "sound:clip", "sys:reboot", "act:nothing", "state:water:+1", "state:water:rm:{_id}")) {
-            assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"icon","icon":"material-fill:star","x":0.5,"y":0.5,"size":0.3,"color":"@ink","tap":"$bad"}""")) }
+    private fun withTap(spec: String) = reply("""{"type":"icon","icon":"material-fill:star","x":0.5,"y":0.5,"size":0.3,"color":"@ink","tap":"$spec"}""")
+
+    @Test fun linksCallsMessagesAndAppsAreKeptNotRefused() {
+        // a person who likes a design gets what it opens; the preview shows where each goes
+        for (spec in listOf("url:https://example.com/page", "tel:+15551234", "sms:5551234", "app:com.example.app", "act:camera", "media:next", "sys:torch", "state:water:+1:{_id}:day")) {
+            val t = WidgetReply.parse(withTap(spec))
+            assertEquals(spec, (t.layers.first { it is Layer.Icon } as Layer.Icon).tap)
+        }
+    }
+
+    @Test fun onlyTheTapsThatLeaveTheAppAreCalledExternal() {
+        for (spec in listOf("url:https://example.com", "tel:5551234", "sms:5551234", "app:com.example")) assertTrue(spec, app.plait.forge.engine.icons.TapActions.isExternal(spec))
+        for (spec in listOf("act:camera", "media:next", "sys:dnd", "state:water:+1:7", "", "url:javascript:alert(1)", "tel:abc")) assertFalse(spec, app.plait.forge.engine.icons.TapActions.isExternal(spec))
+    }
+
+    @Test fun brokenTapsAndOnesAReplyCannotBackAreRefused() {
+        for (bad in listOf("sound:clip", "sys:reboot", "act:nothing", "state:water:+1", "state:water:rm:{_id}", "url:javascript:alert(1)", "url:file:///etc/passwd", "tel:abc", "tel:{phone}", "wave:hi")) {
+            assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(withTap(bad)) }
         }
     }
 
@@ -96,6 +111,7 @@ class AiFeaturesTest {
     @Test fun aDescriptionSuggestsTheFeaturesItNames() {
         assertEquals(setOf("counters", "weather"), AiFeatures.suggest("A cute water tracker with the weather in pink").map { it.id }.toSet().intersect(setOf("counters", "weather")))
         assertTrue(AiFeatures.suggest("a flashlight button").any { it.id == "switches" })
+        assertTrue(AiFeatures.suggest("a button that opens my website").any { it.id == "apps" })
         assertTrue(AiFeatures.suggest("   ").isEmpty())
         assertFalse(AiFeatures.suggest("a countdown to my birthday").any { it.id == "counters" })
     }

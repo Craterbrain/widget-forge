@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
+import app.plait.forge.engine.icons.TapActions
 import app.plait.forge.engine.spec.AiFeatures
 import app.plait.forge.engine.spec.Template
 import app.plait.forge.engine.spec.WidgetReply
@@ -79,7 +80,11 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
             Text("Copy the JSON reply, then come back to preview it. Nothing is saved until you save in the editor.",
                 style = MaterialTheme.typography.bodyMedium)
         } else {
-            PlaitFilledButton({ edit(shown) }, Modifier.fillMaxWidth()) { Text("Open in editor") }
+            // an AI's reply can be wrong or sneaky: say where every tap that leaves the app goes, so the person keeps only what they recognize
+            val external = remember(shown) { shown.layers.filter { TapActions.isExternal(it.tap) }.groupBy { it.tap }.map { (spec, layers) -> spec to layers.size } }
+            if (external.isNotEmpty()) TapWarning(external)
+            PlaitFilledButton({ edit(shown) }, Modifier.fillMaxWidth()) { Text(if (external.isEmpty()) "Open in editor" else "Keep it and open in editor") }
+            if (external.isNotEmpty()) PlaitTonalButton({ edit(shown.copy(layers = shown.layers.map { if (TapActions.isExternal(it.tap)) it.withTap("") else it })) }, Modifier.fillMaxWidth()) { Text("Open without these taps") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         PlaitTonalButton({
@@ -118,5 +123,34 @@ private fun ToggleChip(label: String, on: Boolean, onClick: () -> Unit) {
     ) {
         if (on) { Text("✓", color = c.primary, style = MaterialTheme.typography.labelLarge); Spacer(Modifier.width(6.dp)) }
         Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) c.onPrimaryContainer else c.onSurface)
+    }
+}
+
+/** The places a pasted design sends the person when they tap it: web addresses in full, numbers, and the apps by their real names. */
+@Composable
+private fun TapWarning(taps: List<Pair<String, Int>>) {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(c.errorContainer).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Check where this widget sends you", style = MaterialTheme.typography.titleSmall, color = c.onErrorContainer)
+        Text("An AI can make mistakes, and a reply can be written to trick you. When tapped, this design opens:", style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer)
+        taps.forEach { (spec, count) ->
+            val (what, where) = describeTap(ctx, spec)
+            Column {
+                Text(what, style = MaterialTheme.typography.labelLarge, color = c.onErrorContainer)
+                Text(where + if (count > 1) "  ·  on $count parts of the widget" else "", style = MaterialTheme.typography.bodyMedium, color = c.onErrorContainer)
+            }
+        }
+        Text("Keep it only if you recognize every one. Phone and message taps only open the dialer or message screen; nothing is sent until you press the button there.", style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer)
+    }
+}
+
+/** A short name for what a tap does and the full destination, for [TapWarning]. */
+private fun describeTap(ctx: android.content.Context, spec: String): Pair<String, String> = when {
+    spec.startsWith("url:") -> "Opens a web page" to spec.drop(4).let { u -> (runCatching { android.net.Uri.parse(u).host }.getOrNull()?.let { "$it\n" } ?: "") + u }
+    spec.startsWith("tel:") -> "Opens the phone dialer with" to spec.drop(4)
+    spec.startsWith("sms:") -> "Opens a new message to" to spec.drop(4)
+    else -> "Opens an app" to spec.drop(4).let { pkg ->
+        runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString() + "  ($pkg)" }.getOrDefault("$pkg (not installed on this phone)")
     }
 }
