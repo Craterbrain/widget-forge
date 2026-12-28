@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-/** One widget of a kit: which design, in which colorway, and where it sits on the mock phone (centre x, top y, width; fractions). */
+/** One widget of a kit: which design, in which colorway, and where it sits on the mock phone (center x, top y, width; fractions). */
 class KitWidget(val template: String, val colorway: String?, val x: Float, val y: Float, val w: Float, val values: Map<String, String>)
 
 /**
@@ -99,7 +99,7 @@ object Kits {
 
     fun get(ctx: Context, id: String) = all(ctx).firstOrNull { it.id == id }
 
-    /** "Title, by Artist (licence)" for a photograph or artwork used as a wallpaper, from the bundled credits; null if there is none. */
+    /** "Title, by Artist (license)" for a photograph or artwork used as a wallpaper, from the bundled credits; null if there is none. */
     fun credit(ctx: Context, k: Kit): String? = runCatching {
         val key = k.wallpaper!!.substringAfterLast('/').removeSuffix(".jpg")
         val o = org.json.JSONObject(ctx.assets.open("wallpapers/CREDITS.json").bufferedReader().use { it.readText() }).getJSONObject(key)

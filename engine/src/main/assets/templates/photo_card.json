@@ -114,7 +114,7 @@
    "id": "quote",
    "type": "text",
    "label": "Words",
-   "default": "golden hour\nis my favourite"
+   "default": "golden hour\nis my favorite"
   }
  ],
  "layers": [

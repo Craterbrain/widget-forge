@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Theme kits: a wallpaper, a set of widgets placed on a phone, and an icon style that go together. Writes app/src/main/assets/kits.json.
-Layout: each widget is (template, colorway, centre x, top y, width), all fractions of the phone mock; a medium is 2.27x wide as tall, a small is square.
+Layout: each widget is (template, colorway, center x, top y, width), all fractions of the phone mock; a medium is 2.27x wide as tall, a small is square.
 
 Color: the icon color is not picked by eye. It is derived from the wallpaper itself:
   1. the wallpaper's own hue (chroma-weighted mean, in OKLCH) under the icon rows and dock;
   2. a hue harmony of that hue: `complement` (opposite, the strongest pop), `split` (two hues either side of the opposite, a softer pop),
-     `analogous` (neighbours, calm), at a chroma that suits the mood (pastel is low, "dopamine" is high);
+     `analogous` (neighbors, calm), at a chroma that suits the mood (pastel is low, "dopamine" is high);
   3. the lightness (searched in OKLCH) at which the icon, as the app will draw it, clears 3:1 against the darkest and the lightest spot it sits on (WCAG 1.4.11).
 The rest of the screen follows the 60-30-10 idea: a quiet wallpaper, supporting widgets, and the accent kept to the icons and small details."""
 import json, os, sys, colorsys

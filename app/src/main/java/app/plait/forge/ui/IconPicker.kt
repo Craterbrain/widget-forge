@@ -43,7 +43,7 @@ object InstalledApps {
     }
 }
 
-/** An icon from the catalogue (or an app's own icon, for `app:<package>`) in [color], drawn by the same code a widget uses. */
+/** An icon from the catalog (or an app's own icon, for `app:<package>`) in [color], drawn by the same code a widget uses. */
 @Composable
 fun IconGlyph(icon: String, color: Color, modifier: Modifier = Modifier, weight: Float = 1f) {
     val ctx = LocalContext.current
@@ -56,7 +56,7 @@ fun IconGlyph(icon: String, color: Color, modifier: Modifier = Modifier, weight:
     }
 }
 
-/** Pick an icon: catalogue styles with a search box, or one of the phone's apps. */
+/** Pick an icon: catalog styles with a search box, or one of the phone's apps. */
 @Composable
 fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, startTab: String? = null, showApps: Boolean = true, onPick: (String) -> Unit) {
     val ctx = LocalContext.current

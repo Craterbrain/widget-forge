@@ -4,7 +4,7 @@ Use schema 1 and only the fields below. Choose a short name. Size is "small" (sq
 
 Always include palette with six #RRGGBB colors named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
 
-layers contains 1 to 40 objects in drawing order, back to front. Each has type and centre x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
+layers contains 1 to 40 objects in drawing order, back to front. Each has type and center x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
 - rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
 - text: text, size, color, font. Use short labels. Live values are written in braces inside the text and update by themselves; see the list of live values below.
 - clock: format, size, color, font. Use "h:mm" for live time, "EEE, MMM d" for a live date, or another short Android date pattern. Up to three clocks. Never hardcode a time or date.

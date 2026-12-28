@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** One line of credit: what, whose, under which licence, and where it came from. */
+/** One line of credit: what, whose, under which license, and where it came from. */
 private class Credit(val title: String, val by: String, val license: String, val source: String)
 
 private class Section(val title: String, val note: String?, val credits: List<Credit>)
@@ -25,7 +25,7 @@ private class Section(val title: String, val note: String?, val credits: List<Cr
 private fun readJson(ctx: android.content.Context, path: String): JSONObject? =
     runCatching { JSONObject(ctx.assets.open(path).bufferedReader().use { it.readText() }) }.getOrNull()
 
-/** Built from the licence files that ship with the assets, so a new icon set or font appears here without anyone remembering to add it. */
+/** Built from the license files that ship with the assets, so a new icon set or font appears here without anyone remembering to add it. */
 private fun sections(ctx: android.content.Context): List<Section> {
     val out = mutableListOf<Section>()
     readJson(ctx, "icons/LICENSES.json")?.let { j ->
@@ -90,10 +90,10 @@ fun CreditsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            item { SectionLabel("Licence notices") }
-            item { LicenseText("MIT licence (Iconoir, Phosphor)", MIT) }
-            item { LicenseText("Apache licence 2.0 (Material Symbols, Compose)", "Licensed under the Apache License, Version 2.0. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 . Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.") }
-            item { LicenseText("SIL Open Font License 1.1 (fonts)", "The fonts may be used, studied, copied, merged, embedded, modified, redistributed and sold, as long as the fonts are not sold by themselves and their copyright and licence notices stay with them. Full text: https://openfontlicense.org") }
+            item { SectionLabel("License notices") }
+            item { LicenseText("MIT license (Iconoir, Phosphor)", MIT) }
+            item { LicenseText("Apache license 2.0 (Material Symbols, Compose)", "Licensed under the Apache License, Version 2.0. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 . Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.") }
+            item { LicenseText("SIL Open Font License 1.1 (fonts)", "The fonts may be used, studied, copied, merged, embedded, modified, redistributed and sold, as long as the fonts are not sold by themselves and their copyright and license notices stay with them. Full text: https://openfontlicense.org") }
         }
     }
 }

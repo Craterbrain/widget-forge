@@ -76,7 +76,7 @@ class KwgtImportTest {
         assertEquals(3, r.notes.count { it.level == KwgtImport.Level.SKIPPED })
     }
 
-    @Test fun groupsAreCentredAsABlock() {
+    @Test fun groupsAreCenteredAsABlock() {
         // two children both offset -100 sideways inside one overlap: the block is placed by its middle, so both land on the group's offset
         val r = import("""{"internal_type":"OverlapLayerModule","position_offset_x":0,"viewgroup_items":[
             {"internal_type":"ShapeModule","shape_type":"CIRCLE","shape_width":40,"position_offset_x":-100},
@@ -195,7 +195,7 @@ class KwgtImportMoreTest {
         assertEquals(12, r.template.layers.filterIsInstance<Layer.Ticks>().single().count)
     }
 
-    @Test fun materialNamesBecomeIconsWhenOurCatalogueHasThem() {
+    @Test fun materialNamesBecomeIconsWhenOurCatalogHasThem() {
         val has = { id: String -> id == "material-fill:skip_next" }
         val ok = import("""{"internal_type":"FontIconModule","icon_icon":"skip_next","icon_size":30}""", hasIcon = has).template.layers.single() as Layer.Icon
         assertEquals("material-fill:skip_next", ok.icon)
@@ -220,7 +220,7 @@ class IconSpecTest {
         assertFalse(v.valid("act:nuke")); assertFalse(v.valid("tel:abc")); assertFalse(v.valid("url:javascript:alert(1)")); assertFalse(v.valid("url:file:///etc/passwd")); assertFalse(v.valid("content://x")); assertFalse(v.valid(""))
     }
 
-    @Test fun theBundledCatalogueIsWellFormed() {
+    @Test fun theBundledCatalogIsWellFormed() {
         val dir = java.io.File("src/main/assets/icons")
         val sets = dir.listFiles { f -> f.name.endsWith(".json") && f.name != "LICENSES.json" }!!
         assertTrue("fifteen icon sets", sets.size >= 15)

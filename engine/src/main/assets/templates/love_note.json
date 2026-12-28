@@ -109,7 +109,7 @@
    "id": "note",
    "type": "text",
    "label": "Your note",
-   "default": "you're my favourite\nperson ever"
+   "default": "you're my favorite\nperson ever"
   }
  ],
  "layers": [

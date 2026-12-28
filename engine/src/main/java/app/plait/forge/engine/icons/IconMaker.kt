@@ -102,7 +102,7 @@ object IconMaker {
         }
     }
 
-    /** A catalogue glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
+    /** A catalog glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
     fun renderGlyph(ctx: Context, glyph: String, style: Style, size: Int = 288, pick: Int = 0): Bitmap {
         if (style.look == Look.CUSTOM) return IconRecipes.render(ctx, style, glyph, null, size, pick)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)

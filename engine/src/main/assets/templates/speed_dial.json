@@ -114,7 +114,7 @@
    "id": "who",
    "type": "text",
    "label": "Name",
-   "default": "Mum"
+   "default": "Mom"
   },
   {
    "id": "phone",

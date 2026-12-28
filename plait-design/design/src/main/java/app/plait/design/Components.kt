@@ -50,11 +50,11 @@ import androidx.compose.ui.unit.dp
  * The building blocks of the unified look. Rules they keep, so a screen made of them follows the system without thought:
  *   - depth is tone (surface < surfaceContainer < ...High < ...Highest), not outlines; a hairline only separates rows in a group
  *   - the accent (primary) is solid on the one action and on what is switched on; a selection is a tint
- *   - every system icon sits on a tonal tile (primaryContainer / onPrimaryContainer); colour beyond that means a state
+ *   - every system icon sits on a tonal tile (primaryContainer / onPrimaryContainer); color beyond that means a state
  *   - touch targets are at least 48 dp tall, text at least 12 sp
  */
 
-/** An icon from [PlaitIcon] in the current content colour. */
+/** An icon from [PlaitIcon] in the current content color. */
 @Composable
 fun PlaitIcon(
     @DrawableRes icon: Int,
@@ -223,7 +223,7 @@ fun SwitchRow(
     trailing = { PlaitSwitch(checked, onCheckedChange) },
 )
 
-/** The switch: primary when on, an outlined thumb when off (so the off state reads without colour). */
+/** The switch: primary when on, an outlined thumb when off (so the off state reads without color). */
 @Composable
 fun PlaitSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
@@ -268,7 +268,7 @@ fun PlaitFact(label: String, value: String, modifier: Modifier = Modifier, small
             fontFamily = FontFamily.Monospace)
     }
 
-/** A card that says something about a state (a problem, a warning, good news): a tint of the state colour over the surface, text stays readable. */
+/** A card that says something about a state (a problem, a warning, good news): a tint of the state color over the surface, text stays readable. */
 @Composable
 fun NoticeCard(tone: Tone, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -287,7 +287,7 @@ fun NoticeCard(tone: Tone, modifier: Modifier = Modifier, content: @Composable C
 
 enum class Tone { Neutral, Success, Warning, Danger, Accent }
 
-/** A small status label: Permissive, Restricted, Denied, Protected. Tinted, never a solid colour. */
+/** A small status label: Permissive, Restricted, Denied, Protected. Tinted, never a solid color. */
 @Composable
 fun StateChip(text: String, tone: Tone, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
@@ -306,7 +306,7 @@ fun StateChip(text: String, tone: Tone, modifier: Modifier = Modifier) {
     )
 }
 
-/** A filter chip: selected is a tint of the accent with an accent label, not a second solid colour. */
+/** A filter chip: selected is a tint of the accent with an accent label, not a second solid color. */
 @Composable
 fun PlaitFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme

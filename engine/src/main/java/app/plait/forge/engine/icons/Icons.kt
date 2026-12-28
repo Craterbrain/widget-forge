@@ -7,7 +7,7 @@ import androidx.core.graphics.PathParser
 import org.json.JSONObject
 
 /**
- * The bundled icon catalogue: several open icon sets as path data (`assets/icons/<set>.json`, built by `tools/make_icons.py`).
+ * The bundled icon catalog: several open icon sets as path data (`assets/icons/<set>.json`, built by `tools/make_icons.py`).
  * An icon id is `set:name`. Outline sets are drawn as a line, the others as a fill.
  */
 object Icons {
@@ -80,7 +80,7 @@ object Icons {
 
     fun exists(ctx: Context, icon: String): Boolean = split(icon).let { (s, n) -> set(ctx, s)?.paths?.containsKey(n) == true }
 
-    /** Draws [icon] centred at ([cx], [cy]) in a square of [box] px, in [color]; [weight] scales an outline set's line. Returns false if it is not in the catalogue. */
+    /** Draws [icon] centered at ([cx], [cy]) in a square of [box] px, in [color]; [weight] scales an outline set's line. Returns false if it is not in the catalog. */
     fun draw(ctx: Context, c: Canvas, icon: String, cx: Float, cy: Float, box: Float, color: Int, weight: Float = 1f): Boolean {
         val (setId, name) = split(icon)
         if (setId == EMOJI) {

@@ -70,7 +70,7 @@ object Monet {
 
     fun parseSeed(id: String): Int? = id.removePrefix(SEED_PREFIX).removePrefix("#").toIntOrNull(16)?.let { it or (0xFF shl 24) }
 
-    /** Five families from one color: its hue at a lively strength, a quiet cousin, a hue 60 degrees round, and two near-greys with a hint of it. */
+    /** Five families from one color: its hue at a lively strength, a quiet cousin, a hue 60 degrees round, and two near-grays with a hint of it. */
     fun fromSeed(seed: Int): Tones {
         val lch = toOklch(seed)
         val hue = lch[2]
@@ -101,11 +101,11 @@ object Monet {
 /**
  * Recolors a design made of arbitrary colors (an imported KWGT widget) into Monet, keeping what made it work:
  * how light each color is, so text stays readable on whatever it sat on, and which colors were the same hue.
- * Greys go to the neutral tones; the most used hue goes to accent 1, the next to accent 3, then accent 2.
+ * Grays go to the neutral tones; the most used hue goes to accent 1, the next to accent 3, then accent 2.
  */
 object Recolor {
-    /** Chroma under which a color counts as grey. */
-    private const val GREY = 0.035f
+    /** Chroma under which a color counts as gray. */
+    private const val GRAY = 0.035f
 
     fun palette(tpl: Template, tones: Tones): Map<String, Int> {
         val use = HashMap<String, Int>()
@@ -114,7 +114,7 @@ object Recolor {
         // group chromatic colors by hue, most used first
         data class C(val role: String, val argb: Int, val lch: FloatArray)
         val all = originals.map { (role, argb) -> C(role, argb, toOklch(argb)) }
-        val chromatic = all.filter { it.lch[1] >= GREY }
+        val chromatic = all.filter { it.lch[1] >= GRAY }
         val groups = mutableListOf<MutableList<C>>()
         for (c in chromatic.sortedByDescending { use["@" + it.role] ?: 0 }) {
             val g = groups.firstOrNull { grp -> hueDistance(grp.first().lch[2], c.lch[2]) < 30f }
@@ -125,7 +125,7 @@ object Recolor {
         groups.forEachIndexed { i, g -> g.forEach { familyOf[it.role] = order[min(i, order.size - 1)] } }
         return all.associate { c ->
             val tone = lToTone(c.lch[0])
-            val family = if (c.lch[1] < GREY) Monet.N1 else familyOf[c.role] ?: Monet.A1
+            val family = if (c.lch[1] < GRAY) Monet.N1 else familyOf[c.role] ?: Monet.A1
             val target = tones.at(family, tone)
             c.role to ((c.argb and 0xFF000000.toInt()) or (target and 0x00FFFFFF)) // keep the original transparency
         }

@@ -49,7 +49,7 @@ object KwgtImport {
         return out
     }
 
-    /** [hasIcon] says whether the icon catalogue has an id (`material-fill:skip_next`); an icon it lacks is left out and reported. */
+    /** [hasIcon] says whether the icon catalog has an id (`material-fill:skip_next`); an icon it lacks is left out and reported. */
     fun import(bytes: ByteArray, fallbackName: String = "Imported widget", hasIcon: (String) -> Boolean = { true }): Result {
         val files = readZip(bytes)
         val json = files["preset.json"] ?: throw Failure("That doesn't look like a KWGT widget (no preset.json).")
@@ -206,7 +206,7 @@ object KwgtImport {
             }
             for ((it, k) in items) {
                 var ox = off(k, "position_offset_x", eff); var oy = off(k, "position_offset_y", eff)
-                // padding pushes a module in from the edge it is anchored to; on the centre that is half of it the other way
+                // padding pushes a module in from the edge it is anchored to; on the center that is half of it the other way
                 ox += (pad(k, "left", eff) - pad(k, "right", eff)) / 2; oy += (pad(k, "top", eff) - pad(k, "bottom", eff)) / 2
                 val anchor = k.optString("position_anchor")
                 if (root && anchor.isNotEmpty() && anchor != "CENTER") {
@@ -217,20 +217,20 @@ object KwgtImport {
                 }
                 it.parts.forEach { p -> parts += p.shift(ox, oy) }
             }
-            if (root) return Item(parts, W, H) // the canvas is the root: positions stay relative to its centre
+            if (root) return Item(parts, W, H) // the canvas is the root: positions stay relative to its center
             if (spinning != null) {
-                // a turning container keeps its own origin as the pivot; nothing is re-centred
+                // a turning container keeps its own origin as the pivot; nothing is re-centered
                 val turned = parts.map { if (it.spin.isEmpty()) it.copy(spin = spinning.first, spinOff = it.spinOff + spinning.second, pvx = 0f, pvy = 0f) else it }
                 return Item(turned, boxW(parts), boxH(parts))
             }
-            return centred(parts)
+            return centered(parts)
         }
 
         private fun boxW(p: List<Part>) = p.maxOf { it.dx + it.bw / 2 } - p.minOf { it.dx - it.bw / 2 }
         private fun boxH(p: List<Part>) = p.maxOf { it.dy + it.bh / 2 } - p.minOf { it.dy - it.bh / 2 }
 
         /** A group is as big as its contents and is placed by its middle: the offsets inside only matter relative to each other. */
-        private fun centred(parts: List<Part>): Item {
+        private fun centered(parts: List<Part>): Item {
             val l = parts.minOf { it.dx - it.bw / 2 }; val r = parts.maxOf { it.dx + it.bw / 2 }
             val t = parts.minOf { it.dy - it.bh / 2 }; val b = parts.maxOf { it.dy + it.bh / 2 }
             val cx = (l + r) / 2; val cy = (t + b) / 2
@@ -430,7 +430,7 @@ object KwgtImport {
             return pick
         }
 
-        /** Convert a positioned part (px from the canvas centre) to a layer in canvas fractions. */
+        /** Convert a positioned part (px from the canvas center) to a layer in canvas fractions. */
         fun toLayer(p: Part): Layer {
             val x = 0.5f + p.dx / W; val y = 0.5f + p.dy / H
             return when (val k = p.kind) {

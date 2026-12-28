@@ -60,11 +60,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * The controls apps used to take straight from Material, each with its own colours. Every pair here is a role and its
+ * The controls apps used to take straight from Material, each with its own colors. Every pair here is a role and its
  * on-role, so it stays readable for any wallpaper; tools/contrast.py checks that on the emulator.
  */
 
-/** A count on an icon (unread, missed): the accent with its own text colour. Nothing at 0, "99+" past 99. */
+/** A count on an icon (unread, missed): the accent with its own text color. Nothing at 0, "99+" past 99. */
 @Composable
 fun PlaitBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
@@ -102,12 +102,12 @@ fun PlaitActionTile(
     }
 }
 
-/** A quiet icon action inside a row or a card (remove, clear): no tile, in the second-line colour. */
+/** A quiet icon action inside a row or a card (remove, clear): no tile, in the second-line color. */
 @Composable
 fun PlaitIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
     IconButton(onClick, modifier) { PlaitIcon(icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
 
-/** A confirmation. [confirm] says what happens ("Remove", not "OK"); [destructive] colours it as an error. */
+/** A confirmation. [confirm] says what happens ("Remove", not "OK"); [destructive] colors it as an error. */
 @Composable
 fun PlaitDialog(
     title: String,
@@ -164,7 +164,7 @@ fun PlaitTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     destructive: Boolean = false, flush: Boolean = false) {
     val c = MaterialTheme.colorScheme
     if (flush) {
-        // Not a TextButton: that centres a short label in its minimum width, which would indent it
+        // Not a TextButton: that centers a short label in its minimum width, which would indent it
         Box(modifier.heightIn(min = 48.dp).clickable(enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.CenterStart) {
             Text(text, style = MaterialTheme.typography.labelLarge,
                 color = when { !enabled -> c.onSurface.copy(alpha = 0.38f); destructive -> c.error; else -> c.primary })
@@ -247,7 +247,7 @@ fun PlaitMenuItem(text: String, onClick: () -> Unit, @DrawableRes icon: Int? = n
     )
 }
 
-/** A field to type in. [error] replaces [help] and turns the outline to the error colour. */
+/** A field to type in. [error] replaces [help] and turns the outline to the error color. */
 @Composable
 fun PlaitTextField(
     value: String,

@@ -1,6 +1,6 @@
 # Third-party material in Widget Forge
 
-| What | Where | Licence |
+| What | Where | License |
 |---|---|---|
 | Iconoir icons (outline, solid) | `engine/src/main/assets/icons/iconoir*.json` | MIT, (c) 2021 Luca Burgio, https://github.com/iconoir-icons/iconoir |
 | Phosphor icons (regular, fill) | `.../phosphor*.json` | MIT, (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |
@@ -21,6 +21,6 @@
 | Pop-out sample cut-out | `engine/src/main/assets/samples/cutout.png` | public domain: NASA's photograph of Buzz Aldrin on the Moon (Apollo 11), cut out with the app's own model |
 | Emoji in designs | drawn by the phone's own emoji font | not bundled |
 
-The MIT, Apache and CC BY terms require these notices to ship with the app: the in-app **About and credits** screen (header, info button) lists all of them, built from the licence files in `assets/`.
+The MIT, Apache and CC BY terms require these notices to ship with the app: the in-app **About and credits** screen (header, info button) lists all of them, built from the license files in `assets/`.
 Per-set counts and sources are in `assets/icons/LICENSES.json`. Reference projects read for ideas but not copied: Kuper and Blueprint (CC BY-SA 4.0),
 the unofficial KWGT docs (MIT), and the KWGT collections used only as local test data (`refs/`, git-ignored, never bundled).

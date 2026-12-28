@@ -20,12 +20,12 @@ class YouTubeTest {
         listOf("", "hello", "https://example.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/@someone", "https://www.youtube.com/watch?v=short").forEach { assertNull(it, YouTubeData.parse(it)) }
     }
     @Test fun readsAFeed() {
-        val xml = """<feed><title>x</title><author><name>Pastel &amp; Co</name></author><entry><id>y</id><yt:videoId>abcdefghijk</yt:videoId><title>Cosy &lt;3 day</title></entry><entry><yt:videoId>zzzzzzzzzzz</yt:videoId><title>old</title></entry></feed>"""
-        assertEquals(Triple("abcdefghijk", "Cosy <3 day", "Pastel & Co"), YouTubeData.parseFeed(xml))
+        val xml = """<feed><title>x</title><author><name>Pastel &amp; Co</name></author><entry><id>y</id><yt:videoId>abcdefghijk</yt:videoId><title>Cozy &lt;3 day</title></entry><entry><yt:videoId>zzzzzzzzzzz</yt:videoId><title>old</title></entry></feed>"""
+        assertEquals(Triple("abcdefghijk", "Cozy <3 day", "Pastel & Co"), YouTubeData.parseFeed(xml))
         assertNull(YouTubeData.parseFeed("<feed></feed>"))
     }
     @Test fun wrapsTitlesInTwoLines() {
-        assertEquals("How I plan my week in a\ncosy notebook", YouTubeData.wrapTitle("How I plan my week in a cosy notebook", 24))
+        assertEquals("How I plan my week in a\ncozy notebook", YouTubeData.wrapTitle("How I plan my week in a cozy notebook", 24))
         val long = YouTubeData.wrapTitle("This is a really very long video title that goes on and on and on for a while", 20)
         assertEquals(2, long.split("\n").size); assertTrue(long.endsWith("…"))
     }

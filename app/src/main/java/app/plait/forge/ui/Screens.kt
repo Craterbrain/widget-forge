@@ -297,7 +297,7 @@ private fun MusicAccessBar(lib: Library) {
             .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(ctx, MusicListener::class.java).flattenToString()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text("Your music widget can't see what's playing yet. Tap to allow notification access for Widget Forge.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-        Text("If the switch is greyed out: Settings → Apps → Widget Forge → ⋮ → Allow restricted settings, then try again.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = .8f))
+        Text("If the switch is grayed out: Settings → Apps → Widget Forge → ⋮ → Allow restricted settings, then try again.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = .8f))
     }
 }
 
@@ -335,7 +335,7 @@ private fun UpdateBar() {
     }
 }
 
-/** A grey bar when this phone's launcher cannot take widgets or shortcuts from an app, with the way out. */
+/** A gray bar when this phone's launcher cannot take widgets or shortcuts from an app, with the way out. */
 @Composable
 private fun LauncherBar(onHelp: () -> Unit) {
     val ctx = LocalContext.current

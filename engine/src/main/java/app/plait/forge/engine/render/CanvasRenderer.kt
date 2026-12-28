@@ -21,7 +21,7 @@ object CanvasRenderer {
         return bmp
     }
 
-    /** The box the design occupies in a [w] x [h] canvas: the largest centred box of the design's shape. Never stretched, so a widget of another shape shows margins. */
+    /** The box the design occupies in a [w] x [h] canvas: the largest centered box of the design's shape. Never stretched, so a widget of another shape shows margins. */
     fun designBox(t: Template, w: Int, h: Int): RectF {
         val a = t.shapeAspect
         val bw = minOf(w.toFloat(), h * a); val bh = bw / a
@@ -203,7 +203,7 @@ object CanvasRenderer {
         }
         if (id.startsWith("app:")) { Icons.drawApp(ctx, c, id.drop(4), l.x * w, l.y * h, box, (255 * l.alpha).toInt()); return }
         if (!Icons.draw(ctx, c, id, l.x * w, l.y * h, box, color, l.weight)) {
-            // an icon the catalogue no longer has: a small outline square, so the gap is visible and findable
+            // an icon the catalog no longer has: a small outline square, so the gap is visible and findable
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = box * 0.06f; this.color = color }
             c.drawRoundRect(l.x * w - box / 3, l.y * h - box / 3, l.x * w + box / 3, l.y * h + box / 3, box * .1f, box * .1f, p)
         }
@@ -267,7 +267,7 @@ object CanvasRenderer {
         val bmp = Assets.photo(file, maxOf(rect.width(), rect.height()).toInt().coerceAtLeast(64), ctx)
         c.save(); c.clipPath(path)
         if (bmp != null) {
-            // centre-crop to fill, or fit inside the box for a cut-out
+            // center-crop to fill, or fit inside the box for a cut-out
             val s = if (l.fit == "contain") minOf(rect.width() / bmp.width, rect.height() / bmp.height) else maxOf(rect.width() / bmp.width, rect.height() / bmp.height)
             val dw = bmp.width * s; val dh = bmp.height * s
             val dst = RectF(rect.centerX() - dw / 2, rect.centerY() - dh / 2, rect.centerX() + dw / 2, rect.centerY() + dh / 2)

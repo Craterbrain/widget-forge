@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Import chosen Linux Mint backgrounds into engine/src/main/assets/wallpapers and record who made each one, and under which licence.
+"""Import chosen Linux Mint backgrounds into engine/src/main/assets/wallpapers and record who made each one, and under which license.
 
-Mint's photos come from many photographers, each with their own licence, listed in the `Credits` file of every mint-backgrounds-<codename> package
+Mint's photos come from many photographers, each with their own license, listed in the `Credits` file of every mint-backgrounds-<codename> package
 (http://packages.linuxmint.com/pool/main/m/). Only CC0 and CC BY (no share-alike, no non-commercial, no no-derivatives) photographs are taken; Unsplash-licensed,
 "All rights reserved", CC BY-NC-ND and CC BY-SA ones are left out. Nothing with a Mint or distro logo.
 Needs a clone of github.com/rt2yrru/linux_mint_wallpaper at refs/linux_mint_wallpaper (or MINT_REPO). Run: python3 tools/import_mint.py"""
@@ -10,7 +10,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.environ.get("MINT_REPO", os.path.join(ROOT, "refs/linux_mint_wallpaper"))
 OUT = os.path.join(ROOT, "engine/src/main/assets/wallpapers")
-# (release folder, package codename, file, title, artist, licence, link)
+# (release folder, package codename, file, title, artist, license, link)
 PICKS = [
     ("linux_mint_18", "serena", "ajilden_blossom", "Cherry blossom", "Anders Jilden", "CC0", "http://www.andersjilden.com"),
     ("linux_mint_17.3", "rosa", None, None, None, None, None),  # placeholder removed below

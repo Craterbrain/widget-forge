@@ -1,7 +1,7 @@
 package app.plait.forge.engine.icons
 
 /**
- * A clean catalogue glyph for a well-known kind of app, picked from its name and package. Most apps have no themed (monochrome) icon layer, and the
+ * A clean catalog glyph for a well-known kind of app, picked from its name and package. Most apps have no themed (monochrome) icon layer, and the
  * silhouette of a colored one is a blob; a crisp phone, camera or chat glyph reads far better at icon size.
  */
 object GlyphGuess {
@@ -35,6 +35,6 @@ object GlyphGuess {
         "phosphor-fill:shopping-cart" to "shopping-cart", "phosphor-fill:palette" to "artist-palette", "phosphor-fill:clock" to "bell",
     )
 
-    /** The Fluent emoji that stands for a catalogue glyph from [guess] (a phone for the phone app, a camera for the camera), or null. */
+    /** The Fluent emoji that stands for a catalog glyph from [guess] (a phone for the phone app, a camera for the camera), or null. */
     fun emoji(glyph: String): String? = emojis[glyph]?.let { "emoji:$it" }
 }

@@ -128,7 +128,7 @@ fun FontRow(current: String, t: Template, onPick: (String) -> Unit, onAdd: () ->
 
 @Composable
 fun AlignRow(current: Align, onPick: (Align) -> Unit) =
-    PlaitSegmented(listOf("Left", "Centre", "Right"), current.ordinal, { onPick(Align.entries[it]) })
+    PlaitSegmented(listOf("Left", "Center", "Right"), current.ordinal, { onPick(Align.entries[it]) })
 
 /** The controls for the selected layer. [edit] replaces layer [index] with what the lambda returns, merging fast changes into one undo step. */
 @Composable

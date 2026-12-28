@@ -117,7 +117,7 @@ fun PlaitStripIcon(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
 @Composable
 fun PlaitPageBar(actions: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier, insetBottom: Boolean = false, fab: @Composable () -> Unit) {
     // A bar of its own (the bottom bar's surface), so the page's list ends at its edge instead of running under the actions.
-    // 40 dp tile + 4 + 16 dp label = 60 dp, centred with the 56 dp FAB in a 76 dp bar.
+    // 40 dp tile + 4 + 16 dp label = 60 dp, centered with the 56 dp FAB in a 76 dp bar.
     Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)
         .then(if (insetBottom) Modifier.navigationBarsPadding() else Modifier)) {
         Row(modifier.fillMaxWidth().height(76.dp).padding(start = 8.dp, end = 16.dp),

@@ -6,7 +6,7 @@ import androidx.core.graphics.ColorUtils
 import app.plait.forge.engine.render.CanvasRenderer
 import app.plait.forge.engine.spec.ShapeKind
 
-/** Catalogue paths, adaptive glyphs and tile shapes all feed the same alpha-mask renderer. */
+/** Catalog paths, adaptive glyphs and tile shapes all feed the same alpha-mask renderer. */
 object Jelly {
     private data class TileKey(val size: Int, val color: Int, val shape: ShapeKind, val finish: Backdrop)
     private val tiles = object : android.util.LruCache<TileKey, Bitmap>(4 * 1024 * 1024) {
@@ -170,14 +170,14 @@ object Jelly {
         return b
     }
 
-    /** Jelly is juicy: push the saturation up (greys stay grey-ish) and keep it from going dark or washed out. */
+    /** Jelly is juicy: push the saturation up (grays stay gray-ish) and keep it from going dark or washed out. */
     private fun vivid(c: Int): Int {
         val hsv = FloatArray(3); Color.colorToHSV(c, hsv)
         hsv[1] = (hsv[1] * 1.9f + 0.05f).coerceAtMost(0.95f); hsv[2] = hsv[2].coerceIn(0.72f, 0.98f)
         return Color.HSVToColor(hsv)
     }
 
-    /** Same hue, deeper and richer (not greyer): value down by [f], saturation up. */
+    /** Same hue, deeper and richer (not grayer): value down by [f], saturation up. */
     private fun shade(c: Int, f: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[1] = (h[1] * 1.15f).coerceAtMost(1f); h[2] *= f; return Color.HSVToColor(h) }
     /** Same hue, lighter and softer: towards white by [t] but keeping some of the color. */
     private fun lighter(c: Int, t: Float): Int { val h = FloatArray(3); Color.colorToHSV(c, h); h[1] = h[1] * (1f - t * 0.75f); h[2] = h[2] + (1f - h[2]) * t; return Color.HSVToColor(h) }

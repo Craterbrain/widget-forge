@@ -68,7 +68,7 @@ sealed interface Layer {
         val sweep: Float = 360f,
         /** `hour` or `minute`: turn with the clock (an analog hand), about the pivot. [rotate] is added to it. */
         val spin: String = "",
-        /** Where it turns, as canvas fractions; negative means its own centre. */
+        /** Where it turns, as canvas fractions; negative means its own center. */
         val pivotX: Float = -1f, val pivotY: Float = -1f,
         override val tap: String = "", override val motion: String = "",
     ) : Layer { override fun at(x: Float, y: Float) = copy(x = x, y = y) }
@@ -92,7 +92,7 @@ sealed interface Layer {
     }
 
     /**
-     * An icon from the bundled catalogue (`set:name`, e.g. `iconoir:heart`, `phosphor-fill:cat`, `material:alarm`), or `app:<package>` for an
+     * An icon from the bundled catalog (`set:name`, e.g. `iconoir:heart`, `phosphor-fill:cat`, `material:alarm`), or `app:<package>` for an
      * installed app's own icon. [icon] may name a variable (`material:{battery_icon}`) so it changes with the phone. A square of [size] x the
      * canvas height. [weight] scales the line of an outline set. [style] stores the glyph and
      * background finishes using [app.plait.forge.engine.icons.JellyStyle.key].
@@ -144,7 +144,7 @@ data class Template(
     val colorways: Map<String, Map<String, Int>> = emptyMap(),
     val params: List<Param> = emptyList(),
     val font: String = DEFAULT_FONT,
-    /** Width / height the design was made for. When set, a widget shows the design at this shape, centred, whatever its size. */
+    /** Width / height the design was made for. When set, a widget shows the design at this shape, centered, whatever its size. */
     val designAspect: Float? = null,
     /** The design's own folder (imported fonts and pictures). Set by [app.plait.forge.engine.Library]; not part of the JSON. */
     val dir: String? = null,
@@ -155,7 +155,7 @@ data class Template(
     /** Animate only while this variable is `1` (a record that spins only while music plays); empty to always animate. */
     val animateWhen: String = "",
 ) {
-    /** The shape the design is drawn in: its own, or its size class's (a medium is wider than tall). A widget of another shape shows it centred at this shape, never stretched. */
+    /** The shape the design is drawn in: its own, or its size class's (a medium is wider than tall). A widget of another shape shows it centered at this shape, never stretched. */
     val shapeAspect: Float get() = designAspect ?: (size.defaultWidthDp.toFloat() / size.defaultHeightDp)
 
     /** Clock layers a widget hands to native TextClocks: only in a system face, see [Fonts]. */

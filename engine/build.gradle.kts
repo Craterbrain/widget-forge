@@ -10,7 +10,7 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core:1.20.0")   // PathParser for the icon catalogue's SVG paths
+    implementation("androidx.core:core:1.20.0")   // PathParser for the icon catalog's SVG paths
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")   // runs the subject-cutout model (MIT). NOT newer: 1.32 starts a Microsoft telemetry client (device id, system info) at launch; 1.22 has none
     implementation("androidx.compose.remote:remote-creation-android:1.0.0-alpha26")   // writes the documents Android 16 launchers play by themselves (a smooth spinning record); alpha, so pinned
     testImplementation("junit:junit:4.13.2")

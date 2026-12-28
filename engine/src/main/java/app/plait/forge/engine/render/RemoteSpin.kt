@@ -72,7 +72,7 @@ object RemoteSpin {
         }
 
         val rc = WidgetsProfileWriterV6.createWriter(CreationDisplayInfo(w, h, dm.densityDpi), t.name, RcPlatformProfiles.WIDGETS_V6) as RemoteComposeWriterAndroid
-        // if the launcher shows the document in a box of another shape (mid-resize), scale it to fit and centre it: never stretch it
+        // if the launcher shows the document in a box of another shape (mid-resize), scale it to fit and center it: never stretch it
         rc.setRootContentBehavior(RootContentBehavior.NONE, RootContentBehavior.ALIGNMENT_CENTER, RootContentBehavior.SIZING_SCALE, RootContentBehavior.SCALE_FIT)
         val taps = WidgetViews.tapTargets(ctx, t, size, input.vars)
         rc.root(RemoteComposeWriterInterface {

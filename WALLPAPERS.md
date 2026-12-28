@@ -8,7 +8,7 @@ Current set (12): Van Gogh Roses and Irises, Manet Peonies, La Farge Wild Roses 
 scrolls (moon rabbit, peonies and iris, swallow and wisteria, irises), a peony textile, Korin wisteria fan, butterflies on loquats.
 
 Other sources checked (2026-12-26, from search summaries; confirm per file before use):
-| Source | Licence | Verdict |
+| Source | License | Verdict |
 |---|---|---|
 | Arch Linux wallpapers | CC0 | usable, but tech-looking |
 | GNU Project wallpapers | CC0 / CC BY-SA, per image | per-image check |
@@ -17,19 +17,19 @@ Other sources checked (2026-12-26, from search summaries; confirm per file befor
 | CachyOS wallpapers (on this machine) | package says GPL-1.0-only | not for redistribution in an app; dark, techy |
 | Linux distro sets generally | mixed | landscapes and logos; few that suit pastel/girly, so only as filler |
 | Wikimedia Commons | per file | usable per file, slow to curate |
-| Unsplash/Pexels | their own licences (not CC0), no redistribution as a collection | do not bundle |
+| Unsplash/Pexels | their own licenses (not CC0), no redistribution as a collection | do not bundle |
 
-Also planned (no licence question at all): **generated wallpapers**, soft mesh/aura gradients drawn from the colorways.
+Also planned (no license question at all): **generated wallpapers**, soft mesh/aura gradients drawn from the colorways.
 
 ## Also checked (2026-12-26, on the user's suggestion)
-- **Noctax/Noctax-Wallpapers**: repo licence is MIT, 181 images (589 MB) of anime, games, landscapes the owner "regularly uses". MIT on the repo does
+- **Noctax/Noctax-Wallpapers**: repo license is MIT, 181 images (589 MB) of anime, games, landscapes the owner "regularly uses". MIT on the repo does
   not clear the copyright of the artwork inside it (no per-image author or source), so **not bundled**. Fine to browse for ideas.
 - **rt2yrru/linux_mint_wallpaper**: shell scripts and URL lists that fetch Linux Mint's own artwork packages (`linux_mint_10`...). Mint's
-  backgrounds carry per-image licences (mostly CC BY / CC BY-SA photographs) in each package's `copyright` file. Usable only after reading those, with
+  backgrounds carry per-image licenses (mostly CC BY / CC BY-SA photographs) in each package's `copyright` file. Usable only after reading those, with
   attribution; mostly nature photos, not this app's look. Not bundled.
 
 ## Linux Mint photographs (2026-12-27)
 Imported with `tools/import_mint.py`: 12 photographs (11 CC0, 1 CC BY 4.0) including **Anders Jilden's cherry blossom** (CC0, Mint 18 "Serena"), chosen from the 33 usable
-photos that survived a licence filter. Mint's repository-wide licence is GPL-3 for the *package*; each photo has its own licence in the package's `Credits` file, and those
+photos that survived a license filter. Mint's repository-wide license is GPL-3 for the *package*; each photo has its own license in the package's `Credits` file, and those
 are what count. Taken: CC0 and CC BY (no share-alike, no non-commercial, no no-derivatives). Left out: Unsplash License (not for bundling in a collection), "All rights
 reserved", CC BY-NC-ND (Jan Kaluza's blossoms), CC BY-SA, and anything with a Mint or distro logo. Shown in the app's Walls tab and credited on the credits screen.

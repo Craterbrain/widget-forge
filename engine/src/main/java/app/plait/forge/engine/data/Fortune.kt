@@ -16,7 +16,7 @@ object Fortune {
         "A door you forgot about is still open.", "Drink some water and start again.", "Your laugh is today's good luck.",
         "Courage looks like a tiny step.", "Let someone help you.", "Good news is closer than it feels.",
         "You're growing, even when it's quiet.", "Pick the brave option, softly.", "Notice three good things before bed.",
-        "A little patience, a lot of reward.", "Today is a clean page.", "You are someone's favourite person.",
+        "A little patience, a lot of reward.", "Today is a clean page.", "You are someone's favorite person.",
         "Follow the song that's stuck in your head.", "Finish one thing and be proud of it.", "Your timing is better than you think.",
         "Take the photo. Keep the moment.", "Love arrives in ordinary clothes.", "Bake it, write it, draw it, share it.",
         "Rest is part of the plan.", "A hello can start something great.", "You can begin again at any hour.",
@@ -31,7 +31,7 @@ object Fortune {
         "Put your phone down and look around.", "You're loved more than you know.",
     )
     private val COLORS = listOf("pink", "lilac", "butter yellow", "mint", "peach", "sky blue", "cherry red", "silver", "coral", "lavender", "sage", "rose gold")
-    private val MOODS = listOf("Dreamy" to "🌙", "Glowing" to "✨", "Playful" to "🎀", "Calm" to "🫧", "Bold" to "🔥", "Cosy" to "🧸", "Sparkly" to "💫", "Sweet" to "🍓", "Free" to "🦋", "Bright" to "🌼")
+    private val MOODS = listOf("Dreamy" to "🌙", "Glowing" to "✨", "Playful" to "🎀", "Calm" to "🫧", "Bold" to "🔥", "Cozy" to "🧸", "Sparkly" to "💫", "Sweet" to "🍓", "Free" to "🦋", "Bright" to "🌼")
 
     /** Breaks [s] at spaces into lines of about [width] characters, since text layers only break where told to. */
     fun wrap(s: String, width: Int): String {

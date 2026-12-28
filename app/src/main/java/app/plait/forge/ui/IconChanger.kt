@@ -65,7 +65,7 @@ private val SEEDS = listOf(0xFFE0508A, 0xFF8B5CF6, 0xFF3A9E5B, 0xFF3B82F6, 0xFFF
 sealed interface IconSrc {
     /** The app's own glyph, lifted out and restyled. */
     data object App : IconSrc
-    /** A glyph from the catalogue. */
+    /** A glyph from the catalog. */
     data class Glyph(val id: String) : IconSrc
     /** One of the person's own pictures, cropped to a square: [zoom] 1 and up, [dx] and [dy] -1..1 slide the window. */
     data class Photo(val path: String, val zoom: Float = 1f, val dx: Float = 0f, val dy: Float = 0f) : IconSrc

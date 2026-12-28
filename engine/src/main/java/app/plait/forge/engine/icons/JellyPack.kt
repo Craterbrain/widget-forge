@@ -11,7 +11,7 @@ object JellyPack {
     fun count(ctx: Context, setId: String): Int = Icons.set(ctx, setId)?.names?.size ?: 0
 
     /**
-     * Renders every glyph of [setId] as jelly at [size] px into [out] (a zip: `<set>/<name>.png` plus a README with the source licences).
+     * Renders every glyph of [setId] as jelly at [size] px into [out] (a zip: `<set>/<name>.png` plus a README with the source licenses).
      * [colors] are used in turn by glyph name, so one color gives a plain set and several give a mixed one. [progress] gets (done, total);
      * return false from [keepGoing] to stop (the zip is then deleted). Returns the number written.
      */
@@ -30,7 +30,7 @@ object JellyPack {
             }
             z.putNextEntry(ZipEntry("README.txt"))
             z.write(("Jelly versions of the \"${Icons.LABELS[setId] ?: setId}\" icon set, made with Widget Forge.\n" +
-                "The glyph shapes come from the open icon set named in Widget Forge's Credits; keep its licence with any copy you share.\n").toByteArray())
+                "The glyph shapes come from the open icon set named in Widget Forge's Credits; keep its license with any copy you share.\n").toByteArray())
             z.closeEntry()
         }
         if (!keepGoing()) out.delete()

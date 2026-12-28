@@ -83,7 +83,7 @@ object YouTubeData {
         return mapOf("yt_title" to wrapTitle(c.title, 24), "yt_title_wide" to wrapTitle(c.title, 44), "yt_channel" to c.channel, "yt_url" to "https://www.youtube.com/watch?v=${c.id}")
     }
 
-    val SAMPLE = mapOf("yt_title" to "How I plan my week\nin a cosy notebook", "yt_title_wide" to "How I plan my week in a cosy notebook", "yt_channel" to "Pastel Days", "yt_url" to "https://www.youtube.com")
+    val SAMPLE = mapOf("yt_title" to "How I plan my week\nin a cozy notebook", "yt_title_wide" to "How I plan my week in a cozy notebook", "yt_channel" to "Pastel Days", "yt_url" to "https://www.youtube.com")
 
     private fun get(url: String, max: Int = 400_000): ByteArray? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection

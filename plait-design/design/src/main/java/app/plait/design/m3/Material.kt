@@ -35,7 +35,7 @@ import androidx.compose.ui.window.PopupProperties
 /*
  * Material 3's own controls under their own names, with plait-design's look as the default: for a fork with hundreds of
  * call sites (Messages), which takes the look by importing these instead of androidx.compose.material3's. An app of ours
- * uses the Plait* components. A call that passes its own shape or colour still gets that one.
+ * uses the Plait* components. A call that passes its own shape or color still gets that one.
  */
 
 @Composable

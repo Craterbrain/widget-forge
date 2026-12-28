@@ -182,7 +182,7 @@ add("photo_card", "Photo card", "Photos", "large", [
     image("photo", .5, .33, .94, .6, radius=.06, shadow=.01),
     clock("EEEE", .5, .72, .05, "@accent", "quicksand_bold"),
     text("{quote}", .5, .85, .065, "@ink", "playfair_italic")],
-    [dict(id="photo", type="image", label="Photo"), dict(id="quote", type="text", label="Words", default="golden hour\nis my favourite")], radius=0.1)
+    [dict(id="photo", type="image", label="Photo"), dict(id="quote", type="text", label="Words", default="golden hour\nis my favorite")], radius=0.1)
 
 # ---------------- Notes & words ----------------
 add("sticky", "Sticky note", "Notes", "small", [
@@ -284,7 +284,7 @@ add("mirror_frame", "Mirror", "Photos", "small", [
     shape("scallop", .5, .5, .94, .94, "@card", shadow=.02), image("photo", .5, .5, .66, .66, shape="ellipse", border="@accent", borderWidth=.012), text("✨", .8, .2, .1)], [PHOTO()])
 add("love_note", "Love note", "Notes", "medium", [
     glass(.5, .5, .9, .8, .22), shape("heart", .09, .2, .1, .1, "@accent"), shape("heart", .93, .84, .07, .07, "@accent"),
-    text("{note}", .5, .5, .2, "@ink", "caveat")], [dict(id="note", type="text", label="Your note", default="you're my favourite\nperson ever")], base="Lavender")
+    text("{note}", .5, .5, .2, "@ink", "caveat")], [dict(id="note", type="text", label="Your note", default="you're my favorite\nperson ever")], base="Lavender")
 add("retro_tv", "Retro TV", "Photos", "small", [
     rect(.38, .1, .02, .22, "@oncard", .5, rotate=-28), rect(.62, .1, .02, .22, "@oncard", .5, rotate=28),
     rect(.5, .58, .86, .66, "@card", .14, shadow=.02), rect(.4, .58, .56, .5, "@ink", .1), image("photo", .4, .58, .52, .46, radius=.08),
@@ -313,7 +313,7 @@ add("speed_dial", "Speed dial", "Icons", "small", [
     text("{who}", .5, .69, .105, "@ink", "pacifico"),
     tile(.3, .87, .2, 1, "@accent"), tile(.7, .87, .2, 1, "@accent"),
     icon("phosphor-fill:phone", .3, .87, .12, "#ffffff", "tel:{phone}"), icon("phosphor-fill:chat-circle-dots", .7, .87, .12, "#ffffff", "sms:{phone}")],
-    [PHOTO(), dict(id="who", type="text", label="Name", default="Mum"), dict(id="phone", type="text", label="Phone number", default="")], radius=.22)
+    [PHOTO(), dict(id="who", type="text", label="Name", default="Mom"), dict(id="phone", type="text", label="Phone number", default="")], radius=.22)
 add("charge_icon", "Charge", "Battery", "small", [
     ell(.5, .45, .66, .66, "@card", alpha=.7), icon("material-fill:{charge_icon}", .5, .45, .46, "@accent"),
     text("{battery_pct}", .5, .86, .13, "@ink", "fredoka")], radius=.22)
@@ -903,7 +903,7 @@ Use schema 1 and only the fields below. Choose a short name. Size is "small" (sq
 
 Always include palette with six #RRGGBB colors named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
 
-layers contains 1 to 40 objects in drawing order, back to front. Each has type and centre x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
+layers contains 1 to 40 objects in drawing order, back to front. Each has type and center x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
 - rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
 - text: text, size, color, font. Use short labels. Live values are written in braces inside the text and update by themselves; see the list of live values below.
 - clock: format, size, color, font. Use "h:mm" for live time, "EEE, MMM d" for a live date, or another short Android date pattern. Up to three clocks. Never hardcode a time or date.

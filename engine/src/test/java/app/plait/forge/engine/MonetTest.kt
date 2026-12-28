@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MonetTest {
-    @Test fun greyRootsKeepBothPalettesNeutral() {
+    @Test fun grayRootsKeepBothPalettesNeutral() {
         for (root in listOf(0xff000000.toInt(), 0xff808080.toInt(), 0xffffffff.toInt())) {
             val tones = Monet.fromSeed(root)
             for (dark in listOf(false, true)) {

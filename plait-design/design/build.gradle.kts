@@ -12,7 +12,7 @@ android {
   }
 
   defaultConfig {
-    minSdk = 24   // Angel runs on Android 7; without wallpaper colours (before 12) PlaitTheme uses its own blue
+    minSdk = 24   // Angel runs on Android 7; without wallpaper colors (before 12) PlaitTheme uses its own blue
     consumerProguardFiles("consumer-rules.pro")
   }
 

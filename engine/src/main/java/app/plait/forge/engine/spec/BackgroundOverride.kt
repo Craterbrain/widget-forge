@@ -19,9 +19,9 @@ object BackgroundOverride {
     }
 
     private fun clear(f: Fill) = (f as? Fill.Solid)?.color?.let { it.startsWith("#") && it.length == 9 && it.substring(1, 3) == "00" } == true
-    private fun centred(l: Layer.Shape) = Math.abs(l.x - .5f) < .03f && Math.abs(l.y - .5f) < .03f && l.spin.isEmpty() && !clear(l.fill) && l.tap.isEmpty()
-    /** The big card or panel the design mostly shows (a full-size shape, or a centred rounded card or circle over most of it): it is the "background" a person sees. */
-    private fun surface(l: Layer) = l is Layer.Shape && (l.kind == ShapeKind.RECT || l.kind == ShapeKind.ELLIPSE) && l.w >= .85f && l.h >= .8f && centred(l)
+    private fun centered(l: Layer.Shape) = Math.abs(l.x - .5f) < .03f && Math.abs(l.y - .5f) < .03f && l.spin.isEmpty() && !clear(l.fill) && l.tap.isEmpty()
+    /** The big card or panel the design mostly shows (a full-size shape, or a centered rounded card or circle over most of it): it is the "background" a person sees. */
+    private fun surface(l: Layer) = l is Layer.Shape && (l.kind == ShapeKind.RECT || l.kind == ShapeKind.ELLIPSE) && l.w >= .85f && l.h >= .8f && centered(l)
 
     fun parseFill(spec: String): Fill? {
         val color = Regex("#[0-9a-fA-F]{6}")

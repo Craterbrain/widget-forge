@@ -14,18 +14,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * PlaitOS's unified look ("Graphite, refined"): the system's wallpaper colours (Material You, which the ROM patches to
- * fall back to the Graphite blue when a wallpaper has too little colour), tonal surfaces instead of outlines, one accent,
- * a 12 sp type floor and tonal icon tiles. Colours are roles, never hex values: an app asks for
- * `MaterialTheme.colorScheme.surfaceContainer`, not for a colour.
+ * PlaitOS's unified look ("Graphite, refined"): the system's wallpaper colors (Material You, which the ROM patches to
+ * fall back to the Graphite blue when a wallpaper has too little color), tonal surfaces instead of outlines, one accent,
+ * a 12 sp type floor and tonal icon tiles. Colors are roles, never hex values: an app asks for
+ * `MaterialTheme.colorScheme.surfaceContainer`, not for a color.
  *
- * [dynamicColor] = false uses the Graphite-blue scheme (previews, and a system with no dynamic colours).
+ * [dynamicColor] = false uses the Graphite-blue scheme (previews, and a system with no dynamic colors).
  */
 @Composable
 fun PlaitTheme(
     dark: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    /** A scheme made by the app (a colour the person picked): wins over the wallpaper and Graphite. */
+    /** A scheme made by the app (a color the person picked): wins over the wallpaper and Graphite. */
     colorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
@@ -42,14 +42,14 @@ fun PlaitTheme(
     }
 }
 
-/** What Material 3 has no role for: state colours other than error. Fixed per mode, readable on any surface. */
+/** What Material 3 has no role for: state colors other than error. Fixed per mode, readable on any surface. */
 @Immutable
 class PlaitExtras(
     val success: Color,
     val successContainer: Color,
     val warning: Color,
     val warningContainer: Color,
-    /** How strong a tint sits behind text of its own colour (a chip, an avatar): light surfaces leave less room for it. */
+    /** How strong a tint sits behind text of its own color (a chip, an avatar): light surfaces leave less room for it. */
     val tint: Float,
 )
 

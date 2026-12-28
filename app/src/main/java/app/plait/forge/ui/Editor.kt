@@ -110,7 +110,7 @@ fun EditorScreen(template: Template, onClose: () -> Unit, onSave: (Template) -> 
                 onCopy = { change(t.copy(layers = t.layers.toMutableList().also { it.add(sel + 1, it[sel].moved(0.04f, 0.04f)) })); sel += 1 },
                 onFront = { if (sel < t.layers.lastIndex) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(x) })); sel = t.layers.lastIndex } },
                 onBack = { if (sel > 0) { change(t.copy(layers = t.layers.toMutableList().also { val x = it.removeAt(sel); it.add(0, x) })); sel = 0 } },
-                onCentreX = { editLayer(sel, "centre") { it.at(.5f, it.y) } }, onCentreY = { editLayer(sel, "centre") { it.at(it.x, .5f) } },
+                onCenterX = { editLayer(sel, "center") { it.at(.5f, it.y) } }, onCenterY = { editLayer(sel, "center") { it.at(it.x, .5f) } },
                 onDelete = { change(t.copy(layers = t.layers.filterIndexed { n, _ -> n != sel })); sel = (sel - 1).coerceAtLeast(-1) },
             )
             Column(
@@ -216,7 +216,7 @@ private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit:
                 c.nativeCanvas.save()
                 if (l.rotate != 0f) c.nativeCanvas.rotate(l.rotate, l.x * w, l.y * h)
                 c.nativeCanvas.drawRect(b, p)
-                // centre guides: a line appears when the layer sits exactly on the middle of the widget
+                // center guides: a line appears when the layer sits exactly on the middle of the widget
                 val g = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = 0xFFFF4FA0.toInt(); pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f) }
                 c.nativeCanvas.restore(); c.nativeCanvas.save()
                 if (kotlin.math.abs(l.x - .5f) < .004f) c.nativeCanvas.drawLine(w / 2f, 0f, w / 2f, h.toFloat(), g)
@@ -329,17 +329,17 @@ private fun DesignPanel(t: Template, change: (Template, String) -> Unit) {
     }
 }
 
-/** What most edits need in one tap, right under the picture: duplicate, front, back, centre, delete. */
+/** What most edits need in one tap, right under the picture: duplicate, front, back, center, delete. */
 @Composable
-private fun QuickBar(title: String, onCopy: () -> Unit, onFront: () -> Unit, onBack: () -> Unit, onCentreX: () -> Unit, onCentreY: () -> Unit, onDelete: () -> Unit) {
+private fun QuickBar(title: String, onCopy: () -> Unit, onFront: () -> Unit, onBack: () -> Unit, onCenterX: () -> Unit, onCenterY: () -> Unit, onDelete: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.widthIn(max = 76.dp).padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PlaitIconButton(PlaitIcon.Copy, "Duplicate", onCopy)
         PlaitIconButton(PlaitIcon.KeyboardArrowUp, "Bring to front", onFront)
         PlaitIconButton(PlaitIcon.KeyboardArrowDown, "Send to back", onBack)
-        PlaitFilterChip("Centre ↔", false, onCentreX)
+        PlaitFilterChip("Center ↔", false, onCenterX)
         Spacer(Modifier.width(6.dp))
-        PlaitFilterChip("Centre ↕", false, onCentreY)
+        PlaitFilterChip("Center ↕", false, onCenterY)
         PlaitIconButton(PlaitIcon.Delete, "Delete", onDelete)
     }
 }

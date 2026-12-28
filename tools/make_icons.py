@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the bundled icon catalogue (engine/src/main/assets/icons/*.json) from open icon sets.
+"""Build the bundled icon catalog (engine/src/main/assets/icons/*.json) from open icon sets.
 
   iconoir        MIT   outline, 1.5 stroke (refs/iconoir, `git clone` of iconoir-icons/iconoir)
   iconoir-solid  MIT   filled
@@ -8,7 +8,7 @@
   material       Apache-2.0  Material Symbols Rounded outline, curated, fetched from google/material-design-icons
   material-fill  Apache-2.0  the same, filled
 
-Each icon becomes one path-data string; the app draws it as a stroke (outline sets) or a fill. Licences are recorded in
+Each icon becomes one path-data string; the app draws it as a stroke (outline sets) or a fill. Licenses are recorded in
 assets/icons/LICENSES.json. Run: python3 tools/make_icons.py   (needs refs/iconoir and refs/core; fetches Material from GitHub)"""
 import glob, json, os, re, sys, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -126,7 +126,7 @@ for setid, fill, label in (("material", False, "Rounded"), ("material-fill", Tru
         if ps: icons[n] = "".join(ps); vb = vb or vb_of(svg)
     lic[setid] = write(setid, label, "Apache-2.0 (c) Google", "https://github.com/google/material-design-icons", "fill", vb, icons)
 
-# ---- Lucide, Tabler, Bootstrap, Heroicons (added 2026-12-27; licences read from each repo's LICENSE) ----
+# ---- Lucide, Tabler, Bootstrap, Heroicons (added 2026-12-27; licenses read from each repo's LICENSE) ----
 def svg_paths2(svg):
     """Like svg_paths, but skips Tabler's invisible `stroke="none"` frame and reports fill-rule evenodd (stored as an `e:` prefix)."""
     out = []; eo = False

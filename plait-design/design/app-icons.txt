@@ -1,5 +1,5 @@
 # The PlaitOS app icons: package = glyph (a name from icons.txt). tools/app_icons.py draws each as a Spool adaptive
-# icon (the glyph cut out of a shaded ribbon) in the wallpaper's colours; plait-os stages them as overlays, so the apps
+# icon (the glyph cut out of a shaded ribbon) in the wallpaper's colors; plait-os stages them as overlays, so the apps
 # keep their own code. Plait Broker and Angel are not listed: they keep their own icons.
 com.android.dialer = call
 com.android.messaging = message

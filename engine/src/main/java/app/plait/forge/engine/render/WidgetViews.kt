@@ -94,7 +94,7 @@ object WidgetViews {
     /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
     /** The places that do something when tapped, as boxes in dp over the whole widget (never smaller than a finger) with what they run. */
     fun tapTargets(ctx: Context, t: Template, size: SizeF, vars: Map<String, String>): List<Pair<android.graphics.RectF, PendingIntent>> {
-        // the design may sit in a smaller box centred in the widget
+        // the design may sit in a smaller box centered in the widget
         val a = t.shapeAspect
         val bw = minOf(size.width, size.height * a)
         val bh = bw / a
@@ -136,7 +136,7 @@ object WidgetViews {
 
     private fun place(ctx: Context, t: Template, rv: RemoteViews, id: Int, c: Layer.Clock, size: SizeF) {
         val dp = TypedValue.COMPLEX_UNIT_DIP
-        // the design sits in its own box, centred in the widget when the widget is another shape: the clock belongs to that box, like the picture does
+        // the design sits in its own box, centered in the widget when the widget is another shape: the clock belongs to that box, like the picture does
         val a = t.shapeAspect
         val bw = minOf(size.width, size.height * a)
         val bh = bw / a
@@ -156,7 +156,7 @@ object WidgetViews {
         val x = ox + c.x * bw
         when (c.align) {
             Align.CENTER -> {
-                // A full-width slot centred on x: pad the side that x leans away from.
+                // A full-width slot centered on x: pad the side that x leans away from.
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, max(0f, 2 * x - size.width), dp)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, max(0f, size.width - 2 * x), dp)
                 rv.setInt(id, "setGravity", Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL)

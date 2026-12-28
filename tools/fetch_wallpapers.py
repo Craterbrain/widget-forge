@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch the curated CC0 Met Museum artworks in tools/wallpaper_picks.json, crop them to a phone-shaped wallpaper
-(1080x2340, centred on the artwork's middle third) and write engine/src/main/assets/wallpapers/*.jpg plus CREDITS.json.
+(1080x2340, centered on the artwork's middle third) and write engine/src/main/assets/wallpapers/*.jpg plus CREDITS.json.
 Run: python3 tools/fetch_wallpapers.py   (needs Pillow)"""
 import io, json, os, urllib.request
 from PIL import Image
