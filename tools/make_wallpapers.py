@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the Widget Forge wallpapers (soft, girly, patterned, CC0 because they are drawn here) into engine/src/main/assets/wallpapers/forge_*.jpg
+"""Generate the Widget Forge wallpapers (soft, girly, patterned, CC0 because they are drawn here) into content/src/main/assets/wallpapers/forge_*.jpg
 and add them to CREDITS.json. Deterministic. Run: python3 tools/make_wallpapers.py"""
 import json, math, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "engine/src/main/assets/wallpapers"); W, H = 1080, 2400
+OUT = os.path.join(ROOT, "content/src/main/assets/wallpapers"); W, H = 1080, 2400
 def hx(s): s = s.lstrip("#"); return tuple(int(s[i:i+2], 16) for i in (0, 2, 4))
 def lerp(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 def grad(cols, angle=100):

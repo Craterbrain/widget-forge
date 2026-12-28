@@ -43,5 +43,5 @@ for face, (fid, w, style) in FACES.items():
     open(os.path.join(out, face + ".ttf"), "wb").write(data)
     lic[face] = {"family": meta["family"], "weight": w, "style": style, "license": meta["license"], "source": f"https://fontsource.org/fonts/{fid}"}
     print(face, len(data) // 1024, "KB")
-os.makedirs(os.path.join(ROOT, "engine/src/main/assets/fonts"), exist_ok=True)
-json.dump(lic, open(os.path.join(ROOT, "engine/src/main/assets/fonts/LICENSES.json"), "w"), indent=1)
+os.makedirs(os.path.join(ROOT, "content/src/main/assets/fonts"), exist_ok=True)
+json.dump(lic, open(os.path.join(ROOT, "content/src/main/assets/fonts/LICENSES.json"), "w"), indent=1)

@@ -31,7 +31,7 @@ val file = forge.exportPack(themed)                         // a .forge file; fo
 
 ## Designs
 
-A design is JSON: a size (`small` 2x2, `medium` 4x2, `large` 4x4), a palette of roles (`bg1 bg2 ink accent card oncard`), an optional list of colorways, parameters the person fills in (text, date, photo, photos, audio) and 1 to 40 layers drawn back to front: `text`, `clock`, `rect`/`ellipse`/`heart`/... shapes, `icon`, `image`, `ring`, `ticks`, `calendar`. Positions and sizes are fractions of the widget, so a design scales to any widget size. `src/main/assets/widget-prompt.txt` is the complete field list in the form an AI assistant is given; `src/main/assets/templates/` has 200+ working examples.
+A design is JSON: a size (`small` 2x2, `medium` 4x2, `large` 4x4), a palette of roles (`bg1 bg2 ink accent card oncard`), an optional list of colorways, parameters the person fills in (text, date, photo, photos, audio) and 1 to 40 layers drawn back to front: `text`, `clock`, `rect`/`ellipse`/`heart`/... shapes, `icon`, `image`, `ring`, `ticks`, `calendar`. Positions and sizes are fractions of the widget, so a design scales to any widget size. `content/src/main/assets/widget-prompt.txt` is the complete field list in the form an AI assistant is given; `content/src/main/assets/templates/` has 200+ working examples.
 
 `{name}` in text, icon names, tap specs and ring values is replaced with a variable: a parameter, a built-in (`{battery_pct}`) or live data from a source.
 
@@ -82,14 +82,27 @@ Widget updates run on receiver threads, so the shared caches (fonts, photos, ico
 
 The engine's manifest declares `ACCESS_NETWORK_STATE`, the `MediaKeyReceiver` (music buttons) and the sound service. Everything else a source needs is the host's to declare (calendar, activity recognition, notification policy, write settings, usage stats), and only for the sources you ship. The host's manifest must also have a receiver named by `TapActions.TOOL_RECEIVER` if designs use `sys:` or `state:` taps (it calls `SysActions.run` / `WidgetState.tap` and redraws; see `ToolReceiver` in the app).
 
+## Content is a separate module
+
+The engine is code: about 1 MB. The things it draws with live in `content/` (`:content`, artifact `forge-content`, about 47 MB): the 200+ built-in designs, the 15 icon sets, 750 color emoji, the bundled wallpapers, the subject cut-out model and the AI prompt. The engine finds them in the app's merged assets (`templates/`, `icons/`, `emoji/`, `wallpapers/`, `models/`), so any app that includes the content module has them, and an app that leaves it out has an engine with nothing built in:
+
+- `Library.builtIn()` is empty, `forge.library.get("b:...")` is null; the host's own designs (`forge.parse`) work as before.
+- An icon whose set is missing draws the small "missing icon" square; `Cutout.available(ctx)` is false and `Cutout.cut` throws.
+- A host can ship its own content by putting files with the same layout in its own assets.
+
 ## Using it from another project
 
 ```
-./gradlew :engine:publishToMavenLocal      # app.plait.forge:forge-engine
+./gradlew :engine:publishToMavenLocal :content:publishToMavenLocal
 ```
 
-The artifact is about 47 MB because the assets ride along (the cut-out model is 17 MB, emoji and wallpapers most of the rest). A host that wants only `spec`, `pack` and `kwgt` would need those split out; they have no Android dependencies beyond `org.json`, so the split is a mechanical move.
+```kotlin
+implementation("app.plait.forge:forge-engine:0.2.5")
+implementation("app.plait.forge:forge-content:0.2.5")   // optional: the built-in designs, icons, emoji, wallpapers and cut-out model
+```
+
+Both are Android libraries (minSdk 31). The engine also brings ONNX Runtime (the cut-out) and Remote Compose (spinning records on Android 16).
 
 ## Tests
 
-`./gradlew :engine:testDebugUnitTest` (JVM, no emulator): the format, packs, formulas, data parsing, the registries (`ExtensionTest` is the worked example of both extension points) and an audit of every shipped design.
+`./gradlew :engine:testDebugUnitTest` (JVM, no emulator; the audits of the shipped designs read `../content/src/main/assets`): the format, packs, formulas, data parsing, the registries (`ExtensionTest` is the worked example of both extension points) and an audit of every shipped design.

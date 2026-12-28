@@ -60,7 +60,7 @@ class ExtensionTest {
     @Test fun aSampleCoversEveryNameASourceClaimsInTheLibrary() {
         // every variable a shipped design names that a source provides must have a sample value, or the gallery shows `{name}` as is
         val samples = DataSources.list.flatMap { it.sample.keys }.toSet() + setOf("_id")
-        java.io.File("src/main/assets/templates").listFiles { f -> f.name.endsWith(".json") }!!.forEach { f ->
+        java.io.File("../content/src/main/assets/templates").listFiles { f -> f.name.endsWith(".json") }!!.forEach { f ->
             val t = TemplateJson.parse(f.name, f.readText()).template ?: return@forEach
             val params = t.params.map { it.id }.toSet()
             DataSources.variablesUsed(t).filter { v -> v !in params && !v.startsWith("sys_") && DataSources.list.any { it.provides(v) } }.forEach { v -> assertTrue("${f.name}: {$v} has no sample", v in samples) }

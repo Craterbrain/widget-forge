@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMGS = os.path.join(ROOT, "engine/src/main/assets/wallpapers")
+IMGS = os.path.join(ROOT, "content/src/main/assets/wallpapers")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
 NAMES = sorted(f[:-4] for f in os.listdir(IMGS) if f.startswith("mint_") and f.endswith(".jpg"))
 AUTHORS = {"mint_ajilden_blossom": "Anders Jilden", "mint_jchavez_twin_peaks": "John Chavez", "mint_jvasek_xmas_bokeh": "Jan Vasek", "mint_rlukeman_skye": "Robert Lukeman"}

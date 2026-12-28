@@ -55,14 +55,14 @@ class ToolsTest {
     }
 
     @Test fun everyToolsDesignTapsOnlyWhatIsValidAndAsksForWhatItUses() {
-        val lib = java.io.File("src/main/assets/templates").listFiles { f -> f.name.startsWith("tool_") }!!
+        val lib = java.io.File("../content/src/main/assets/templates").listFiles { f -> f.name.startsWith("tool_") }!!
         assertTrue(lib.size >= 10)
         lib.forEach { f ->
             val t = TemplateJson.parse(f.name, f.readText()).template!!
             t.layers.filter { it.tap.isNotEmpty() }.forEach { l -> assertTrue("${f.name}: ${l.tap}", TapActions.valid(l.tap.replace("{_id}", "1"))) }
             assertEquals(f.name, "Tools", t.category)
         }
-        fun need(id: String) = cards(TemplateJson.parse(id, java.io.File("src/main/assets/templates/$id.json").readText()).template!!)
+        fun need(id: String) = cards(TemplateJson.parse(id, java.io.File("../content/src/main/assets/templates/$id.json").readText()).template!!)
         assertEquals(setOf("dnd"), need("tool_dnd")); assertEquals(setOf("usage"), need("tool_screen"))
         assertEquals(setOf("dnd", "brightness"), need("tool_switches")); assertEquals(emptySet<String>(), need("tool_water"))
     }

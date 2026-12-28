@@ -221,7 +221,7 @@ class IconSpecTest {
     }
 
     @Test fun theBundledCatalogIsWellFormed() {
-        val dir = java.io.File("src/main/assets/icons")
+        val dir = java.io.File("../content/src/main/assets/icons")
         val sets = dir.listFiles { f -> f.name.endsWith(".json") && f.name != "LICENSES.json" }!!
         assertTrue("fifteen icon sets", sets.size >= 15)
         for (f in sets) {

@@ -9,7 +9,6 @@ android {
     defaultConfig { minSdk = 31 }
     // the Remote Compose writer is an alpha library whose API lint marks as internal to it; the spinning widgets are its intended use
     lint { disable += "RestrictedApi" }
-    androidResources { noCompress += "onnx" }
     // `./gradlew :engine:publishToMavenLocal` makes the engine a library of its own (an AAR with sources) for any other app
     publishing { singleVariant("release") { withSourcesJar() } }
 }

@@ -37,6 +37,7 @@ android {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":content"))   // the bundled designs, icon sets, emoji, wallpapers and cut-out model
     implementation("app.plait:design")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

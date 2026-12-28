@@ -116,7 +116,7 @@ class ContentLayersTest {
     @Test fun everyBundledFaceHasAFontFile() {
         val fonts = java.io.File("src/main/res/font")
         for (f in Fonts.faces.filter { !Fonts.isSystem(it.id) }) assertTrue("${f.id}.ttf", java.io.File(fonts, f.id + ".ttf").isFile)
-        val lic = org.json.JSONObject(java.io.File("src/main/assets/fonts/LICENSES.json").readText())
+        val lic = org.json.JSONObject(java.io.File("../content/src/main/assets/fonts/LICENSES.json").readText())
         for (f in Fonts.faces.filter { !Fonts.isSystem(it.id) }) assertEquals("OFL-1.1", lic.getJSONObject(f.id).getString("license"))
     }
 }

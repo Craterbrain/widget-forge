@@ -93,7 +93,7 @@ class DataTest {
     }
 
     @Test fun everyDataDesignDeclaresItsNeedsSoThePermissionCardShows() {
-        val dir = java.io.File("src/main/assets/templates")
+        val dir = java.io.File("../content/src/main/assets/templates")
         val dataDesigns = dir.listFiles { f -> f.name.matches(Regex("(up_next|next_event|weather_.*|now_.*|steps_.*)\\.json")) }!!
         assertTrue(dataDesigns.size >= 8)
         for (f in dataDesigns) assertTrue(f.name, cards(TemplateJson.parse("x", f.readText()).template!!).isNotEmpty())

@@ -7,7 +7,7 @@ import java.io.File
 import org.json.JSONObject
 
 class WidgetReplyTest {
-    private val assets = File("src/main/assets")
+    private val assets = File("../content/src/main/assets")
     private val example = assets.resolve("widget-prompt.txt").readLines().first { it.startsWith("{") }
 
     @Test fun exampleMatchesShippedArtAndSurvivesSave() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the bundled icon catalog (engine/src/main/assets/icons/*.json) from open icon sets.
+"""Build the bundled icon catalog (content/src/main/assets/icons/*.json) from open icon sets.
 
   iconoir        MIT   outline, 1.5 stroke (refs/iconoir, `git clone` of iconoir-icons/iconoir)
   iconoir-solid  MIT   filled
@@ -13,7 +13,7 @@ assets/icons/LICENSES.json. Run: python3 tools/make_icons.py   (needs refs/icono
 import glob, json, os, re, sys, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "engine/src/main/assets/icons"); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(ROOT, "content/src/main/assets/icons"); os.makedirs(OUT, exist_ok=True)
 CACHE = os.path.join(ROOT, "refs/.material-cache"); os.makedirs(CACHE, exist_ok=True)
 
 def num(v): return f"{float(v):g}"

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Bundle a curated set of Fluent Emoji (3D style, MIT, (c) Microsoft Corporation, https://github.com/microsoft/fluentui-emoji)
-as 160 px WebP in engine/src/main/assets/emoji plus index.json (slug -> label and search words). Needs refs/fluent-emoji (sparse clone).
+as 160 px WebP in content/src/main/assets/emoji plus index.json (slug -> label and search words). Needs refs/fluent-emoji (sparse clone).
 Run: python3 tools/make_emoji.py"""
 import json, os, re, glob
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "refs/fluent-emoji/assets"); OUT = os.path.join(ROOT, "engine/src/main/assets/emoji"); os.makedirs(OUT, exist_ok=True)
+SRC = os.path.join(ROOT, "refs/fluent-emoji/assets"); OUT = os.path.join(ROOT, "content/src/main/assets/emoji"); os.makedirs(OUT, exist_ok=True)
 for f in glob.glob(OUT + "/*"): os.remove(f)
 ALL = {"Smileys & Emotion", "Animals & Nature", "Food & Drink", "Activities"}
 SOME = {"Objects": "gift ribbon balloon party crown gem ring lipstick mirror camera music microphone headphones book pencil crayon paint palette scissors lock key bell candle lamp bulb magic wand crystal teddy game puzzle kite yo-yo pinata nesting mirror dress shirt bikini boot sandal purse handbag glasses sunglasses top-hat lotion soap bubbles mailbox love-letter envelope telephone calendar clock hourglass package pushpin paperclip scroll newspaper trophy medal gear alarm clock folder shopping magnifying memo battery shield laptop mobile-phone computer pencil".split(),

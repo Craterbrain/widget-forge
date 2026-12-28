@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 class BackgroundOverrideTest {
-    private fun load(id: String): Template = TemplateJson.parse("b:$id", File("src/main/assets/templates/$id.json").readText()).template!!
+    private fun load(id: String): Template = TemplateJson.parse("b:$id", File("../content/src/main/assets/templates/$id.json").readText()).template!!
 
     @Test fun aDarkColorTurnsTheTextLight() {
         val t = load("soft_time"); val darkInk = BackgroundOverride.luminance(t.color("@ink")) < .5

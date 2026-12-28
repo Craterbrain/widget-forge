@@ -25,6 +25,9 @@ object Cutout {
     private val env: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
     @Volatile private var cpu: OrtSession? = null
 
+    /** True when the model is in the app's assets (it ships in the content module; an app without it simply has no cut-out). */
+    fun available(ctx: Context): Boolean = runCatching { ctx.assets.open(MODEL).close(); true }.getOrDefault(false)
+
     private fun modelFile(ctx: Context): File {
         val f = File(File(ctx.cacheDir, "models").apply { mkdirs() }, "isnet_quint8.onnx")
         if (!f.isFile || f.length() == 0L) ctx.assets.open(MODEL).use { i -> f.outputStream().use { o -> i.copyTo(o) } }

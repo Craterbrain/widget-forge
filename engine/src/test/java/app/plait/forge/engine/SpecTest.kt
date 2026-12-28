@@ -166,7 +166,7 @@ class SpecTest {
 class LibraryFilesTest {
     /** Every template in assets/templates must load without a single problem, in every colorway. */
     @Test fun shippedTemplatesAreClean() {
-        val dir = java.io.File("src/main/assets/templates")
+        val dir = java.io.File("../content/src/main/assets/templates")
         val files = dir.listFiles { f -> f.name.endsWith(".json") }!!.sorted()
         assertTrue("no templates found in ${dir.absolutePath}", files.size >= 20)
         for (f in files) {
@@ -174,7 +174,7 @@ class LibraryFilesTest {
             assertTrue("${f.name}: ${p.problems}", p.problems.isEmpty())
             val t = p.template!!
             t.layers.filterIsInstance<Layer.Image>().filter { it.src.startsWith("asset:") }.forEach {
-                assertTrue("${f.name}: missing ${it.src}", java.io.File("src/main/assets/" + it.src.drop(6)).isFile)
+                assertTrue("${f.name}: missing ${it.src}", java.io.File("../content/src/main/assets/" + it.src.drop(6)).isFile)
             }
             assertTrue("${f.name}: no colorways", t.colorways.size >= 8)
             for (cw in t.colorways.keys) {

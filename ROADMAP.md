@@ -106,7 +106,7 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - Fluent UI System Icons (MIT, Microsoft) added as "Fluent" and "Fluent solid" (15 sets). Fluent *Emoji* (multi-color art) is not in; it would need a colored-SVG path, a separate feature.
 
 ## Emoji and stickers (2026-12-27)
-- Fluent Emoji (MIT), 748 in 3D style, bundled as 160 px WebP (`engine/src/main/assets/emoji`, `tools/make_emoji.py`, ~3.3 MB). Icon id `emoji:<slug>`, drawn by `Icons.draw` as a colored bitmap (layer color ignored). Picker has an "Emoji" tab (searchable by words) and "All styles" includes them. In the icon changer an emoji sits on the style's tile (jelly tile for the jelly look).
+- Fluent Emoji (MIT), 748 in 3D style, bundled as 160 px WebP (`content/src/main/assets/emoji`, `tools/make_emoji.py`, ~3.3 MB). Icon id `emoji:<slug>`, drawn by `Icons.draw` as a colored bitmap (layer color ignored). Picker has an "Emoji" tab (searchable by words) and "All styles" includes them. In the icon changer an emoji sits on the style's tile (jelly tile for the jelly look).
 - Stickers: Icon layer with `style: "sticker"` draws any icon (emoji best) with a white die-cut edge and soft shadow (`icons/Stickers.kt`). Editor: Add > Sticker opens the emoji picker; "Sticker edge" switch on any icon layer. 8 sticker designs in the library (182 total).
 - Other Fluent emoji styles (Flat/Color SVG, High Contrast) not bundled: they need a colored-SVG renderer.
 
@@ -205,3 +205,8 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 - `./gradlew :engine:publishToMavenLocal` produces `app.plait.forge:forge-engine` (AAR plus sources, about 47 MB with its assets). `engine/README.md` documents the pieces, both extension points with examples, packs and versions, threading and what the host must declare.
 - Tests: `ExtensionTest` (register a source and a tap, replace by id, every built-in source has samples, every variable a shipped design uses that a source claims has a sample value); `ToolsTest` and `DataTest` use the registry.
 - Not done, on purpose: splitting the pure-Kotlin parts (`spec`, `pack`, `kwgt`, `catalog`) into a JVM module (they only need `org.json`; Android's copy is a stub on the JVM, so it means choosing an org.json dependency), a layer-type registry (`Layer` is a sealed class the renderer, editor and JSON all switch over), and splitting assets from code in the artifact.
+
+## Content split from the engine (2026-12-28)
+- Everything under `engine/src/main/assets` moved to a new code-free module `content/` (`git mv`, history kept): templates, icon sets, emoji, wallpapers, the cut-out model, samples, font licenses, `widget-prompt.txt`. The app depends on both. The engine now builds to a 1.1 MB AAR (`forge-engine`); `forge-content` carries the 47 MB.
+- The engine only reads assets by name from the merged assets, so no engine code changed except `Cutout.available(ctx)`. Engine tests and `tools/*.py` use the new paths. The app's release APK is the same size as before (94 MB); a `noCompress` for the model that I tried in the app made it 107 MB, so it is not set (the model is copied out of the assets before it is used).
+- Checked on the emulator: themes with wallpapers and jelly icons, emoji designs, widget gallery.

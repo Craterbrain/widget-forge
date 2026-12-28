@@ -68,6 +68,7 @@ Layout:
 
 | Path | What |
 |---|---|
+| `content/` | What the engine draws with, no code: the built-in designs, icon sets, emoji, wallpapers, the cut-out model, the AI prompt (about 47 MB). Kept apart so the engine is a 1 MB library |
 | `engine/` | The widget engine, usable as a library on its own: template format, renderer, pluggable data sources and tap actions, themes and colors, icons, `.forge` packs, KWGT import, subject cut-out. See [`engine/README.md`](engine/README.md) |
 | `app/` | The Compose app, widget providers, icon pack builder |
 | `plait-design/` | The shared UI library the app is built on (a copy of [Plait Design](plait-design/README.md)) |

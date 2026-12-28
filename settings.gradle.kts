@@ -15,7 +15,7 @@ dependencyResolutionManagement {
 plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }
 
 rootProject.name = "WidgetForge"
-include(":app", ":engine")
+include(":app", ":engine", ":content")
 
 includeBuild("plait-design") {
     dependencySubstitution { substitute(module("app.plait:design")).using(project(":design")) }

@@ -24,7 +24,7 @@ def vivid(rgb):
 def wallpaper_pixels(k, rows):
     """sRGB pixels (0..1) behind the icon rows and the dock, with the wallpaper fitted to the phone's 1:2 shape the way the app does."""
     if k.get("wallpaper"):
-        im = Image.open(os.path.join(ROOT, "engine/src/main/assets/wallpapers", k["wallpaper"].split("/")[-1])).convert("RGB")
+        im = Image.open(os.path.join(ROOT, "content/src/main/assets/wallpapers", k["wallpaper"].split("/")[-1])).convert("RGB")
         w, h = im.size; tw = min(w, h // 2); th = tw * 2
         im = im.crop(((w - tw) // 2, (h - th) // 2, (w - tw) // 2 + tw, (h - th) // 2 + th)).resize((100, 200))
         get = lambda x, y: tuple(c / 255 for c in im.getpixel((min(99, int(x * 100)), min(199, int(y * 200)))))

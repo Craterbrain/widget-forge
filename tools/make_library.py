@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the bundled widget library (engine/src/main/assets/templates/*.json) from one source of truth,
+"""Generate the bundled widget library (content/src/main/assets/templates/*.json) from one source of truth,
 so every design shares the palette roles and the ten colorways. Run: python3 tools/make_library.py"""
 import json, os, glob, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "engine/src/main/assets/templates")
+OUT = os.path.join(ROOT, "content/src/main/assets/templates")
 os.makedirs(OUT, exist_ok=True)
 for f in glob.glob(OUT + "/*.json"): os.remove(f)
 

@@ -40,7 +40,7 @@ for label in ("No ads", "No tracking", "Nothing locked"):
 d.text((92 * S, 548 * S), "193 widgets  ·  66 themes  ·  stickers  ·  depth clocks", font=font("quicksand_bold", 26), fill=(120, 44, 90, 230))
 
 def emoji(name, size, cx, cy, rot=0):
-    im = Image.open(P("engine/src/main/assets/emoji", name + ".webp")).convert("RGBA").resize((size * S, size * S), Image.LANCZOS)
+    im = Image.open(P("content/src/main/assets/emoji", name + ".webp")).convert("RGBA").resize((size * S, size * S), Image.LANCZOS)
     # a white die-cut edge, like the app's stickers
     a = im.split()[3]; edge = Image.new("RGBA", im.size, (255, 255, 255, 0))
     for k in range(24):
