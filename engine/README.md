@@ -70,6 +70,10 @@ Forge.register(Wave)
 
 `ActivityTap` is a shortcut for taps that open an Activity (give it an `Intent`). A spec nobody handles is ignored, never run.
 
+## Designs from an AI assistant
+
+`AiFeatures` builds the prompt that asks an assistant for a design and `WidgetReply` checks what comes back. The prompt is a short base plus a few lines per feature the host picks (`AiFeatures.ALL`), and the reply validator accepts exactly what the features offer, so a new `DataSource` variable is added to the AI side by adding it to a feature (the tests fail until a variable has a data source and a sample).
+
 ## Packs and versions
 
 A `.forge` file is a zip (deflated) with `design.json`, `meta.json` and only the design's own fonts and pictures. Built-in assets (bundled fonts, wallpapers, emoji, icons) are referenced by name and never packed. Two numbers version it: `meta.json` `format` (the container, `Pack.FORMAT`) and `design.json` `schema` (the design language, `SCHEMA_VERSION`). A newer number than the engine knows is refused with a sentence for the person. When a design language change is not backward compatible, raise the number; when it only adds fields, do not.

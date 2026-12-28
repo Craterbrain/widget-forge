@@ -1,0 +1,102 @@
+package app.plait.forge.engine
+
+import app.plait.forge.engine.data.DataSources
+import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.spec.*
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+
+class AiFeaturesTest {
+    private val example = File("../content/src/main/assets/ai-example.json").readText().trim()
+    private val names = Regex("\\{([A-Za-z0-9_]+)\\}")
+
+    private fun reply(vararg layers: String, goal: Int? = null): String =
+        JSONObject(example).put("layers", JSONArray("[" + layers.joinToString(",") + "]")).also { if (goal != null) it.put("goal", goal) }.toString()
+
+    @Test fun featureIdsAreUniqueAndGroupsExist() {
+        assertEquals(AiFeatures.ALL.size, AiFeatures.ALL.map { it.id }.toSet().size)
+        AiFeatures.ALL.forEach { assertTrue(it.id, it.group in AiFeatures.GROUPS && it.label.isNotBlank() && it.hint.isNotBlank() && it.prompt.isNotBlank()) }
+    }
+
+    @Test fun aPromptNeverPromisesANameItsFeaturesDoNotDefine() {
+        // every {name} written in a feature's text is one of its own values, a counter's placeholder, or `_id`
+        AiFeatures.ALL.forEach { f ->
+            val known = f.variables + f.iconVariables + setOf("_id", "s_NAME", "s_NAME_pct", "s_NAME_left", "s_NAME_icon")
+            names.findAll(f.prompt).forEach { m -> assertTrue("${f.id} mentions {${m.groupValues[1]}}", m.groupValues[1] in known) }
+        }
+        // and the base prompt, which has no live values at all
+        assertTrue(names.findAll(AiFeatures.CORE).none())
+    }
+
+    @Test fun everyValueAFeatureOffersIsReallyProvidedByTheApp() {
+        val builtin = Vars.builtins(50, LocalDate.of(2026, 12, 28)).keys
+        AiFeatures.ALL.forEach { f ->
+            (f.variables + f.iconVariables).forEach { v ->
+                assertTrue("${f.id}: {$v} is not provided by any data source", v in builtin || DataSources.list.any { it.provides(v) })
+                assertTrue("${f.id}: {$v} has no sample", v in builtin || DataSources.list.any { s -> v in s.sample })
+            }
+        }
+    }
+
+    @Test fun aReplyMayUseEveryValueEveryFeatureOffers() {
+        AiFeatures.ALL.forEach { f ->
+            f.variables.forEach { v -> WidgetReply.parse(reply("""{"type":"text","text":"{$v}","x":0.5,"y":0.5,"size":0.2,"color":"@ink"}""")) }
+            f.iconVariables.forEach { v -> WidgetReply.parse(reply("""{"type":"icon","icon":"material-fill:{$v}","x":0.5,"y":0.5,"size":0.3,"color":"@ink"}""")) }
+            f.rings.forEach { v -> WidgetReply.parse(reply("""{"type":"ring","value":"$v","x":0.5,"y":0.5,"w":0.5,"h":0.5,"stroke":0.1,"color":"@accent"}""")) }
+            f.taps.filter { !it.endsWith(":") || it == "media:" }.forEach { t ->
+                val spec = if (t == "media:") "media:play_pause" else t
+                WidgetReply.parse(reply("""{"type":"icon","icon":"material-fill:star","x":0.5,"y":0.5,"size":0.3,"color":"@ink","tap":"$spec"}"""))
+            }
+        }
+    }
+
+    @Test fun countersAndTheirTapsAreAccepted() {
+        val t = WidgetReply.parse(reply(
+            """{"type":"ring","value":"s_water_pct","x":0.5,"y":0.5,"w":0.6,"h":0.6,"stroke":0.1,"color":"@accent","tap":"state:water:+1:{_id}:day"}""",
+            """{"type":"text","text":"{s_water} of 8","x":0.5,"y":0.5,"size":0.2,"color":"@ink"}""",
+            """{"type":"icon","icon":"material-fill:{s_d1_icon}","x":0.2,"y":0.2,"size":0.2,"color":"@ink","tap":"state:d1:toggle:{_id}:week"}""", goal = 8))
+        assertEquals("8", t.params.single { it.id == "goal" }.default)
+        assertTrue(app.plait.forge.engine.icons.TapActions.valid((t.layers[0] as Layer.Ring).tap))
+    }
+
+    @Test fun tapsOutsideTheOnesInThePromptAreRefused() {
+        for (bad in listOf("tel:5551234", "sms:5551234", "url:https://example.com", "app:com.example", "sound:clip", "sys:reboot", "act:nothing", "state:water:+1", "state:water:rm:{_id}")) {
+            assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"icon","icon":"material-fill:star","x":0.5,"y":0.5,"size":0.3,"color":"@ink","tap":"$bad"}""")) }
+        }
+    }
+
+    @Test fun lookFeaturesAreAcceptedAndBadOnesRefused() {
+        WidgetReply.parse(reply(
+            """{"type":"text","text":"hi","x":0.5,"y":0.5,"size":0.2,"color":"@ink","caps":true,"spacing":0.1,"shadow":0.02,"rotate":-8,"color2":"@accent","motion":"bob"}""",
+            """{"type":"icon","icon":"emoji:sparkles","x":0.2,"y":0.2,"size":0.2,"color":"@ink","style":"sticker","rotate":10,"motion":"twinkle:2"}""",
+            """{"type":"rect","x":0.5,"y":0.5,"w":0.5,"h":0.4,"fill":{"colors":["@accent","@bg2"],"angle":90},"stroke":"#ffffff","strokeWidth":0.01,"shadow":0.02,"radius":0.3}""",
+            """{"type":"clock","format":"h:mm","x":0.5,"y":0.5,"size":0.2,"color":"@ink","shiftMin":540,"caps":true}"""))
+        for (bad in listOf("\"motion\":\"explode\"", "\"rotate\":90", "\"shadow\":0.9", "\"style\":\"jelly\"")) {
+            assertThrows(bad, IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"icon","icon":"emoji:star","x":0.5,"y":0.5,"size":0.2,"color":"@ink",$bad}""")) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { WidgetReply.parse(reply("""{"type":"text","text":"x","x":0.5,"y":0.5,"size":0.2,"color":"@ink"}""", goal = 0)) }
+    }
+
+    @Test fun thePromptGrowsOnlyWithWhatIsPicked() {
+        val base = AiFeatures.prompt(WidgetSize.MEDIUM, emptyList(), example, "a mint clock")
+        val weather = AiFeatures.prompt(WidgetSize.MEDIUM, listOf(AiFeatures.byId("weather")!!), example, "a mint clock")
+        val all = AiFeatures.prompt(WidgetSize.MEDIUM, AiFeatures.ALL, example, "a mint clock")
+        assertTrue(AiFeatures.words(base) < AiFeatures.words(weather) && AiFeatures.words(weather) < AiFeatures.words(all))
+        assertFalse(base.contains("{temp}")); assertTrue(weather.contains("{temp}")); assertFalse(weather.contains("{steps}"))
+        assertFalse("no live-values paragraph without live features", base.contains("Only the names listed here exist"))
+        assertTrue(weather.contains("Only the names listed here exist"))
+        assertTrue(base.startsWith("Requested size: medium.")); assertTrue(base.trimEnd().endsWith("a mint clock"))
+        assertTrue("the base prompt is the short one", AiFeatures.words(base) < 800)
+    }
+
+    @Test fun aDescriptionSuggestsTheFeaturesItNames() {
+        assertEquals(setOf("counters", "weather"), AiFeatures.suggest("A cute water tracker with the weather in pink").map { it.id }.toSet().intersect(setOf("counters", "weather")))
+        assertTrue(AiFeatures.suggest("a flashlight button").any { it.id == "switches" })
+        assertTrue(AiFeatures.suggest("   ").isEmpty())
+        assertFalse(AiFeatures.suggest("a countdown to my birthday").any { it.id == "counters" })
+    }
+}

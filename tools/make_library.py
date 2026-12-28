@@ -952,32 +952,11 @@ for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")
 
-# Keep the assistant's worked example identical to the shipped art without copying ten palettes.
+# The "Design with AI" prompt is assembled in the app from engine/.../spec/AiFeatures.kt; this is only the worked example it ends with,
+# identical to the shipped art except that its one live value is plain text (the example must not use a value the person did not pick).
 sample = next(t for t in T if t["id"] == "night_crossing")
 example = {k: v for k, v in sample.items() if k not in ("id", "colorways", "params", "category", "designAspect")}
-prompt = """Design one original Android widget for Widget Forge from my description at the end. If the description is empty or only specifies size, ask what I want and wait for my next message. Otherwise reply with ONE valid JSON object only. No Markdown, images, code, or explanation. Use double quotes, leading zeroes on decimals, and no comments or trailing commas.
-
-Use schema 1 and only the fields below. Choose a short name. Size is "small" (square 2x2), "medium" (wide 4x2, width 2.27 times height) or "large" (square 4x4). Default to medium. Make an intentional composition with a clear focal point, strong contrast, and breathing room. Check the widest time and date, avoid text collisions and keep important content inside the rounded edges.
-
-Always include palette with six #RRGGBB colors named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
-
-layers contains 1 to 40 objects in drawing order, back to front. Each has type and center x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
-- rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
-- text: text, size, color, font. Use short labels. Live values are written in braces inside the text and update by themselves; see the list of live values below.
-- clock: format, size, color, font. Use "h:mm" for live time, "EEE, MMM d" for a live date, or another short Android date pattern. Up to three clocks. Never hardcode a time or date.
-- icon: icon, size, color. Write the icon as material-fill:name (for example material-fill:favorite, star, bolt, water_drop, air, thermostat, location_on, schedule, directions_walk, music_note, cake, coffee, spa, wb_sunny, nightlight). For live weather icons use material-fill:{weather_icon}, material-fill:{h1_icon} or material-fill:{d1_icon}; the app picks the right sun, cloud or rain icon.
-- ring: w, h, color, stroke (0.02 to 0.3), value ("battery", "year_pct" or "steps_pct" without braces).
-Live values (use these instead of typing numbers or words that change; a widget that types a forecast, a temperature, a step count or an event is static and wrong the next day):
-- Battery and year: {battery_pct} (with its % sign), {year}, {day_of_year}, {year_pct}, {days_left_in_year}.
-- Weather, now: {temp} (a number, add the unit yourself or use {temp_unit}), {temp_unit}, {weather_text}, {weather_icon}, {hi}, {lo}, {feels}, {rain} (chance of rain today, a number), {city}, {sunrise}, {sunset}.
-- Weather, the next six hours: {h1_time} (like 3 PM), {h1_temp}, {h1_icon} up to {h6_time}, {h6_temp}, {h6_icon}.
-- Weather, the next five days (d1 is tomorrow): {d1_name} (like Tue), {d1_hi}, {d1_lo}, {d1_icon}, {d1_text}, {d1_rain} up to {d5_name} and so on.
-- Phone: {storage_pct}, {storage_free}, {ram_pct}, {ram_free}, {uptime}, {battery_temp}, {net}, {next_alarm}, {alarm_in}, {screen_time} (asks for usage access). A ring value may be any of the numbers: "storage_pct", "ram_pct", "battery", "screen_pct".
-- Steps: {steps}, {steps_pct}, {steps_goal}. Calendar: {events_today}, {event_next}, {event1_title}, {event1_time}, {event1_day} up to event3. Music: {music_title}, {music_artist}.
-A forecast is a row or column of repeated groups: for example an hour group is text {h1_time}, an icon material-fill:{h1_icon} and text {h1_temp}°, repeated with h2, h3 and so on. Do not write sample temperatures or day names. The app asks the person for the city (weather) or permission (steps, calendar, music) when they add the widget.
-Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs, actions or formulas. If a feature isn't supported, approximate its appearance with shapes.
-
-Working example for structure only. Invent a fresh layout for my request:
-""" + json.dumps(example, ensure_ascii=False, separators=(",", ":")) + "\n\nMy widget description (size, purpose, colors, mood, layout and details):\n"
-with open(os.path.join(OUT, "..", "widget-prompt.txt"), "w", encoding="utf-8") as f:
-    f.write(prompt)
+for l in example["layers"]:
+    if l.get("text") == "POWER  {battery_pct}": l["text"] = "GOOD EVENING"
+with open(os.path.join(OUT, "..", "ai-example.json"), "w", encoding="utf-8") as f:
+    f.write(json.dumps(example, ensure_ascii=False, separators=(",", ":")) + "\n")

@@ -8,12 +8,14 @@ import org.json.JSONObject
 
 class WidgetReplyTest {
     private val assets = File("../content/src/main/assets")
-    private val example = assets.resolve("widget-prompt.txt").readLines().first { it.startsWith("{") }
+    private val example = assets.resolve("ai-example.json").readText().trim()
 
     @Test fun exampleMatchesShippedArtAndSurvivesSave() {
         val t = WidgetReply.parse("```json\n$example\n```")
         val shipped = TemplateJson.parse("sample", assets.resolve("templates/night_crossing.json").readText()).template!!
-        assertEquals(shipped.layers, t.layers)
+        // the same art, but the one live value in the shipped layer is plain text in the example
+        assertEquals(shipped.layers.size, t.layers.size)
+        assertEquals(shipped.layers.filterNot { it is Layer.Text }, t.layers.filterNot { it is Layer.Text })
         assertEquals(shipped.palette, t.palette)
         assertEquals("new", t.id)
         assertEquals(t.layers, TemplateJson.parse("saved", TemplateJson.toJson(t)).template!!.layers)
@@ -32,7 +34,7 @@ class WidgetReplyTest {
     @Test fun rejectsBrokenAndUnsupportedReplies() {
         for (bad in listOf("not JSON", example.dropLast(3), example.replace("dmserif", "file:bad"),
             example.replace("ellipse", "image"), example.replace("@bg1", "@missing"),
-            example.replace("h:mm", "not valid"), example.replace("{battery_pct}", "{unknown}"),
+            example.replace("h:mm", "not valid"), example.replace("GOOD EVENING", "{unknown}"),
             JSONObject(example).put("id", "u:existing").toString(), JSONObject(example).put("layers", org.json.JSONArray()).toString())) {
             assertThrows(IllegalArgumentException::class.java) { WidgetReply.parse(bad) }
         }
