@@ -11,9 +11,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import app.plait.forge.engine.Forge
 import app.plait.forge.engine.Library
 import app.plait.forge.engine.data.Vars
-import app.plait.forge.engine.data.Need
+import app.plait.forge.engine.data.DataSource
+import app.plait.forge.engine.data.DataSources
 import app.plait.forge.engine.data.MusicState
 import app.plait.forge.engine.data.StepsData
 import app.plait.forge.engine.data.WeatherData
@@ -56,30 +58,17 @@ object Widgets {
     }
 
     /** The template a widget shows, with its colorway applied. */
-    fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { app.plait.forge.engine.spec.BackgroundOverride.apply(Theming.apply(ctx, it, i.colorway), i.values) }
+    fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { Forge(ctx).themed(it, i.colorway, i.values) }
 
-    fun inputFor(ctx: Context, t: Template, i: Instance, widgetId: Int = 0): RenderInput {
-        val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap().toMutableMap()
-        // the subject cut out of a photo (found when the photo was chosen), for designs that put it in front of their text
-        t.params.filter { it.type == ParamType.IMAGE }.forEach { p -> i.values[p.id + "_pop"]?.let { photos["sys_${p.id}_pop"] = it } }
-        i.values[app.plait.forge.engine.spec.BackgroundOverride.PHOTO]?.let { photos["sys_bgphoto"] = it }
-        // the cover of whatever is playing is not something a person picks: the music listener keeps it as a file
-        MusicState.artFile(ctx).takeIf { it.isFile }?.let { photos["sys_music_art"] = it.path }
-        i.values["link"]?.let { l -> app.plait.forge.engine.data.YouTubeData.thumb(ctx, l) }?.let { photos["sys_youtube_thumb"] = it }
-        var vars = Vars.collect(ctx, t.params, i.values, needs = Need.of(t))
-        // a widget that keeps its own numbers (water, a tally) knows which one it is, so its taps reach the right counts
-        val used = Need.variablesUsed(t)
-        if (widgetId != 0 || used.any { it.startsWith("s_") }) {
-            val goal = (i.values["goal"] ?: t.params.firstOrNull { it.id == "goal" }?.default)?.trim()?.toIntOrNull() ?: 10
-            vars = vars + mapOf("_id" to "$widgetId") + app.plait.forge.engine.data.WidgetState.vars(ctx, widgetId, used, goal)
-        }
-        return RenderInput(vars, photos)
-    }
+    fun inputFor(ctx: Context, t: Template, i: Instance, widgetId: Int = 0): RenderInput = Forge(ctx).input(t, i.values, widgetId)
 
-    /** Every kind of phone data the placed widgets use. */
-    fun needs(ctx: Context): Set<Need> {
+    /** Every kind of phone data the placed widgets use, each with the values of the widgets that use it. */
+    fun needs(ctx: Context): Map<DataSource, List<Map<String, String>>> {
         val store = WidgetStore(ctx); val lib = Library(ctx)
-        return ids(ctx).mapNotNull { id -> store.get(id)?.let { templateOf(ctx, lib, it) } }.flatMap { Need.of(it) }.toSet()
+        val out = LinkedHashMap<DataSource, MutableList<Map<String, String>>>()
+        ids(ctx).mapNotNull { id -> store.get(id)?.let { i -> templateOf(ctx, lib, i)?.let { it to i } } }
+            .forEach { (t, i) -> DataSources.needed(t).forEach { out.getOrPut(it) { mutableListOf() } += i.values } }
+        return out
     }
 
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
@@ -162,17 +151,10 @@ class Redraw : BroadcastReceiver() {
 /** How often the pictures of the placed widgets must be redrawn. */
 enum class Cadence { NONE, SLOW, MINUTE }
 
-/** Brings weather and steps up to date, but only when a placed widget uses them. Blocking. */
+/** Brings every data source a placed widget uses up to date (weather, steps, a YouTube link...). Blocking. */
 object DataRefresh {
     fun run(ctx: Context) {
-        val needs = Widgets.needs(ctx)
-        if (Need.WEATHER in needs && WeatherData.isStale(ctx)) WeatherData.refresh(ctx)
-        if (Need.STEPS in needs) StepsData.refresh(ctx)
-        if (Need.YOUTUBE in needs) {
-            val store = WidgetStore(ctx); val lib = Library(ctx)
-            Widgets.ids(ctx).mapNotNull { id -> store.get(id)?.takeIf { i -> Widgets.templateOf(ctx, lib, i)?.let { Need.YOUTUBE in Need.of(it) } == true } }
-                .mapNotNull { it.values["link"] }.distinct().filter { app.plait.forge.engine.data.YouTubeData.isStale(ctx, it) }.forEach { app.plait.forge.engine.data.YouTubeData.refresh(ctx, it) }
-        }
+        Widgets.needs(ctx).forEach { (source, uses) -> runCatching { source.refresh(ctx, uses) } }
     }
 
     /** The same, in the background, then redraw: for the moment a widget is added or a city chosen. */

@@ -6,7 +6,7 @@ import java.time.LocalDate
  * A fortune for the day, the same all day and different tomorrow (nothing is sent anywhere): the line itself, a lucky number, a lucky color
  * and a mood. Variables: `{fortune}` (broken into short lines), `{fortune_wide}` (longer lines), `{fortune_line}` (one line), `{lucky_number}`, `{lucky_color}`, `{mood}`, `{mood_emoji}`, `{vibe}`.
  */
-object Fortune {
+internal object Fortune {
     val LINES = listOf(
         "Something small and lovely is on its way.", "Today you are allowed to take it slow.", "A kind word from you will land softly.",
         "Say yes to the little adventure.", "Your next idea is a good one. Write it down.", "Someone is thinking of you right now.",

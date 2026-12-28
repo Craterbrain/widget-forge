@@ -8,7 +8,6 @@ import android.util.SizeF
 import android.view.View
 import android.widget.FrameLayout
 import app.plait.forge.engine.Library
-import app.plait.forge.engine.data.Need
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.render.RemoteSpin
 import app.plait.forge.engine.render.RenderInput
@@ -122,7 +121,7 @@ class DebugSheet : Activity() {
     private fun render(t: Template, wDp: Int, hDp: Int): Bitmap? {
         val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.associate { it.id to (app.plait.forge.engine.render.SamplePhotos.assetFor(it.id) ?: "asset:wallpapers/mint_ajilden_blossom.jpg") } +
             mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg", "sys_youtube_thumb" to "asset:wallpapers/mint_ajilden_blossom.jpg")
-        val input = RenderInput(Vars.collect(this, t.params, emptyMap(), sample = true, needs = Need.of(t)), photos)
+        val input = RenderInput(Vars.forTemplate(this, t, sample = true), photos)
         val rv = WidgetViews.build(this, t, input, listOf(SizeF(wDp.toFloat(), hDp.toFloat())), null)
         val d = resources.displayMetrics.density
         val w = (wDp * d).toInt(); val h = (hDp * d).toInt()

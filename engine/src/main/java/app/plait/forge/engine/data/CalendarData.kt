@@ -9,7 +9,7 @@ import java.util.Calendar
 import java.util.Date
 
 /** The next few events from the phone's calendar. Read only, only with permission, only while a widget that shows them exists. */
-object CalendarData {
+internal object CalendarData {
     class Event(val title: String, val begin: Long, val end: Long, val allDay: Boolean)
 
     fun allowed(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED

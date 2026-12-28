@@ -16,7 +16,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** Last known state of the flashlight, kept by whoever switched it (a widget can only ask the camera, it is not told). */
-object Torch {
+internal object Torch {
     private const val FILE = "forge_state"
     fun isOn(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("torch", false)
     internal fun remember(ctx: Context, on: Boolean) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean("torch", on).apply()

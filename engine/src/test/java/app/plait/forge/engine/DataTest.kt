@@ -10,23 +10,23 @@ class DataTest {
         "t", "t", "Mine", WidgetSize.SMALL, Fill.Solid("#fff"), 0f, text.map { Layer.Text(it, .5f, .5f, .1f, "#000") }, params = params)
 
     @Test fun aDesignSaysWhatPhoneDataItReads() {
-        assertEquals(emptySet<Need>(), Need.of(design("{battery_pct} {day} {year_pct}")))
-        assertEquals(setOf(Need.CALENDAR), Need.of(design("{event1_title} at {event1_time}")))
-        assertEquals(setOf(Need.WEATHER), Need.of(design("{temp}° {weather_text} in {city}")))
-        assertEquals(setOf(Need.MUSIC), Need.of(design("{music_title}")))
-        assertEquals(setOf(Need.STEPS), Need.of(design("{steps} / {steps_goal}")))
-        assertEquals(setOf(Need.CALENDAR, Need.WEATHER), Need.of(design("{event_next}", "{hi} {lo}")))
+        assertEquals(emptySet<String>(), cards(design("{battery_pct} {day} {year_pct}")))
+        assertEquals(setOf("calendar"), cards(design("{event1_title} at {event1_time}")))
+        assertEquals(setOf("weather"), cards(design("{temp}° {weather_text} in {city}")))
+        assertEquals(setOf("music"), cards(design("{music_title}")))
+        assertEquals(setOf("steps"), cards(design("{steps} / {steps_goal}")))
+        assertEquals(setOf("calendar", "weather"), cards(design("{event_next}", "{hi} {lo}")))
     }
 
     @Test fun aNameThePersonTypesIsNotPhoneData() {
         // a parameter called "city" or "temp" belongs to the person, so it must not ask for weather
-        assertEquals(emptySet<Need>(), Need.of(design("{city}", params = listOf(Param("city", ParamType.TEXT, "City")))))
+        assertEquals(emptySet<String>(), cards(design("{city}", params = listOf(Param("city", ParamType.TEXT, "City")))))
     }
 
     @Test fun iconsAndTapsCountToo() {
         val t = Template("t", "t", "Mine", WidgetSize.SMALL, Fill.Solid("#fff"), 0f,
             listOf(Layer.Icon("material-fill:{weather_icon}", .5f, .5f, .2f, "#000"), Layer.Icon("material-fill:{play_icon}", .5f, .5f, .2f, "#000", tap = "media:play_pause")))
-        assertEquals(setOf(Need.WEATHER, Need.MUSIC), Need.of(t))
+        assertEquals(setOf("weather", "music"), cards(t))
     }
 
     @Test fun calendarVariablesAreEmptyNotNull() {
@@ -96,6 +96,9 @@ class DataTest {
         val dir = java.io.File("src/main/assets/templates")
         val dataDesigns = dir.listFiles { f -> f.name.matches(Regex("(up_next|next_event|weather_.*|now_.*|steps_.*)\\.json")) }!!
         assertTrue(dataDesigns.size >= 8)
-        for (f in dataDesigns) assertTrue(f.name, Need.of(TemplateJson.parse("x", f.readText()).template!!).isNotEmpty())
+        for (f in dataDesigns) assertTrue(f.name, cards(TemplateJson.parse("x", f.readText()).template!!).isNotEmpty())
     }
 }
+
+/** The names of the data sources a design asks the person about (the ones with a card). */
+internal fun cards(t: app.plait.forge.engine.spec.Template): Set<String> = app.plait.forge.engine.data.DataSources.needed(t).filter { it.showsCard }.map { it.id }.toSet()

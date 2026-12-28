@@ -1,6 +1,5 @@
 package app.plait.forge.engine
 
-import app.plait.forge.engine.data.Need
 import app.plait.forge.engine.data.WeatherData
 import app.plait.forge.engine.spec.WidgetReply
 import org.junit.Assert.*
@@ -34,7 +33,7 @@ class ForecastTest {
                {"type":"text","text":"{h${i}_temp}°","x":${i * 0.3 - 0.1},"y":0.75,"size":0.12,"color":"@ink","font":"fredoka"}"""
         }
         val t = WidgetReply.parse("""{"schema":1,"name":"Today","size":"medium","radius":0.2,"bg":"@bg1","palette":{"bg1":"#ffe3ec","bg2":"#ffc2d6","ink":"#7a1d3f","accent":"#dc286a","card":"#fff7fa","oncard":"#7a1d3f"},"layers":[$layers]}""")
-        assertEquals(9, t.layers.size); assertTrue(Need.WEATHER in Need.of(t))
+        assertEquals(9, t.layers.size); assertTrue("weather" in cards(t))
     }
 
     @Test fun badIconsAreRefused() {

@@ -103,7 +103,7 @@ object Monet {
  * how light each color is, so text stays readable on whatever it sat on, and which colors were the same hue.
  * Grays go to the neutral tones; the most used hue goes to accent 1, the next to accent 3, then accent 2.
  */
-object Recolor {
+internal object Recolor {
     /** Chroma under which a color counts as gray. */
     private const val GRAY = 0.035f
 

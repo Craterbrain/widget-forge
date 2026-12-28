@@ -40,13 +40,13 @@ class ToolsTest {
     }
 
     @Test fun aSwitchThatNeedsAPermissionAsksForIt() {
-        assertEquals(setOf(Need.DND), Need.of(tapped("sys:dnd")))
-        assertEquals(setOf(Need.BRIGHTNESS), Need.of(tapped("sys:brightness")))
-        assertEquals(setOf(Need.DND), Need.of(tapped("", "{dnd_state}")))
-        assertEquals(setOf(Need.USAGE), Need.of(tapped("", "{screen_time}")))
+        assertEquals(setOf("dnd"), cards(tapped("sys:dnd")))
+        assertEquals(setOf("brightness"), cards(tapped("sys:brightness")))
+        assertEquals(setOf("dnd"), cards(tapped("", "{dnd_state}")))
+        assertEquals(setOf("usage"), cards(tapped("", "{screen_time}")))
         // the flashlight, the ringer, the counts and the phone's own vitals need nothing
-        assertEquals(emptySet<Need>(), Need.of(tapped("sys:torch", "{torch_state} {ringer_state} {storage_pct} {ram_free} {uptime} {net} {next_alarm} {s_water} {s_water_pct}")))
-        assertEquals(emptySet<Need>(), Need.of(tapped("state:water:+1:{_id}:day")))
+        assertEquals(emptySet<String>(), cards(tapped("sys:torch", "{torch_state} {ringer_state} {storage_pct} {ram_free} {uptime} {net} {next_alarm} {s_water} {s_water_pct}")))
+        assertEquals(emptySet<String>(), cards(tapped("state:water:+1:{_id}:day")))
     }
 
     @Test fun vitalsAreReadable() {
@@ -62,8 +62,8 @@ class ToolsTest {
             t.layers.filter { it.tap.isNotEmpty() }.forEach { l -> assertTrue("${f.name}: ${l.tap}", TapActions.valid(l.tap.replace("{_id}", "1"))) }
             assertEquals(f.name, "Tools", t.category)
         }
-        fun need(id: String) = Need.of(TemplateJson.parse(id, java.io.File("src/main/assets/templates/$id.json").readText()).template!!)
-        assertEquals(setOf(Need.DND), need("tool_dnd")); assertEquals(setOf(Need.USAGE), need("tool_screen"))
-        assertEquals(setOf(Need.DND, Need.BRIGHTNESS), need("tool_switches")); assertEquals(emptySet<Need>(), need("tool_water"))
+        fun need(id: String) = cards(TemplateJson.parse(id, java.io.File("src/main/assets/templates/$id.json").readText()).template!!)
+        assertEquals(setOf("dnd"), need("tool_dnd")); assertEquals(setOf("usage"), need("tool_screen"))
+        assertEquals(setOf("dnd", "brightness"), need("tool_switches")); assertEquals(emptySet<String>(), need("tool_water"))
     }
 }

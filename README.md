@@ -68,7 +68,7 @@ Layout:
 
 | Path | What |
 |---|---|
-| `engine/` | The widget engine: template format, renderer, data (weather, music, calendar), themes and colors, icons, KWGT import, subject cut-out |
+| `engine/` | The widget engine, usable as a library on its own: template format, renderer, pluggable data sources and tap actions, themes and colors, icons, `.forge` packs, KWGT import, subject cut-out. See [`engine/README.md`](engine/README.md) |
 | `app/` | The Compose app, widget providers, icon pack builder |
 | `plait-design/` | The shared UI library the app is built on (a copy of [Plait Design](plait-design/README.md)) |
 | `tools/` | Python scripts that generate the widget library (`make_library.py`), themes (`make_kits.py`), wallpapers, icon catalogs and emoji |

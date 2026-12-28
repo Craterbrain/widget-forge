@@ -1,0 +1,95 @@
+# Widget Forge engine
+
+The library under Widget Forge: it reads a widget **design** (a small JSON file), draws it, keeps it in step with live phone data, and packs it for sharing. The app is one user of it; any Android app can be another.
+
+```kotlin
+val forge = Forge(context)
+
+val design = forge.library.get("b:soft_time")!!           // a built-in; forge.parse(json).template for your own
+val themed = forge.themed(design, colorway = "Strawberry")  // or Monet.WALLPAPER to follow the wallpaper
+
+val picture = forge.render(themed, 600, 600)                // a Bitmap, for a gallery or sharing
+val views = forge.remoteViews(themed, values, sizes, tap)   // what an AppWidgetProvider hands to the launcher
+val file = forge.exportPack(themed)                         // a .forge file; forge.readPack(bytes) reads one
+```
+
+`Forge` (`Forge.kt`) is the front door and the only class most hosts need. The rest is public too, for hosts that want finer control.
+
+## The pieces
+
+| Package | What it is | Android? |
+| --- | --- | --- |
+| `spec` | The model (`Template`, `Layer`, `Fill`, `Param`) and its JSON (`TemplateJson`), the AI-reply parser (`WidgetReply`), per-widget background override | no (only `org.json`) |
+| `pack` | `.forge` files: a zip of `design.json`, `meta.json` and the design's own fonts and pictures | no |
+| `kwgt` | Importer for KWGT presets and its formula language | no |
+| `catalog` | The community catalog index | no |
+| `theme` | Colorways, Material You colors from the wallpaper, palette generation | a little |
+| `data` | Live data: the `DataSource` registry and the built-in sources (calendar, weather, music, steps, YouTube, phone health, per-widget counts, Do Not Disturb, brightness, screen time) | yes |
+| `render` | `CanvasRenderer` (one drawing path for gallery, editor and widget), `WidgetViews` (RemoteViews with invisible tap buttons and native clocks), `RemoteSpin` (Android 16 spinning records), photo filters | yes |
+| `icons` | 15 icon sets, color emoji, jelly and sticker looks, icon recipes, tap actions | yes |
+| `segment` | Subject cut-out for photos (ONNX Runtime, on the device) | yes |
+
+## Designs
+
+A design is JSON: a size (`small` 2x2, `medium` 4x2, `large` 4x4), a palette of roles (`bg1 bg2 ink accent card oncard`), an optional list of colorways, parameters the person fills in (text, date, photo, photos, audio) and 1 to 40 layers drawn back to front: `text`, `clock`, `rect`/`ellipse`/`heart`/... shapes, `icon`, `image`, `ring`, `ticks`, `calendar`. Positions and sizes are fractions of the widget, so a design scales to any widget size. `src/main/assets/widget-prompt.txt` is the complete field list in the form an AI assistant is given; `src/main/assets/templates/` has 200+ working examples.
+
+`{name}` in text, icon names, tap specs and ring values is replaced with a variable: a parameter, a built-in (`{battery_pct}`) or live data from a source.
+
+## Live data: `DataSource`
+
+Every kind of phone data is a `DataSource` in the `DataSources` registry. A host adds its own and every design that names one of its variables gets it, with the permission card, sample values and refresh:
+
+```kotlin
+object Garden : PrefixSource(listOf("garden")) {          // provides {garden}, {garden_water}...
+    override val id = "garden"
+    override val label = "Garden"
+    override val why = "shows how thirsty your plants are."   // shown after "This "
+    override val access = Access.Permission("com.example.PLANTS")
+    override fun isReady(ctx: Context) = ctx.checkSelfPermission("com.example.PLANTS") == PERMISSION_GRANTED
+    override fun variables(ctx: Context, used: Set<String>, known: Map<String, String>) = mapOf("garden_water" to read(ctx))
+    override val sample = mapOf("garden_water" to "Fine")     // the gallery uses this before anything is allowed
+}
+Forge.register(Garden)
+```
+
+`variables` must be fast (use what `refresh` cached; `refresh` is blocking and runs off the main thread, only while a placed widget uses the source). `used` is every variable the design names, so a source can skip work. `showsCard = false` hides the permission card for data that is not private. `Access` says what the person must grant: a runtime permission, a Settings screen, or `Custom` (the host has its own screen; it finds the source by `id`).
+
+## Taps: `TapHandler`
+
+A layer's `tap` is one string; its prefix picks the handler: `app:` `tel:` `sms:` `url:` `act:` `media:` `sound:` `sys:` `state:`. Add a kind:
+
+```kotlin
+object Wave : TapHandler {
+    override val prefix = "wave:"
+    override fun valid(spec: String) = spec.length > 5
+    override fun label(spec: String) = "Wave at " + spec.drop(5)
+    override fun pending(ctx: Context, spec: String): PendingIntent? = /* a PendingIntent */
+}
+Forge.register(Wave)
+```
+
+`ActivityTap` is a shortcut for taps that open an Activity (give it an `Intent`). A spec nobody handles is ignored, never run.
+
+## Packs and versions
+
+A `.forge` file is a zip (deflated) with `design.json`, `meta.json` and only the design's own fonts and pictures. Built-in assets (bundled fonts, wallpapers, emoji, icons) are referenced by name and never packed. Two numbers version it: `meta.json` `format` (the container, `Pack.FORMAT`) and `design.json` `schema` (the design language, `SCHEMA_VERSION`). A newer number than the engine knows is refused with a sentence for the person. When a design language change is not backward compatible, raise the number; when it only adds fields, do not.
+
+## Threading
+
+Widget updates run on receiver threads, so the shared caches (fonts, photos, icon paths) are synchronized and rendering can be called from any thread. `DataSource.refresh`, `Pack` reading of big files and the cut-out are blocking: call them off the main thread. `Forge.remoteViews` and `render` are quick enough for a widget update.
+
+## What it asks of the host
+
+The engine's manifest declares `ACCESS_NETWORK_STATE`, the `MediaKeyReceiver` (music buttons) and the sound service. Everything else a source needs is the host's to declare (calendar, activity recognition, notification policy, write settings, usage stats), and only for the sources you ship. The host's manifest must also have a receiver named by `TapActions.TOOL_RECEIVER` if designs use `sys:` or `state:` taps (it calls `SysActions.run` / `WidgetState.tap` and redraws; see `ToolReceiver` in the app).
+
+## Using it from another project
+
+```
+./gradlew :engine:publishToMavenLocal      # app.plait.forge:forge-engine
+```
+
+The artifact is about 47 MB because the assets ride along (the cut-out model is 17 MB, emoji and wallpapers most of the rest). A host that wants only `spec`, `pack` and `kwgt` would need those split out; they have no Android dependencies beyond `org.json`, so the split is a mechanical move.
+
+## Tests
+
+`./gradlew :engine:testDebugUnitTest` (JVM, no emulator): the format, packs, formulas, data parsing, the registries (`ExtensionTest` is the worked example of both extension points) and an audit of every shipped design.

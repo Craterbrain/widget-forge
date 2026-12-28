@@ -1,7 +1,7 @@
 package app.plait.forge.engine.render
 
 /** A gallery value is its photos' paths joined with `|`; which one a widget shows depends on the time. */
-object PhotoChoice {
+internal object PhotoChoice {
     const val SEPARATOR = "|"
 
     fun paths(value: String?): List<String> = value.orEmpty().split(SEPARATOR).filter { it.isNotBlank() }

@@ -289,7 +289,7 @@ private fun MusicAccessBar(lib: Library) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
-    val uses = remember(tick) { Widgets.ids(ctx).any { id -> WidgetStore(ctx).get(id)?.let { inst -> lib.get(inst.template)?.let { t -> app.plait.forge.engine.data.Need.MUSIC in app.plait.forge.engine.data.Need.of(t) } } == true } }
+    val uses = remember(tick) { Widgets.ids(ctx).any { id -> WidgetStore(ctx).get(id)?.let { inst -> lib.get(inst.template)?.let { t -> app.plait.forge.engine.data.DataSources.byId("music") in app.plait.forge.engine.data.DataSources.needed(t) } } == true } }
     val on = tick >= 0 && androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
     if (!uses || on) return
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).clickable {

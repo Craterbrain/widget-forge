@@ -25,7 +25,7 @@ import java.util.Date
 import java.util.Locale
 
 /** What the phone says about itself: storage, memory, uptime, network, the next alarm, the state of the quick switches. */
-object PhoneVitals {
+internal object PhoneVitals {
     fun gb(bytes: Long): String = if (bytes >= 100L shl 30) "${bytes shr 30} GB" else String.format(Locale.US, "%.1f GB", bytes / (1L shl 30).toDouble())
 
     fun uptime(ms: Long): String {
@@ -35,25 +35,30 @@ object PhoneVitals {
 
     fun duration(ms: Long): String { val m = ms / 60_000; return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m" }
 
-    /** Needs nothing from the person: all of this the phone tells any app. */
-    fun basics(ctx: Context): Map<String, String> = buildMap {
-        runCatching {
+    /** The variables [basics] can give. */
+    val NAMES = setOf("storage_pct", "storage_free", "storage_total", "ram_pct", "ram_free", "uptime", "battery_temp", "net", "net_icon", "next_alarm", "alarm_in",
+        "torch_icon", "torch_state", "ringer_icon", "ringer_state")
+
+    /** Needs nothing from the person: all of this the phone tells any app. Only what [used] names is read. */
+    fun basics(ctx: Context, used: Set<String> = NAMES): Map<String, String> = buildMap {
+        fun want(vararg n: String) = n.any { it in used }
+        if (want("storage_pct", "storage_free", "storage_total")) runCatching {
             val st = StatFs(Environment.getDataDirectory().path)
             val total = st.totalBytes; val free = st.availableBytes
             put("storage_pct", "${((total - free) * 100 / total).coerceIn(0, 100)}"); put("storage_free", gb(free)); put("storage_total", gb(total))
         }
-        runCatching {
+        if (want("ram_pct", "ram_free")) runCatching {
             val mi = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
             put("ram_pct", "${((mi.totalMem - mi.availMem) * 100 / mi.totalMem).coerceIn(0, 100)}"); put("ram_free", gb(mi.availMem))
         }
-        put("uptime", uptime(SystemClock.elapsedRealtime()))
-        runCatching {
+        if (want("uptime")) put("uptime", uptime(SystemClock.elapsedRealtime()))
+        if (want("battery_temp")) runCatching {
             val b = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val tenths = b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
             val c = tenths / 10.0
             put("battery_temp", if (with(WeatherData) { ctx.fahrenheit }) "${Math.round(c * 9 / 5 + 32)}°F" else "${Math.round(c)}°C")
         }
-        runCatching {
+        if (want("net", "net_icon")) runCatching {
             val cm = ctx.getSystemService(ConnectivityManager::class.java)
             val caps = cm.getNetworkCapabilities(cm.activeNetwork)
             val (text, icon) = when {
@@ -64,13 +69,13 @@ object PhoneVitals {
             }
             put("net", text); put("net_icon", icon)
         }
-        runCatching {
+        if (want("next_alarm", "alarm_in")) runCatching {
             val a = ctx.getSystemService(AlarmManager::class.java).nextAlarmClock
             put("next_alarm", a?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.triggerTime)).let { t -> if (a.triggerTime - System.currentTimeMillis() > 20 * 3600_000L) java.text.SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(a.triggerTime)) + t else t } } ?: "No alarm")
             put("alarm_in", a?.let { duration((it.triggerTime - System.currentTimeMillis()).coerceAtLeast(0)) } ?: "")
         }
-        put("torch_icon", if (Torch.isOn(ctx)) "flashlight_on" else "flashlight_off"); put("torch_state", if (Torch.isOn(ctx)) "On" else "Off")
-        runCatching {
+        if (want("torch_icon", "torch_state")) { put("torch_icon", if (Torch.isOn(ctx)) "flashlight_on" else "flashlight_off"); put("torch_state", if (Torch.isOn(ctx)) "On" else "Off") }
+        if (want("ringer_icon", "ringer_state")) runCatching {
             val vib = ctx.getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_NORMAL
             put("ringer_icon", if (vib) "volume_off" else "volume_up"); put("ringer_state", if (vib) "Quiet" else "Ringing")
         }

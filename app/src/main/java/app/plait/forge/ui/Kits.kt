@@ -270,7 +270,7 @@ fun KitDetailScreen(kit: Kit, lib: Library, onBack: () -> Unit, onIcons: () -> U
                     Text("Icons: " + describeIcons(kit) + if (packLauncher != null) ", for every app, as an icon pack ($packLauncher uses it)" else " (you choose which apps)", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            DataNeedsCards(remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template) }.flatMap { app.plait.forge.engine.data.Need.of(it) }.toSet() }, "This kit uses")
+            DataNeedsCards(remember(kit.id) { kit.widgets.mapNotNull { w -> lib.get(w.template) }.flatMap { app.plait.forge.engine.data.DataSources.needed(it) }.toSet() }, "This kit uses")
             if (packLauncher != null) {
                 PlaitSwitchRow("Also change my app icons ($packLauncher can use an icon pack)", withIcons) { withIcons = it }
                 if (withIcons && !allowed) {

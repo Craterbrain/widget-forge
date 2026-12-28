@@ -20,7 +20,7 @@ enum class Finish(val label: String) { JELLY("Jelly"), FLAT("Solid"), PALE("Pale
  */
 data class IconRecipe(val bg: Bg = Bg.JELLY, val finish: Finish = Finish.JELLY, val pattern: String = "", val emoji: Boolean = false)
 
-object IconRecipes {
+internal object IconRecipes {
     /** Draws one icon: [glyph] is a catalog id (`phosphor-fill:heart`, `emoji:red-heart`); with none, the app [pkg]'s own glyph is used. */
     fun render(ctx: Context, style: IconMaker.Style, glyph: String?, pkg: String?, size: Int, pick: Int = 0): Bitmap {
         val r = style.recipe

@@ -1,4 +1,7 @@
-plugins { alias(libs.plugins.android.library) }
+plugins {
+    alias(libs.plugins.android.library)
+    `maven-publish`
+}
 
 android {
     namespace = "app.plait.forge.engine"
@@ -7,6 +10,20 @@ android {
     // the Remote Compose writer is an alpha library whose API lint marks as internal to it; the spinning widgets are its intended use
     lint { disable += "RestrictedApi" }
     androidResources { noCompress += "onnx" }
+    // `./gradlew :engine:publishToMavenLocal` makes the engine a library of its own (an AAR with sources) for any other app
+    publishing { singleVariant("release") { withSourcesJar() } }
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            register<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "app.plait.forge"; artifactId = "forge-engine"; version = "0.2.5"
+                pom { name.set("Widget Forge engine"); description.set("Draw, theme, share and feed live data to home-screen widget designs"); licenses { license { name.set("Apache-2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0") } } }
+            }
+        }
+    }
 }
 
 dependencies {

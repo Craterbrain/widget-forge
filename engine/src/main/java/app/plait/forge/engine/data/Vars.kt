@@ -15,26 +15,21 @@ import java.util.Locale
 /** The values a template can name with `{name}`. Everything here is read from the device; nothing leaves it. */
 object Vars {
     /**
-     * Everything a design can name. [needs] are the phone data it uses (calendar, weather...): only those are read. With [sample] the gallery and editor
-     * get pretty made-up values instead, so a design is judged before any permission is given.
+     * Everything a design can name. [needs] are the data sources it uses (see [DataSources.needed]): only those are read, and only for the names in [used].
+     * With [sample] the gallery and editor get pretty made-up values instead, so a design is judged before any permission is given.
+     * [widgetId] is the placed widget being drawn (0 in a preview); sources that keep per-widget data read it as `_id`.
      */
-    fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now(), needs: Set<Need> = emptySet(), sample: Boolean = false): Map<String, String> {
+    fun collect(ctx: Context, params: List<Param> = emptyList(), values: Map<String, String> = emptyMap(), today: LocalDate = LocalDate.now(), needs: Set<DataSource> = emptySet(), sample: Boolean = false, used: Set<String> = emptySet(), widgetId: Int = 0): Map<String, String> {
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
-        val base = builtins(pct, today, bm.isCharging) + paramVars(params, values, today)
-        if (sample) return base + PhoneVitals.SAMPLE + WidgetState.SAMPLE + CalendarData.SAMPLE + WeatherData.SAMPLE + MusicState.SAMPLE + StepsData.SAMPLE + YouTubeData.SAMPLE
-        val now = System.currentTimeMillis()
-        var m = base + PhoneVitals.basics(ctx)
-        if (Need.DND in needs) m = m + PhoneVitals.dnd(ctx)
-        if (Need.BRIGHTNESS in needs) m = m + PhoneVitals.brightness(ctx)
-        if (Need.USAGE in needs) m = m + PhoneVitals.screen(ctx)
-        if (Need.CALENDAR in needs) m = m + CalendarData.vars(CalendarData.upcoming(ctx, now), now)
-        if (Need.WEATHER in needs) m = m + WeatherData.vars(WeatherData.cached(ctx), WeatherData.place(ctx)?.name.orEmpty(), with(WeatherData) { ctx.fahrenheit })
-        if (Need.MUSIC in needs) m = m + MusicState.vars(ctx)
-        if (Need.STEPS in needs) m = m + StepsData.vars(ctx)
-        if (Need.YOUTUBE in needs) m = m + YouTubeData.vars(ctx, values["link"])
-        return m
+        val base = builtins(pct, today, bm.isCharging) + paramVars(params, values, today) + ("_id" to "$widgetId")
+        if (sample) return DataSources.list.fold(base) { m, s -> m + s.sample }
+        return needs.fold(base) { m, s -> m + s.variables(ctx, used, m) }
     }
+
+    /** [collect] for a design: finds the sources it needs and the names it uses by itself. */
+    fun forTemplate(ctx: Context, t: app.plait.forge.engine.spec.Template, values: Map<String, String> = emptyMap(), widgetId: Int = 0, sample: Boolean = false): Map<String, String> =
+        collect(ctx, t.params, values, needs = DataSources.needed(t), sample = sample, used = DataSources.variablesUsed(t), widgetId = widgetId)
 
     fun builtins(batteryPct: Int, today: LocalDate, charging: Boolean = false): Map<String, String> {
         val year = today.year

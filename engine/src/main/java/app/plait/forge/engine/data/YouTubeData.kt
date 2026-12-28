@@ -14,7 +14,7 @@ import java.net.URLEncoder
  * the title comes from YouTube's public oEmbed, the picture from its image server, a channel's newest video from its public feed.
  * The only thing sent is the video or channel id from that link. Variables: `{yt_title}` (broken into two short lines), `{yt_title_wide}`, `{yt_channel}`, `{yt_url}`.
  */
-object YouTubeData {
+internal object YouTubeData {
     sealed class Target { data class Video(val id: String) : Target(); data class Channel(val id: String) : Target() }
 
     private val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
