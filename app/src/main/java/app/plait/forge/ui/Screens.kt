@@ -55,7 +55,7 @@ private class Imported(val name: String, val layers: Int, val notes: List<KwgtIm
 private sealed interface Screen {
     data object Home : Screen
     data class Detail(val templateId: String, val start: Instance?) : Screen
-    data class Edit(val template: Template) : Screen
+    data class Edit(val template: Template, val keepPalette: Boolean = false) : Screen
     data object Credits : Screen
     data class KitView(val id: String) : Screen
 }
@@ -102,7 +102,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
             BackHandler(enabled = widgetId != null) { onDone() }
             HomeScreen(lib, mineVersion, onOpen = { screen = Screen.Detail(it, null) }, onKit = { screen = Screen.KitView(it) }, onNew = {
                 screen = Screen.Edit(Starter.blank(lib.builtIn()))
-            }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits }, onAdded = { mineVersion++ })
+            }, onDraft = { screen = Screen.Edit(it, keepPalette = true) }, onImport = { importer.launch(arrayOf("*/*")) }, onCredits = { screen = Screen.Credits }, onAdded = { mineVersion++ })
         }
         is Screen.Detail -> {
             val t = remember(s.templateId, mineVersion) { lib.get(s.templateId) }
@@ -130,7 +130,11 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
             BackHandler { screen = Screen.Home }
             EditorScreen(
                 s.template, onClose = { screen = Screen.Home },
-                onSave = { saved -> mineVersion++; screen = Screen.Detail(lib.save(saved), null) },
+                onSave = { saved ->
+                    val id = lib.save(saved)
+                    mineVersion++
+                    screen = Screen.Detail(id, if (s.keepPalette) Instance(id, null, emptyMap()) else null)
+                },
             )
         }
     }
@@ -211,7 +215,7 @@ private val CATEGORIES = listOf("All", "Clocks", "Photos", "Stickers", "Art", "I
 /** The three places: Explore (themes, widgets, icons, wallpapers to browse), Create (make something), Mine (your things, settings, help). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onKit: (String) -> Unit, onNew: () -> Unit, onImport: () -> Unit, onCredits: () -> Unit, onAdded: () -> Unit) {
+private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit, onKit: (String) -> Unit, onNew: () -> Unit, onDraft: (Template) -> Unit, onImport: () -> Unit, onCredits: () -> Unit, onAdded: () -> Unit) {
     val ctx = LocalContext.current
     var settings by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -238,6 +242,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                 0 -> {
                     LauncherBar(onHelp = { help = true })
                     MusicAccessBar(lib)
+                    UpdateBar()
                     PlaitChipStrip(40.dp) { listOf("Themes", "Widgets", "Icons", "Wallpapers").forEachIndexed { i, n -> PlaitStripChip(if (i == 1 && section == 1) (if (showColours) "Widgets ●" else "Widgets ○") else n, section == i) { if (i == 1 && section == 1) showColours = !showColours else section = i } } }
                     when (section) {
                         0 -> KitsScreen(lib, onKit)
@@ -246,7 +251,7 @@ private fun HomeScreen(lib: Library, mineVersion: Int, onOpen: (String) -> Unit,
                         else -> WallpapersScreen()
                     }
                 }
-                1 -> CreateScreen(lib, onOpen, onNew)
+                1 -> CreateScreen(lib, onOpen, onNew, onDraft)
                 else -> MineScreen(lib, mineVersion, onOpen, onNew, onImport, onHelp = { help = true }, onColours = { settings = true }, onCredits = onCredits)
             }
         }
@@ -271,6 +276,40 @@ private fun MusicAccessBar(lib: Library) {
     }.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text("Your music widget can't see what's playing yet. Tap to allow notification access for Widget Forge.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
         Text("If the switch is greyed out: Settings → Apps → Widget Forge → ⋮ → Allow restricted settings, then try again.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = .8f))
+    }
+}
+
+/** The update check on app open: at most once every six hours (and only if the person has not switched it off on the About screen); a bar offers the new version once. */
+object UpdateCheck {
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("update", Context.MODE_PRIVATE)
+    fun auto(ctx: Context) = prefs(ctx).getBoolean("auto", true)
+    fun setAuto(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("auto", on).apply()
+    fun dismiss(ctx: Context, version: String) = prefs(ctx).edit().putString("dismissed", version).apply()
+    /** The newer release to tell the person about, or null. Asks GitHub only when it is time to. Blocking. */
+    fun newer(ctx: Context, current: String): app.plait.forge.engine.data.Updates.Release? {
+        val p = prefs(ctx)
+        if (auto(ctx) && System.currentTimeMillis() - p.getLong("last", 0L) > 6 * 3_600_000L) {
+            p.edit().putLong("last", System.currentTimeMillis()).apply()
+            app.plait.forge.engine.data.Updates.latest()?.let { p.edit().putString("latest", it.version).putString("page", it.page).putString("notes", it.notes).apply() }
+        }
+        val v = p.getString("latest", null) ?: return null
+        if (!app.plait.forge.engine.data.Updates.isNewer(v, current) || p.getString("dismissed", null) == v) return null
+        return app.plait.forge.engine.data.Updates.Release(v, p.getString("page", null) ?: app.plait.forge.engine.data.Updates.RELEASES_PAGE, p.getString("notes", "") ?: "")
+    }
+}
+
+@Composable
+private fun UpdateBar() {
+    val ctx = LocalContext.current
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val current = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
+    var found by remember { mutableStateOf<app.plait.forge.engine.data.Updates.Release?>(null) }
+    LaunchedEffect(Unit) { found = withContext(Dispatchers.IO) { UpdateCheck.newer(ctx, current) } }
+    val r = found ?: return
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Widget Forge ${r.version} is out.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        PlaitTextButton("Get it", { uri.openUri(r.page) })
+        PlaitTextButton("Not now", { UpdateCheck.dismiss(ctx, r.version); found = null })
     }
 }
 
@@ -360,7 +399,7 @@ private fun DesignGrid(list: List<Template>, way: String?, onOpen: (String) -> U
 
 /** What do you want to make? A widget (pick a size, then a kind), an icon set, or a wallpaper. */
 @Composable
-private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> Unit) {
+private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> Unit, onDraft: (Template) -> Unit) {
     val ctx = LocalContext.current
     val themeVersion = ForgeTheme.version
     val defaultWay = remember(themeVersion) { BrowseColour.resolve(ctx) }
@@ -375,6 +414,8 @@ private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> 
     if (video) VideoWallpaperSheet { video = false }
     if (memo) LiveMemoSheet { memo = false }
     val sz = WidgetSize.valueOf(size)
+    var ai by rememberSaveable { mutableStateOf(false) }
+    if (ai) AiWidgetSheet(sz, { ai = false }, onDraft)
     val kinds = remember(sz) { builtIn.filter { it.size == sz }.map { it.category }.distinct() }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("What do you want to make?", style = MaterialTheme.typography.headlineSmall)
@@ -383,6 +424,7 @@ private fun CreateScreen(lib: Library, onOpen: (String) -> Unit, onBlank: () -> 
             Text("Size", style = MaterialTheme.typography.labelLarge)
             PlaitSegmented(listOf("Small", "Medium", "Large"), WidgetSize.entries.indexOf(sz).coerceAtLeast(0), { size = WidgetSize.entries[it].name; kind = "" })
             PlaitTonalButton(onBlank, Modifier.fillMaxWidth()) { Text("Start from a blank design") }
+            PlaitFilledButton({ ai = true }, Modifier.fillMaxWidth()) { Text("Design with AI") }
             Text("Or start from a kind", style = MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 kinds.forEach { k -> PlaitFilterChip(k, kind == k, { kind = if (kind == k) "" else k }) }

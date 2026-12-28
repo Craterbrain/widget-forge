@@ -1,0 +1,234 @@
+{
+ "schema": 1,
+ "id": "night_crossing",
+ "name": "Night crossing",
+ "category": "Clocks",
+ "size": "medium",
+ "designAspect": 2.2727,
+ "radius": 0.23,
+ "bg": {
+  "colors": [
+   "@bg1",
+   "@bg2"
+  ],
+  "angle": 135
+ },
+ "font": "quicksand",
+ "palette": {
+  "bg1": "#2a1f5c",
+  "bg2": "#0f0b26",
+  "ink": "#efe9ff",
+  "accent": "#c4a8ff",
+  "card": "#3b2f7a",
+  "oncard": "#efe9ff"
+ },
+ "colorways": {
+  "Strawberry": {
+   "bg1": "#ffe3ec",
+   "bg2": "#ffc2d6",
+   "ink": "#7a1d3f",
+   "accent": "#dc286a",
+   "card": "#fff7fa",
+   "oncard": "#7a1d3f"
+  },
+  "Lavender": {
+   "bg1": "#ece3ff",
+   "bg2": "#cbb6ff",
+   "ink": "#4b2a8a",
+   "accent": "#7946df",
+   "card": "#faf7ff",
+   "oncard": "#4b2a8a"
+  },
+  "Butter": {
+   "bg1": "#fff7d1",
+   "bg2": "#ffe58f",
+   "ink": "#6b4200",
+   "accent": "#c46900",
+   "card": "#fffdf2",
+   "oncard": "#6b4200"
+  },
+  "Matcha": {
+   "bg1": "#e8f1dd",
+   "bg2": "#bfd8a8",
+   "ink": "#2f4a2a",
+   "accent": "#448020",
+   "card": "#f8fbf3",
+   "oncard": "#2f4a2a"
+  },
+  "Peach": {
+   "bg1": "#ffe5d6",
+   "bg2": "#ffb8a0",
+   "ink": "#7a2e1d",
+   "accent": "#cb3916",
+   "card": "#fff6f1",
+   "oncard": "#7a2e1d"
+  },
+  "Sky": {
+   "bg1": "#e1f1ff",
+   "bg2": "#b3d9ff",
+   "ink": "#1d3f7a",
+   "accent": "#2a71e4",
+   "card": "#f6fbff",
+   "oncard": "#1d3f7a"
+  },
+  "Cherry": {
+   "bg1": "#8a1230",
+   "bg2": "#4a0816",
+   "ink": "#ffe9ee",
+   "accent": "#ff8aa5",
+   "card": "#a31b3e",
+   "oncard": "#ffe9ee"
+  },
+  "Midnight": {
+   "bg1": "#2a1f5c",
+   "bg2": "#0f0b26",
+   "ink": "#efe9ff",
+   "accent": "#c4a8ff",
+   "card": "#3b2f7a",
+   "oncard": "#efe9ff"
+  },
+  "Y2K": {
+   "bg1": "#ff9de0",
+   "bg2": "#a98bff",
+   "ink": "#2a0a4a",
+   "accent": "#0a2fd6",
+   "card": "#ffffff",
+   "oncard": "#2a0a4a"
+  },
+  "Noir": {
+   "bg1": "#202024",
+   "bg2": "#0b0b0c",
+   "ink": "#ffffff",
+   "accent": "#ff5fa2",
+   "card": "#2e2e34",
+   "oncard": "#ffffff"
+  }
+ },
+ "params": [],
+ "layers": [
+  {
+   "type": "ellipse",
+   "x": 0.211,
+   "y": 0.5,
+   "w": 0.363,
+   "h": 0.825,
+   "fill": "@ink"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.164,
+   "y": 0.306,
+   "w": 0.092,
+   "h": 0.209,
+   "fill": "@bg1"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.181,
+   "y": 0.275,
+   "w": 0.083,
+   "h": 0.189,
+   "fill": "@ink"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.263,
+   "y": 0.251,
+   "w": 0.012,
+   "h": 0.027,
+   "fill": "@bg1"
+  },
+  {
+   "type": "ellipse",
+   "x": 0.303,
+   "y": 0.375,
+   "w": 0.008,
+   "h": 0.018,
+   "fill": "@bg1"
+  },
+  {
+   "type": "rtriangle",
+   "x": 0.254,
+   "y": 0.469,
+   "w": 0.079,
+   "h": 0.256,
+   "fill": "@bg1",
+   "radius": 0
+  },
+  {
+   "type": "triangle",
+   "x": 0.177,
+   "y": 0.512,
+   "w": 0.061,
+   "h": 0.17,
+   "fill": "@accent",
+   "radius": 0
+  },
+  {
+   "type": "rect",
+   "x": 0.215,
+   "y": 0.644,
+   "w": 0.168,
+   "h": 0.055,
+   "fill": "@bg1",
+   "radius": 0.5
+  },
+  {
+   "type": "rect",
+   "x": 0.21,
+   "y": 0.721,
+   "w": 0.218,
+   "h": 0.018,
+   "fill": "@accent",
+   "radius": 0.5
+  },
+  {
+   "type": "rect",
+   "x": 0.18,
+   "y": 0.774,
+   "w": 0.098,
+   "h": 0.015,
+   "fill": "@bg2",
+   "radius": 0.5
+  },
+  {
+   "type": "clock",
+   "format": "EEE, MMM d",
+   "x": 0.68,
+   "y": 0.212,
+   "size": 0.109,
+   "color": "@ink",
+   "font": "quicksand_bold",
+   "align": "center"
+  },
+  {
+   "type": "clock",
+   "format": "h:mm",
+   "x": 0.68,
+   "y": 0.474,
+   "size": 0.345,
+   "color": "@ink",
+   "font": "dmserif",
+   "align": "center"
+  },
+  {
+   "type": "rect",
+   "x": 0.68,
+   "y": 0.784,
+   "w": 0.323,
+   "h": 0.162,
+   "fill": "@ink",
+   "radius": 0.5
+  },
+  {
+   "type": "text",
+   "text": "POWER  {battery_pct}",
+   "x": 0.68,
+   "y": 0.784,
+   "size": 0.081,
+   "color": "@bg1",
+   "font": "quicksand_bold",
+   "align": "center"
+  }
+ ]
+}

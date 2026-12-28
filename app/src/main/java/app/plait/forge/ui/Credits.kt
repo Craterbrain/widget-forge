@@ -126,9 +126,12 @@ private fun UpdateCard(version: String) {
                 "current" -> "You have the latest version ($version)."
                 "newer" -> "Version ${found?.version} is available. You have $version."
                 "failed" -> "Couldn't reach GitHub. Check your connection and try again."
-                else -> "New versions are published on GitHub. Checking sends one request to GitHub and nothing about you or your phone."
+                else -> "New versions are published on GitHub. A check sends one request to GitHub and nothing about you or your phone."
             }, style = MaterialTheme.typography.bodyMedium)
             if (state == "newer") found?.notes?.takeIf { it.isNotBlank() }?.let { Text(it.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val ctx = LocalContext.current
+            var auto by remember { mutableStateOf(UpdateCheck.auto(ctx)) }
+            PlaitSwitchRow("Check automatically when the app opens", auto) { auto = it; UpdateCheck.setAuto(ctx, it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PlaitTonalButton({
                     state = "checking"

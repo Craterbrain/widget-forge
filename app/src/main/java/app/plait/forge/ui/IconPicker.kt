@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
+import app.plait.forge.IconPack
 import app.plait.forge.engine.icons.Icons
 import app.plait.forge.engine.icons.TapActions
 import kotlinx.coroutines.Dispatchers
@@ -37,9 +38,8 @@ class AppEntry(val label: String, val pkg: String)
 object InstalledApps {
     fun list(ctx: Context): List<AppEntry> {
         val pm = ctx.packageManager
-        val i = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-        return pm.queryIntentActivities(i, 0).map { AppEntry(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
-            .filter { it.pkg != ctx.packageName }.distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+        return IconPack.launcherActivities(ctx).map { AppEntry(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+            .distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
     }
 }
 
@@ -56,9 +56,9 @@ fun IconGlyph(icon: String, color: Color, modifier: Modifier = Modifier, weight:
     }
 }
 
-/** Pick an icon: six styles with a search box, or one of the phone's apps. */
+/** Pick an icon: catalogue styles with a search box, or one of the phone's apps. */
 @Composable
-fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, startTab: String? = null, onPick: (String) -> Unit) {
+fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, startTab: String? = null, showApps: Boolean = true, onPick: (String) -> Unit) {
     val ctx = LocalContext.current
     var tab by remember { mutableStateOf(initialSet ?: startTab ?: "iconoir") }
     var query by remember { mutableStateOf("") }
@@ -67,7 +67,7 @@ fun IconPickerSheet(onDismiss: () -> Unit, initialSet: String? = null, startTab:
             if (initialSet == null) PlaitFilterChip("All styles", tab == "all", { tab = "all" })
             if (initialSet == null) PlaitFilterChip("Emoji", tab == Icons.EMOJI, { tab = Icons.EMOJI })
             Icons.SET_IDS.forEach { id -> PlaitFilterChip(Icons.LABELS[id] ?: id, tab == id, { tab = id }) }
-            if (initialSet == null) PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
+            if (initialSet == null && showApps) PlaitFilterChip("My apps", tab == "apps", { tab = "apps" })
         }
         if (tab == "apps") AppList(onPick = { onPick("app:$it") })
         else {

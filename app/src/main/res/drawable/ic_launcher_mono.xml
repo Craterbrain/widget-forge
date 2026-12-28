@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FF000000" android:pathData="M54,76 C38,64 30,56 30,47 C30,40 35,35 41,35 C46,35 51,38 54,43 C57,38 62,35 67,35 C73,35 78,40 78,47 C78,56 70,64 54,76 Z"/>
-    <path android:fillColor="#FF000000" android:pathData="M80,22 L82.2,28.8 L89,31 L82.2,33.2 L80,40 L77.8,33.2 L71,31 L77.8,28.8 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Keep the two silhouettes separate even after the jelly mask softens the edges. -->
+    <path android:fillColor="#FF000000"
+        android:pathData="M51,79 C46,75 26,61 26,48 C26,40 32,35 39,35 C44,35 48,38 51,43 C53,40 55,38 58,38 C61,46 66,50 75,51 C75,60 59,73 51,79 Z"/>
+    <path android:fillColor="#FF000000"
+        android:pathData="M73,24 Q75,33 84,35 Q75,37 73,46 Q71,37 62,35 Q71,33 73,24 Z"/>
 </vector>

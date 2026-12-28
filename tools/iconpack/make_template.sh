@@ -18,7 +18,7 @@ def png(path):  # a 1x1 transparent PNG
     def chunk(t, d): c = struct.pack(">I", len(d)) + t + d; return c + struct.pack(">I", zlib.crc32(t + d))
     open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 for i in range(1, 401): png(f"{w}/res/drawable-nodpi/icon_{i:04d}.png")
-for n in ("iconback", "iconmask", "iconupon"): png(f"{w}/res/drawable-nodpi/{n}.png")
+for n in ("iconback", "iconmask", "iconupon", "pack_icon"): png(f"{w}/res/drawable-nodpi/{n}.png")
 PY
 cat > "$W/src/app/plait/forge/iconpack/PackActivity.java" <<'J'
 package app.plait.forge.iconpack;
@@ -40,7 +40,7 @@ ACTIONS="com.fede.launcher.THEME_ICONPACK com.anddoes.launcher.THEME com.novalau
 cat <<'X'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.plait.forge.iconpack">
-    <application android:label="Widget Forge icons" android:hasCode="true" android:allowBackup="false">
+    <application android:label="Widget Forge icons" android:icon="@drawable/pack_icon" android:roundIcon="@drawable/pack_icon" android:hasCode="true" android:allowBackup="false">
         <activity android:name=".PackActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 X

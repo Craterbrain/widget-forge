@@ -13,6 +13,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 - **Subject cut-out**: finds the person or pet in a photo on your phone (an 8-bit IS-Net model through ONNX Runtime) for pop-out designs.
 - **Spinning records**: a CD, vinyl or iPod that shows the playing song's album art and turns smoothly (Android 16+; the launcher plays a small Remote Compose document, so the app is not woken for every frame). Tapping it opens the app that is playing.
 - **Icons**: jelly, glyph and tile icon sets in 15 open icon libraries plus 748 Fluent emoji, with mix and match, applied as shortcuts or as a real icon pack on launchers that support one (Lawnchair, Nova, Niagara, Smart Launcher, Action).
+- **Design with an AI assistant**: copy the app's prompt into any assistant, describe the widget you want, paste its reply back, and it opens as an editable design. The app itself sends nothing anywhere.
 - **Imports**: KWGT presets, and `.forge` packs shared by friends.
 - **Extras**: video wallpapers, a Live Memo overlay, a voice widget (tap to hear a clip), camera and photo filters (including `.cube` colour tables).
 
@@ -26,7 +27,7 @@ Everything is drawn on your phone. The app has no account, no analytics and no a
 - a YouTube video or channel title and thumbnail, if you add a YouTube widget (only the video or channel id is sent),
 - Unsplash photo search, if you paste your own access key,
 - the community pack list, if you open it,
-- the update check, only when you tap "Check for updates" on the About screen (one request to the public GitHub releases page; nothing about you or your phone is sent).
+- the update check: when the app opens (at most every six hours; switch it off on the About screen) and when you tap "Check for updates". One request to the public GitHub releases page; nothing about you or your phone is sent. The app never downloads or installs an update itself.
 
 Permissions are asked for only when a feature needs them: calendar (calendar widgets), activity recognition (steps), microphone (voice widgets), notification access (to see what music is playing, for album-art widgets; the notifications themselves are not read), and "install unknown apps" (only to install the icon pack it builds for you).
 

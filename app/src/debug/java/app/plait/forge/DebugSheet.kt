@@ -31,6 +31,11 @@ class DebugSheet : Activity() {
                 val kit = app.plait.forge.ui.Kits.get(this, "cherry_blossom")!!
                 val style = app.plait.forge.ui.kitIconStyle(this, kit.icons, kit.accent)
                 val apps = app.plait.forge.ui.InstalledApps.list(this)
+                if (intent.getBooleanExtra("archive", false)) {
+                    val entries = apps.map { app.plait.forge.ui.IconEntry(it.pkg, it.label) }
+                    val apk = checkNotNull(app.plait.forge.ui.buildIconPackFile(this, entries, style) { style })
+                    apk.copyTo(File(dir, "pack.apk"), overwrite = true)
+                }
                 val cols = 5; val cell = 200; val rows = (apps.size + cols - 1) / cols
                 val bmp = android.graphics.Bitmap.createBitmap(cols * cell, rows * cell, android.graphics.Bitmap.Config.ARGB_8888)
                 val cv = android.graphics.Canvas(bmp)

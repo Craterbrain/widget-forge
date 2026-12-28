@@ -850,6 +850,42 @@ add("depth_name", "Depth name", "Photos", "medium", [*depth_stack(),
     text("{nm}", .5, .42, .7, "#ffffff", "shrikhand", alpha=.95, shadow=.014), clock("h:mm · EEE d MMM", .5, .9, .09, "#ffffff", "quicksand_bold", alpha=.95, shadow=.008), front()],
     DEPTH + [dict(id="nm", type="text", label="Name", default="Mia")], radius=.22)
 
+# Night crossing. A porthole, a crescent and a little sailboat cut from palette shapes.
+add("night_crossing", "Night crossing", "Clocks", "medium", [
+    ell(.211,.5,.363,.825,"@ink"),
+    ell(.164,.306,.092,.209,"@bg1"), ell(.181,.275,.083,.189,"@ink"),
+    ell(.263,.251,.012,.027,"@bg1"), ell(.303,.375,.008,.018,"@bg1"),
+    shape("rtriangle",.254,.469,.079,.256,"@bg1"),
+    shape("triangle",.177,.512,.061,.17,"@accent"),
+    rect(.215,.644,.168,.055,"@bg1",.5),
+    rect(.21,.721,.218,.018,"@accent",.5), rect(.18,.774,.098,.015,"@bg2",.5),
+    clock("EEE, MMM d",.68,.212,.109,"@ink","quicksand_bold"),
+    clock("h:mm",.68,.474,.345,"@ink","dmserif"),
+    rect(.68,.784,.323,.162,"@ink",.5),
+    text("POWER  {battery_pct}",.68,.784,.081,"@bg1","quicksand_bold")
+], base="Midnight", radius=.23)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")
+
+# Keep the assistant's worked example identical to the shipped art without copying ten palettes.
+sample = next(t for t in T if t["id"] == "night_crossing")
+example = {k: v for k, v in sample.items() if k not in ("id", "colorways", "params", "category", "designAspect")}
+prompt = """Design one original Android widget for Widget Forge from my description at the end. If the description is empty or only specifies size, ask what I want and wait for my next message. Otherwise reply with ONE valid JSON object only. No Markdown, images, code, or explanation. Use double quotes, leading zeroes on decimals, and no comments or trailing commas.
+
+Use schema 1 and only the fields below. Choose a short name. Size is "small" (square 2x2), "medium" (wide 4x2, width 2.27 times height) or "large" (square 4x4). Default to medium. Make an intentional composition with a clear focal point, strong contrast, and breathing room. Check the widest time and date, avoid text collisions and keep important content inside the rounded edges.
+
+Always include palette with six #RRGGBB colours named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recoloured. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
+
+layers contains 1 to 40 objects in drawing order, back to front. Each has type and centre x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
+- rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
+- text: text, size, color, font. Use short labels. Live variables include {battery_pct} with its % sign, {year}, {day_of_year}, {year_pct} and {days_left_in_year}.
+- clock: format, size, color, font. Use "h:mm" for live time, "EEE, MMM d" for a live date, or another short Android date pattern. Up to three clocks. Never hardcode a time or date.
+- ring: w, h, color, stroke (0.02 to 0.3), value ("battery" or "year_pct" without braces).
+Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external assets, URLs, actions or formulas. If a feature isn't supported, approximate its appearance with shapes and omit any unavailable live data.
+
+Working example for structure only. Invent a fresh layout for my request:
+""" + json.dumps(example, ensure_ascii=False, separators=(",", ":")) + "\n\nMy widget description (size, purpose, colours, mood, layout and details):\n"
+with open(os.path.join(OUT, "..", "widget-prompt.txt"), "w", encoding="utf-8") as f:
+    f.write(prompt)

@@ -52,25 +52,9 @@ object IconMaker {
             }
             Look.GLYPH, Look.BOLD, Look.AURORA, Look.INLAY -> {
                 val bold = style.look == Look.BOLD
-                p.color = if (bold) style.boldTile else style.tile
-                if (style.look == Look.AURORA) {
-                    p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(),
-                        intArrayOf(style.tile, style.jelly.last(), style.tile), null, Shader.TileMode.CLAMP)
-                }
-                c.drawPath(shape, p)
+                drawTile(c, style, size, shape)
                 c.save()
                 c.clipPath(shape)
-                if (style.look == Look.INLAY) {
-                    p.color = style.glyph
-                    p.style = Paint.Style.STROKE
-                    p.strokeWidth = size * .036f
-                    c.drawPath(shape, p)
-                    c.save()
-                    c.scale(.90f, .90f, size / 2f, size / 2f)
-                    p.strokeWidth = size * .012f
-                    c.drawPath(shape, p)
-                    c.restore()
-                }
                 val zoom = style.scale * when (style.shape) {
                     ShapeKind.HEART -> .73f
                     ShapeKind.RECT -> 1f
@@ -88,6 +72,34 @@ object IconMaker {
         return bmp
     }
 
+    /** Native, inferred and user-selected glyphs share the same tile artwork. */
+    private fun drawTile(c: Canvas, style: Style, size: Int, shape: Path = CanvasRenderer.shapePath(
+        style.shape, RectF(size * .04f, size * .04f, size * .96f, size * .96f), size * .26f
+    )) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val bold = style.look == Look.BOLD
+        p.color = if (bold) style.boldTile else style.tile
+        if (style.look == Look.AURORA) {
+            p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(),
+                intArrayOf(style.tile, style.jelly.last(), style.tile), null, Shader.TileMode.CLAMP)
+        }
+        c.drawPath(shape, p)
+        if (style.look == Look.INLAY) {
+            c.save()
+            c.clipPath(shape)
+            p.color = style.glyph
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = size * .036f
+            c.drawPath(shape, p)
+            c.save()
+            c.scale(.90f, .90f, size / 2f, size / 2f)
+            p.strokeWidth = size * .012f
+            c.drawPath(shape, p)
+            c.restore()
+            c.restore()
+        }
+    }
+
     /** A catalogue glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
     fun renderGlyph(ctx: Context, glyph: String, style: Style, size: Int = 288, pick: Int = 0): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
@@ -95,14 +107,13 @@ object IconMaker {
             // a colour emoji keeps its own colours, set on the style's tile (a jelly tile for the jelly look)
             if (style.look == Look.JELLY) Jelly.draw(ctx, c, "", size / 2f, size / 2f, size.toFloat(), style.jelly[pick % style.jelly.size],
                 style.finish.copy(glossyGlyph = false, background = if (style.finish.background == Backdrop.NONE) Backdrop.JELLY else style.finish.background, shape = style.shape))
-            else c.drawPath(CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (style.look == Look.BOLD) style.boldTile else style.tile })
+            else drawTile(c, style, size)
             Icons.draw(ctx, c, glyph, size / 2f, size / 2f, size * .62f * style.scale, -1)
             return bmp
         }
         if (style.look == Look.JELLY) { Jelly.draw(ctx, c, glyph, size / 2f, size / 2f, size.toFloat(), style.jelly[pick % style.jelly.size], style.finish.copy(shape = style.shape)); return bmp }
         val bold = style.look == Look.BOLD
-        val shape = CanvasRenderer.shapePath(style.shape, RectF(size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f), size * 0.26f)
-        c.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (bold) style.boldTile else style.tile })
+        drawTile(c, style, size)
         Icons.draw(ctx, c, glyph, size / 2f, size / 2f, size * 0.52f * style.scale, if (bold) style.boldGlyph else style.glyph)
         return bmp
     }

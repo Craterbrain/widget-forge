@@ -36,21 +36,26 @@ import javax.security.auth.x500.X500Principal
 object IconPack {
     const val PKG = "app.plait.forge.iconpack"
     const val SLOTS = 400
+    const val GLYPH = "material-fill:widgets"
     private const val ALIAS = "forge-iconpack"
     private const val RES = "res/drawable-nodpi-v4/"
 
     class Item(val component: ComponentName, val icon: Bitmap)
 
-    /** Every launcher activity of every installed app: what a launcher asks the pack about. */
-    fun launchables(ctx: Context): Map<String, List<ComponentName>> {
-        val pm = ctx.packageManager
-        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return pm.queryIntentActivities(i, 0).map { it.activityInfo }.filter { it.packageName != ctx.packageName && it.packageName != PKG }
-            .groupBy({ it.packageName }) { ComponentName(it.packageName, it.name) }
+    /** Keep the picker and pack in sync. Forge itself is themeable, only the generated pack is excluded. */
+    fun launcherActivities(ctx: Context): List<android.content.pm.ResolveInfo> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return ctx.packageManager.queryIntentActivities(intent, 0).filterNot { it.activityInfo.packageName == PKG }
     }
+
+    fun launchables(ctx: Context): Map<String, List<ComponentName>> =
+        launcherActivities(ctx).map { it.activityInfo }
+            .groupBy({ it.packageName }) { ComponentName(it.packageName, it.name) }
 
     fun appFilter(items: List<Item>, scale: Float): String = buildString {
         append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n  <iconback img1=\"iconback\"/>\n  <iconmask img1=\"iconmask\"/>\n  <iconupon img1=\"iconupon\"/>\n  <scale factor=\"$scale\"/>\n")
+        // The pack has its own drawable even on first install, before PackActivity is discoverable.
+        append("  <item component=\"ComponentInfo{$PKG/$PKG.PackActivity}\" drawable=\"pack_icon\"/>\n")
         items.forEachIndexed { n, it -> append("  <item component=\"ComponentInfo{${it.component.packageName}/${it.component.className}}\" drawable=\"icon_${"%04d".format(n + 1)}\"/>\n") }
         append("</resources>\n")
     }
@@ -58,9 +63,10 @@ object IconPack {
     private fun png(b: Bitmap): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 
     /** The unsigned pack: the template with [items] in its first slots, [back] and [mask] as the fallback for apps with no icon of their own. */
-    fun assemble(ctx: Context, items: List<Item>, back: Bitmap, mask: Bitmap, scale: Float, out: File) {
+    fun assemble(ctx: Context, items: List<Item>, packIcon: Bitmap, back: Bitmap, mask: Bitmap, scale: Float, out: File) {
         val repl = HashMap<String, ByteArray>()
         items.take(SLOTS).forEachIndexed { n, it -> repl["${RES}icon_${"%04d".format(n + 1)}.png"] = png(it.icon) }
+        repl["${RES}pack_icon.png"] = png(packIcon)
         repl["${RES}iconback.png"] = png(back); repl["${RES}iconmask.png"] = png(mask)
         repl["assets/appfilter.xml"] = appFilter(items.take(SLOTS), scale).toByteArray()
         ZipOutputStream(out.outputStream().buffered()).use { z ->

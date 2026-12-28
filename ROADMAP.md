@@ -142,3 +142,7 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 ## Update check (2026-12-28)
 - About screen: "Check for updates" asks the GitHub releases API for the newest published release (`engine/.../data/Updates.kt`, compares `v0.2.0` style tags with the app's versionName) and says whether a newer one exists; "Latest release" / "Get x.y.z" opens the release page in the browser. Manual only, so the "nothing is sent unless you switch it on" promise holds; the app never downloads or installs an update itself.
 - Credits list names Lucide, Tabler, Bootstrap, Heroicons, Fluent icons properly and credits Fluent Emoji.
+
+## Automatic update check, and the icon / AI-design work (2026-12-28)
+- Update check when the app opens: at most every six hours, off-switch on the About screen, a bar on Explore offers the new version once ("Get it" opens the release page, "Not now" hides that version). `UpdateCheck` in `ui/Screens.kt`.
+- Included in this release from the other session's working tree: the icon pack with its own `pack_icon`, `IconMix` (mix-and-match for icons), the AI-assisted widget design sheet (`AiWidgetSheet`, `WidgetReply`, `widget-prompt.txt`), the `night_crossing` widget.
