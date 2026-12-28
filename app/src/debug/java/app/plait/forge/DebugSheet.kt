@@ -26,6 +26,14 @@ class DebugSheet : Activity() {
         Thread {
             val native = intent.getBooleanExtra("native", false)
             val dir = File(filesDir, if (native) "sheet_native" else "sheet").apply { deleteRecursively(); mkdirs() }
+            if (intent.getBooleanExtra("reply", false)) {
+                // a pasted AI reply (files/reply.json), drawn with the sample live values
+                val t = app.plait.forge.engine.spec.WidgetReply.parse(File(filesDir, "reply.json").readText())
+                val w = 1000; val h = (w / t.shapeAspect).toInt()
+                val bmp = app.plait.forge.engine.render.CanvasRenderer.render(this, t, app.plait.forge.engine.render.RenderInput(app.plait.forge.engine.data.Vars.collect(this, t.params, emptyMap(), sample = true)), w, h, nativeClocks = false)
+                dir.mkdirs(); java.io.FileOutputStream(File(dir, "reply.png")).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                File(dir, "DONE").writeText("ok"); finish(); return@Thread
+            }
             if (intent.getBooleanExtra("pack", false)) {
                 // the icon pack a theme kit would build, at launcher size on the kit's wallpaper
                 val kit = app.plait.forge.ui.Kits.get(this, "cherry_blossom")!!

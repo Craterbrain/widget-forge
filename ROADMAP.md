@@ -146,3 +146,8 @@ Imported-design previews can be very tall. Designs scale to the widget's *height
 ## Automatic update check, and the icon / AI-design work (2026-12-28)
 - Update check when the app opens: at most every six hours, off-switch on the About screen, a bar on Explore offers the new version once ("Get it" opens the release page, "Not now" hides that version). `UpdateCheck` in `ui/Screens.kt`.
 - Included in this release from the other session's working tree: the icon pack with its own `pack_icon`, `IconMix` (mix-and-match for icons), the AI-assisted widget design sheet (`AiWidgetSheet`, `WidgetReply`, `widget-prompt.txt`), the `night_crossing` widget.
+
+## AI designs can be live (2026-12-28)
+- Problem: a pasted "day forecast" came out static because the paste format only allowed battery and year values and had no icon layer, and the app had no forecast data.
+- Weather now has the next six hours (`{h1_time}` `{h1_temp}` `{h1_icon}` ... `h6`) and the next five days (`{d1_name}` `{d1_hi}` `{d1_lo}` `{d1_icon}` `{d1_text}` `{d1_rain}`, d1 = tomorrow), `{rain}` (chance today), `{sunrise}`, `{sunset}`; one Open-Meteo request (hourly + daily, 6 days). Older cached answers still read (forecast values show `--` until the next refresh). The forecast names count as the Weather need.
+- `WidgetReply` accepts every live value (weather, steps, calendar, music) and a new `icon` layer (`material-fill:name`, or `material-fill:{weather_icon}` / `{h1_icon}` / `{d1_icon}`); rings may use `steps_pct`. The prompt (`widget-prompt.txt`, written by `tools/make_library.py`) lists all of them and tells the assistant never to type forecasts, temperatures or counts. Debug: `am start -n app.plait.forge/.DebugSheet --ez reply true` draws `files/reply.json` with the sample values.

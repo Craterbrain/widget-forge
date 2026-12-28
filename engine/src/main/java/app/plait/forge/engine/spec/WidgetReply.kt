@@ -7,7 +7,19 @@ import org.json.JSONObject
 object WidgetReply {
     private val shapes = setOf("rect", "ellipse", "triangle", "rtriangle", "heart", "scallop", "arch", "hexagon")
     private val roles = setOf("bg1", "bg2", "ink", "accent", "card", "oncard")
-    private val variables = setOf("battery_pct", "year", "day_of_year", "year_pct", "days_left_in_year")
+    /** Every live value a pasted design may name. Weather, calendar, steps and music make the widget ask for that data when it is added. */
+    val variables: Set<String> = buildSet {
+        addAll(listOf("battery_pct", "year", "day_of_year", "year_pct", "days_left_in_year"))
+        addAll(listOf("temp", "temp_unit", "weather_text", "weather_icon", "hi", "lo", "feels", "city", "rain", "sunrise", "sunset"))
+        for (i in 1..6) addAll(listOf("h${i}_time", "h${i}_temp", "h${i}_icon"))
+        for (i in 1..5) addAll(listOf("d${i}_name", "d${i}_hi", "d${i}_lo", "d${i}_icon", "d${i}_text", "d${i}_rain"))
+        addAll(listOf("steps", "steps_pct", "steps_goal", "events_today", "event_next", "music_title", "music_artist"))
+        for (i in 1..3) addAll(listOf("event${i}_title", "event${i}_time", "event${i}_day"))
+    }
+    /** Names that hold an icon name, for an icon layer written `material-fill:{weather_icon}`. */
+    private val iconVariables: Set<String> = variables.filter { it.endsWith("_icon") }.toSet() + setOf("battery_icon", "charge_icon")
+    private val rings = setOf("battery", "year_pct", "steps_pct")
+    private val iconName = Regex("[a-z0-9-]+:([a-z0-9_-]+|\\{[a-z0-9_]+\\})")
     private val fields = setOf("type", "x", "y", "alpha")
 
     private fun JSONObject.only(allowed: Set<String>) {
@@ -71,13 +83,21 @@ object WidgetReply {
                         }
                     }
                 }
+                "icon" -> {
+                    l.only(fields + setOf("icon", "size", "color"))
+                    l.range("size", .02, 1.0)
+                    require(l.opt("color") is String) { "Specify an icon colour." }
+                    val icon = l.optString("icon")
+                    require(iconName.matches(icon)) { "Write icons like material-fill:favorite, or material-fill:{weather_icon}." }
+                    Regex("\\{([^}]*)\\}").findAll(icon).forEach { require(it.groupValues[1] in iconVariables) { "Unsupported icon variable ${it.value}." } }
+                }
                 in shapes, "ring" -> {
                     l.range("w", .001, 2.0)
                     l.range("h", .001, 2.0)
                     if (type == "ring") {
                         l.only(fields + setOf("w", "h", "value", "stroke", "color"))
                         l.range("stroke", .02, .3)
-                        require(l.optString("value") in setOf("battery", "year_pct")) { "Use battery or year_pct for a ring." }
+                        require(l.optString("value") in rings) { "Use battery, year_pct or steps_pct for a ring." }
                     } else {
                         l.only(fields + setOf("w", "h", "radius", "rotate", "fill"))
                         if (l.has("radius")) l.range("radius", 0.0, .5)

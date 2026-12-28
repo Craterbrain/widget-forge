@@ -25,10 +25,13 @@ enum class Need(val label: String, val why: String, val prefixes: List<String>) 
             return out
         }
 
+        /** The forecast names (`h1_temp`, `d3_icon`, `rain`, `sunset`) belong to weather too. */
+        private fun weatherName(v: String) = v == "rain" || v == "sunrise" || v == "sunset" || Regex("[hd][1-9]_(time|temp|icon|name|hi|lo|text|rain)").matches(v)
+
         fun of(t: Template): Set<Need> {
             val vars = variablesUsed(t)
             val params = t.params.map { it.id }.toSet() // a name the person fills in is not data from the phone
-            return entries.filter { n -> vars.any { v -> v !in params && n.prefixes.any { p -> v == p || v.startsWith(p + "_") || (p == "event" && v.startsWith("event")) || (p == "temp" && v.startsWith("temp")) } } }.toSet()
+            return entries.filter { n -> vars.any { v -> v !in params && ((n == WEATHER && weatherName(v)) || n.prefixes.any { p -> v == p || v.startsWith(p + "_") || (p == "event" && v.startsWith("event")) || (p == "temp" && v.startsWith("temp")) }) } }.toSet()
         }
     }
 }
