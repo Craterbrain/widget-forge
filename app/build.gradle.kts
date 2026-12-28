@@ -10,8 +10,8 @@ android {
         applicationId = "app.plait.forge"
         minSdk = 31
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.1.8"
+        versionCode = 10
+        versionName = "0.1.9"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // phones (a Pixel is arm64) and the emulator; the model runtime is large per ABI
     }
     buildFeatures { compose = true }

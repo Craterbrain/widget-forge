@@ -832,6 +832,24 @@ add("sticker_planner", "Sticker note", "Stickers", "small", [
     rect(.5, .54, .8, .78, "#ffffff", .03, shadow=.02, rotate=-2), text("{note}", .5, .56, .12, "@oncard", "caveat", rotate=-2), stk("ribbon", .2, .16, .26, -18), stk("sparkles", .84, .84, .2)],
     [dict(id="note", type="text", label="Note", default="you're\nglowing ✨")], radius=.16)
 
+
+# ---------------- Depth (the photo's subject in front of the time, like the lock screen) ----------------
+DEPTH = [dict(id="photo", type="image", label="Photo of someone or a pet (they come forward)")]
+def depth_stack(): return [image("photo", .5, .5, 1, 1, radius=0), rect(.5, .5, 1, 1, dict(colors=["#47000000", "#00000000", "#26000000"], angle=90), 0)]
+def front(): return image("sys_photo_pop", .5, .5, 1, 1, radius=0)
+add("depth_big", "Depth clock", "Photos", "large", [*depth_stack(),
+    clock("EEEE d MMM", .5, .06, .045, "#ffffff", "quicksand_bold", alpha=.95, shadow=.006),
+    clock("h", .5, .24, .4, "#ffffff", "fredoka", alpha=.93, shadow=.012), clock("mm", .5, .54, .4, "#ffffff", "fredoka", alpha=.93, shadow=.012), front()], DEPTH, radius=.1)
+add("depth_time", "Depth time", "Photos", "small", [*depth_stack(),
+    clock("EEE d MMM", .5, .1, .075, "#ffffff", "quicksand_bold", alpha=.95, shadow=.01), clock("h:mm", .5, .3, .34, "#ffffff", "fredoka", alpha=.95, shadow=.012), front()], DEPTH, radius=.26)
+add("depth_wide", "Depth wide", "Photos", "medium", [*depth_stack(),
+    clock("EEEE d MMMM", .5, .1, .1, "#ffffff", "quicksand_bold", alpha=.95, shadow=.008), clock("h:mm", .5, .56, .62, "#ffffff", "fredoka", alpha=.95, shadow=.012), front()], DEPTH, radius=.22)
+add("depth_script", "Depth script", "Photos", "small", [*depth_stack(),
+    clock("h:mm", .5, .3, .36, "#ffffff", "pacifico", shadow=.025), clock("EEE d MMM", .5, .12, .075, "#ffffff", "quicksand_bold", alpha=.95, shadow=.01), front()], DEPTH, radius=.26)
+add("depth_name", "Depth name", "Photos", "medium", [*depth_stack(),
+    text("{nm}", .5, .42, .7, "#ffffff", "shrikhand", alpha=.95, shadow=.014), clock("h:mm · EEE d MMM", .5, .9, .09, "#ffffff", "quicksand_bold", alpha=.95, shadow=.008), front()],
+    DEPTH + [dict(id="nm", type="text", label="Name", default="Mia")], radius=.22)
+
 for t in T:
     json.dump(t, open(f"{OUT}/{t['id']}.json", "w"), indent=1, ensure_ascii=False)
 print(len(T), "templates")

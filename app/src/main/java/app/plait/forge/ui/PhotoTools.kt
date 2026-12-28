@@ -43,7 +43,7 @@ private fun load(path: String, maxSide: Int): Bitmap? = runCatching {
 
 /** Under a photo field: take a picture with the phone's own camera app, and give the photo(s) a look (filters or your own `.cube` colour table). */
 @Composable
-fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = false) {
+fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = false, cutOut: Boolean = true) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var filtering by remember { mutableStateOf(false) }
@@ -66,7 +66,7 @@ fun PhotoTools(p: Param, values: MutableMap<String, String>, several: Boolean = 
         }, Modifier.weight(1f)) { Text(if (several) "Take: ${p.label}" else "Take a photo") }
         PlaitTonalButton({ filtering = true }, Modifier.weight(1f), enabled = !values[p.id].isNullOrBlank()) { Text(if (several) "Filter: ${p.label}" else "Filters") }
     }
-    PlaitTonalButton({ cutting = true }, Modifier.fillMaxWidth(), enabled = !values[p.id].isNullOrBlank()) { Text(if (values[p.id + "_cut"] != null) "Cut-out: change" else if (several) "Cut out the subject: ${p.label}" else "Cut out the subject") }
+    if (cutOut) PlaitTonalButton({ cutting = true }, Modifier.fillMaxWidth(), enabled = !values[p.id].isNullOrBlank()) { Text(if (values[p.id + "_cut"] != null) "Cut-out: change" else if (several) "Cut out the subject: ${p.label}" else "Cut out the subject") }
     if (filtering) FilterSheet(p, values) { filtering = false }
     if (cutting) CutoutSheet(p, values) { cutting = false }
 }
@@ -176,4 +176,37 @@ private fun CutoutSheet(p: Param, values: MutableMap<String, String>, onDismiss:
             }, Modifier.fillMaxWidth())
         }
     }
+}
+
+/**
+ * For a design that puts the photo's subject in front of its text (the lock-screen look): once a photo is chosen, find the subject on the phone and keep
+ * it beside the photo as `<param>_pop`. Runs again whenever the photo changes (a new pick, a filter).
+ */
+@Composable
+fun DepthSubject(p: Param, values: MutableMap<String, String>) {
+    val ctx = LocalContext.current
+    val src = values[p.id]?.split("|")?.firstOrNull { it.isNotBlank() && File(it).isFile }
+    var state by remember(src) { mutableStateOf(if (src == null) "none" else if (values[p.id + "_popsrc"] == src && values[p.id + "_pop"]?.let { File(it).isFile } == true) "done" else "busy") }
+    LaunchedEffect(src) {
+        if (src == null) { values.remove(p.id + "_pop"); values.remove(p.id + "_popsrc"); state = "none"; return@LaunchedEffect }
+        if (state == "done") return@LaunchedEffect
+        state = "busy"
+        val out = withContext(Dispatchers.Default) {
+            val b = load(src, 1600) ?: return@withContext null
+            val cut = runCatching { app.plait.forge.engine.segment.Cutout.cut(ctx, b) }.getOrNull() ?: return@withContext null
+            val f = File(File(ctx.filesDir, "photos").apply { mkdirs() }, "pop-" + UUID.randomUUID().toString().take(8) + ".png")
+            f.outputStream().use { cut.compress(Bitmap.CompressFormat.PNG, 100, it) }; f.path
+        }
+        if (values[p.id]?.split("|")?.firstOrNull() == src) {
+            values[p.id + "_pop"]?.let { if (it != out) File(it).delete() }
+            if (out != null) { values[p.id + "_pop"] = out; values[p.id + "_popsrc"] = src; state = "done" } else { values.remove(p.id + "_pop"); state = "failed" }
+        }
+    }
+    val msg = when (state) {
+        "busy" -> "Finding the subject in your photo… (on your phone, a few seconds)"
+        "done" -> "Subject found: it sits in front of the time."
+        "failed" -> "Couldn't find a clear subject in this photo, so the time shows over it. Try a photo of a person or a pet."
+        else -> "Choose a photo and the subject will come forward."
+    }
+    Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

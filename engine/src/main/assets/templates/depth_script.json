@@ -1,0 +1,173 @@
+{
+ "schema": 1,
+ "id": "depth_script",
+ "name": "Depth script",
+ "category": "Photos",
+ "size": "small",
+ "designAspect": 1.0,
+ "radius": 0.26,
+ "bg": {
+  "colors": [
+   "@bg1",
+   "@bg2"
+  ],
+  "angle": 135
+ },
+ "font": "quicksand",
+ "palette": {
+  "bg1": "#ffe3ec",
+  "bg2": "#ffc2d6",
+  "ink": "#7a1d3f",
+  "accent": "#dc286a",
+  "card": "#fff7fa",
+  "oncard": "#7a1d3f"
+ },
+ "colorways": {
+  "Strawberry": {
+   "bg1": "#ffe3ec",
+   "bg2": "#ffc2d6",
+   "ink": "#7a1d3f",
+   "accent": "#dc286a",
+   "card": "#fff7fa",
+   "oncard": "#7a1d3f"
+  },
+  "Lavender": {
+   "bg1": "#ece3ff",
+   "bg2": "#cbb6ff",
+   "ink": "#4b2a8a",
+   "accent": "#7946df",
+   "card": "#faf7ff",
+   "oncard": "#4b2a8a"
+  },
+  "Butter": {
+   "bg1": "#fff7d1",
+   "bg2": "#ffe58f",
+   "ink": "#6b4200",
+   "accent": "#c46900",
+   "card": "#fffdf2",
+   "oncard": "#6b4200"
+  },
+  "Matcha": {
+   "bg1": "#e8f1dd",
+   "bg2": "#bfd8a8",
+   "ink": "#2f4a2a",
+   "accent": "#448020",
+   "card": "#f8fbf3",
+   "oncard": "#2f4a2a"
+  },
+  "Peach": {
+   "bg1": "#ffe5d6",
+   "bg2": "#ffb8a0",
+   "ink": "#7a2e1d",
+   "accent": "#cb3916",
+   "card": "#fff6f1",
+   "oncard": "#7a2e1d"
+  },
+  "Sky": {
+   "bg1": "#e1f1ff",
+   "bg2": "#b3d9ff",
+   "ink": "#1d3f7a",
+   "accent": "#2a71e4",
+   "card": "#f6fbff",
+   "oncard": "#1d3f7a"
+  },
+  "Cherry": {
+   "bg1": "#8a1230",
+   "bg2": "#4a0816",
+   "ink": "#ffe9ee",
+   "accent": "#ff8aa5",
+   "card": "#a31b3e",
+   "oncard": "#ffe9ee"
+  },
+  "Midnight": {
+   "bg1": "#2a1f5c",
+   "bg2": "#0f0b26",
+   "ink": "#efe9ff",
+   "accent": "#c4a8ff",
+   "card": "#3b2f7a",
+   "oncard": "#efe9ff"
+  },
+  "Y2K": {
+   "bg1": "#ff9de0",
+   "bg2": "#a98bff",
+   "ink": "#2a0a4a",
+   "accent": "#0a2fd6",
+   "card": "#ffffff",
+   "oncard": "#2a0a4a"
+  },
+  "Noir": {
+   "bg1": "#202024",
+   "bg2": "#0b0b0c",
+   "ink": "#ffffff",
+   "accent": "#ff5fa2",
+   "card": "#2e2e34",
+   "oncard": "#ffffff"
+  }
+ },
+ "params": [
+  {
+   "id": "photo",
+   "type": "image",
+   "label": "Photo of someone or a pet (they come forward)"
+  }
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "param": "photo",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 1,
+   "h": 1,
+   "radius": 0
+  },
+  {
+   "type": "rect",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 1,
+   "h": 1,
+   "fill": {
+    "colors": [
+     "#47000000",
+     "#00000000",
+     "#26000000"
+    ],
+    "angle": 90
+   },
+   "radius": 0
+  },
+  {
+   "type": "clock",
+   "format": "h:mm",
+   "x": 0.5,
+   "y": 0.3,
+   "size": 0.36,
+   "color": "#ffffff",
+   "font": "pacifico",
+   "align": "center",
+   "shadow": 0.025
+  },
+  {
+   "type": "clock",
+   "format": "EEE d MMM",
+   "x": 0.5,
+   "y": 0.12,
+   "size": 0.08,
+   "color": "#ffffff",
+   "font": "quicksand_bold",
+   "align": "center",
+   "alpha": 0.95,
+   "shadow": 0.01
+  },
+  {
+   "type": "image",
+   "param": "sys_photo_pop",
+   "x": 0.5,
+   "y": 0.5,
+   "w": 1,
+   "h": 1,
+   "radius": 0
+  }
+ ]
+}

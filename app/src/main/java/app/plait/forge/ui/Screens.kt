@@ -557,7 +557,9 @@ private fun DetailScreen(t0: Template, start: Instance?, mode: Mode, onBack: () 
                 }
             }
             t0.params.filter { (it.type == ParamType.IMAGE || it.type == ParamType.GALLERY) && !it.id.startsWith("gif") }.forEach { p ->
-                PhotoTools(p, values, several = t0.params.count { (it.type == ParamType.IMAGE || it.type == ParamType.GALLERY) && !it.id.startsWith("gif") } > 1)
+                val depth = t0.layers.any { it is Layer.Image && it.param == "sys_${p.id}_pop" }
+                PhotoTools(p, values, several = t0.params.count { (it.type == ParamType.IMAGE || it.type == ParamType.GALLERY) && !it.id.startsWith("gif") } > 1, cutOut = !depth)
+                if (depth) DepthSubject(p, values)
                 PlaitTonalButton({ searching = p }, Modifier.fillMaxWidth()) { Text("Search Unsplash for “${p.label}”") }
                 values[p.id + "_credit"]?.let { credit ->
                     val handler = androidx.compose.ui.platform.LocalUriHandler.current

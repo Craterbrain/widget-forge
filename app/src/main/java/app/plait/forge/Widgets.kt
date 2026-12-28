@@ -59,6 +59,8 @@ object Widgets {
 
     fun inputFor(ctx: Context, t: Template, i: Instance): RenderInput {
         val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> i.values[p.id]?.let { p.id to it } }.toMap().toMutableMap()
+        // the subject cut out of a photo (found when the photo was chosen), for designs that put it in front of their text
+        t.params.filter { it.type == ParamType.IMAGE }.forEach { p -> i.values[p.id + "_pop"]?.let { photos["sys_${p.id}_pop"] = it } }
         // the cover of whatever is playing is not something a person picks: the music listener keeps it as a file
         MusicState.artFile(ctx).takeIf { it.isFile }?.let { photos["sys_music_art"] = it.path }
         i.values["link"]?.let { l -> app.plait.forge.engine.data.YouTubeData.thumb(ctx, l) }?.let { photos["sys_youtube_thumb"] = it }

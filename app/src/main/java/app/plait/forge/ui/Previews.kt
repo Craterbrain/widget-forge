@@ -28,7 +28,12 @@ fun Template.aspect(): Float = designAspect ?: (size.defaultWidthDp.toFloat() / 
 @Composable
 fun TemplatePreview(t: Template, values: Map<String, String>, modifier: Modifier = Modifier, widthPx: Int = 720) {
     val ctx = LocalContext.current
-    val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> (values[p.id] ?: app.plait.forge.engine.render.SamplePhotos.assetFor(p.id))?.let { p.id to it } }.toMap()
+    val photos = t.params.filter { it.type == ParamType.IMAGE || it.type == ParamType.GALLERY }.mapNotNull { p -> (values[p.id] ?: app.plait.forge.engine.render.SamplePhotos.assetFor(p.id))?.let { p.id to it } }.toMap().toMutableMap()
+    // a design with the subject in front of its text: the photo's cut-out, or (before a photo is chosen) a sample pair
+    t.params.filter { it.type == ParamType.IMAGE && t.layers.any { l -> l is app.plait.forge.engine.spec.Layer.Image && l.param == "sys_${it.id}_pop" } }.forEach { p ->
+        if (values[p.id] == null) { photos[p.id] = "asset:samples/depth_photo.jpg"; photos["sys_${p.id}_pop"] = "asset:samples/depth_cut.webp" }
+        else values[p.id + "_pop"]?.let { photos["sys_${p.id}_pop"] = it }
+    }
     val key = "${t.id}|${t.palette.hashCode()}|${t.layers.hashCode()}|${t.bg.hashCode()}|${values.entries.sortedBy { it.key }}|$widthPx"
     val bmp by produceState(cache.get(key), key) {
         // A new key keeps the old value until we replace it, so always look again.
