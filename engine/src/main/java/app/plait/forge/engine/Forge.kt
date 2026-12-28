@@ -18,6 +18,7 @@ import app.plait.forge.engine.pack.Pack
 import app.plait.forge.engine.render.AnimationInfo
 import app.plait.forge.engine.render.CanvasRenderer
 import app.plait.forge.engine.render.WidgetUpdater
+import app.plait.forge.engine.render.RemoteSpin
 import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
 import app.plait.forge.engine.spec.BackgroundOverride
@@ -113,7 +114,7 @@ class Forge(context: Context) {
      * What an animated design will do, for a gallery label ("Animated, 4.4 s loop") or a check before saving: null for a still. A design with [AnimationInfo.problems]
      * would jump or not fit; `Parsed.problems` carries the same per-layer findings when a design is read.
      */
-    fun animation(t: Template): AnimationInfo? = AnimationInfo.of(t)
+    fun animation(t: Template): AnimationInfo? = AnimationInfo.of(t)?.withSmooth(RemoteSpin.enabled(ctx) && RemoteSpin.documentable(t))
 
     // ---- sharing ----
 

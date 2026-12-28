@@ -1,5 +1,6 @@
 package app.plait.forge.engine
 
+import app.plait.forge.engine.data.DataSources
 import app.plait.forge.engine.render.AnimationInfo
 import app.plait.forge.engine.render.FrameCache
 import app.plait.forge.engine.render.Motion
@@ -87,7 +88,7 @@ class AnimReviewTest {
     // ---- the summary a gallery or a checker shows ----
     @Test fun theSummaryOfShineMatchesWhatThePromptPromises() {
         val info = AnimationInfo.of(shipped("shine_clock"))!!
-        assertEquals(40, info.frames); assertEquals(16, info.pictures); assertTrue(info.smooth); assertTrue(info.clockOnTop)
+        assertEquals(40, info.frames); assertEquals(16, info.pictures); assertTrue(info.crossFades); assertFalse(info.smooth); assertTrue(info.clockOnTop)
         assertEquals(4.4f, info.loopSeconds, 1e-3f); assertEquals(2.64f, info.restSeconds, 1e-3f); assertTrue(info.problems.isEmpty())
         // the prompt's own worked numbers (frames 40, pause 0.6) are these
         val prompt = AiFeatures.byId("anim")!!.prompt
@@ -107,5 +108,13 @@ class AnimReviewTest {
     @Test fun limitsAndTimingsAreOneThing() {
         assertEquals(AnimLimits.FAST_INTERVAL_MS, 110); assertEquals(2.64f, AnimLimits.loopSeconds(24), 1e-3f); assertEquals(5.4f, AnimLimits.loopSeconds(12), 1e-3f)
         assertEquals(AnimLimits.SLOW_INTERVAL_MS, AnimLimits.intervalMs(12)); assertEquals(AnimLimits.FAST_INTERVAL_MS, AnimLimits.intervalMs(13))
+    }
+
+    // ---- a record that spins while music plays has to ask the music source, though no layer shows a music value ----
+    @Test fun aDesignThatMovesOnlyWhileSomethingIsTrueUsesThatValue() {
+        val t = shipped("after_hours")
+        assertEquals("music_playing", t.animateWhen)
+        assertTrue("music_playing" in DataSources.variablesUsed(t))
+        assertTrue(DataSources.needed(t).any { it.id == "music" })
     }
 }

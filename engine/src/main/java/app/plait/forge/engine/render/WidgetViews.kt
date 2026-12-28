@@ -38,17 +38,32 @@ object WidgetViews {
     fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
         // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory;
         // a spinning record is one small document per size instead, so it gets every size (a document is not scaled to the box it lands in)
-        val record = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty() && RemoteSpin.enabled(ctx)
-        val use = if (t.animatingNow(input.vars) && !record) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
+        val document = play(ctx, t, input) == Play.DOCUMENT
+        val use = if (t.animatingNow(input.vars) && !document) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
         val views = use.associateWith { one(ctx, t, input, it, onTap) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
+    /** How a widget plays right now. */
+    enum class Play {
+        /** One picture. */
+        STILL,
+        /** A document the launcher plays by its own clock, at the screen's frame rate (Android 16 and later). */
+        DOCUMENT,
+        /** Pictures a flipper steps through: the fallback where a document cannot be played, a few steps a second. */
+        FRAMES,
+    }
+
     /**
-     * Is this widget shown as looping frames right now? Not a still design, not one waiting for its trigger (`animateWhen`), and not a spinning record (a launcher-played document
-     * on Android 16 and later, a still picture before).
+     * The way a design plays here: smooth wherever the phone can play a document, frames where it cannot, and a still for a record on a phone that cannot play one
+     * (it has no frames). [Play.DOCUMENT] can still fall back to frames if building the document fails, see [one].
      */
-    fun playsFrames(t: Template, input: RenderInput): Boolean = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isEmpty()
+    fun play(ctx: Context, t: Template, input: RenderInput): Play = when {
+        !t.animatingNow(input.vars) -> Play.STILL
+        RemoteSpin.enabled(ctx) && RemoteSpin.documentable(t) -> Play.DOCUMENT
+        RemoteSpin.spinLayers(t).isNotEmpty() -> Play.STILL
+        else -> Play.FRAMES
+    }
 
     private fun layoutFor(frames: Int) = if (frames > AnimLimits.SLOW_UP_TO) R.layout.forge_widget_spin else R.layout.forge_widget
 
@@ -70,7 +85,7 @@ object WidgetViews {
      * Null when this widget has no such picture or is not animating now.
      */
     fun overlayUpdate(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>): RemoteViews? {
-        if (t.animOverlay.isEmpty() || !playsFrames(t, input)) return null
+        if (t.animOverlay.isEmpty() || play(ctx, t, input) != Play.FRAMES) return null
         val size = sizes.maxByOrNull { it.width * it.height } ?: return null
         val rv = RemoteViews(ctx.packageName, layoutFor(Motion.loop(t).first))
         rv.setImageViewBitmap(R.id.forge_overlay, overlayPicture(ctx, t, input, size, scaleFor(ctx, size)))
@@ -79,10 +94,10 @@ object WidgetViews {
 
     private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews {
         val scale = scaleFor(ctx, size)
-        // A spinning record turns only through the launcher-played document (Android 16+). No frames: when that is not possible the record is drawn still.
-        val record = t.animatingNow(input.vars) && RemoteSpin.spinLayers(t).isNotEmpty()
-        if (record && RemoteSpin.enabled(ctx)) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
-        val animating = playsFrames(t, input)
+        // The launcher plays a document of any design it can (smoothly, by its own clock). If that cannot be built, a record is drawn still and the rest steps through frames.
+        val how = play(ctx, t, input)
+        if (how == Play.DOCUMENT) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
+        val animating = how != Play.STILL && RemoteSpin.spinLayers(t).isEmpty()
         val (n, groups) = if (animating) Motion.loop(t) else (0 to Motion.FrameGroups(IntArray(0), 0, IntArray(0)))
         val rv = RemoteViews(ctx.packageName, if (animating) layoutFor(n) else R.layout.forge_widget)
         // a launcher may apply this on top of the view it already shows, so say everything: no frames left from before, and which of the two is visible

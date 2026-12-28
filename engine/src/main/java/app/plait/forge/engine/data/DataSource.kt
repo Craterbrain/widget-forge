@@ -66,6 +66,8 @@ object DataSources {
     /** The variable names used anywhere in a design's text, icons, rings and tap targets. */
     fun variablesUsed(t: Template): Set<String> {
         val out = HashSet<String>()
+        // a design that moves only while something is true (a record while music plays) uses that value, though no layer shows it
+        if (t.animateWhen.isNotEmpty()) out += t.animateWhen
         fun scan(s: String) { NAME.findAll(s).forEach { out += it.groupValues[1] } }
         // a tap that flips a switch (`sys:dnd`) needs the same say-so as showing its state
         t.layers.forEach { l -> if (l.tap.startsWith("sys:")) out += "sys_" + l.tap.drop(4).substringBefore('{') }

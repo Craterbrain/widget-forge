@@ -40,16 +40,20 @@ object WidgetUpdater {
     }
 
     fun push(ctx: android.content.Context, mgr: AppWidgetManager, id: Int, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): Sent {
-        // a still design, a record played by the launcher, a design waiting for its trigger: always sent whole (and any memory of it dropped)
-        if (!t.animated || !WidgetViews.playsFrames(t, input)) {
+        val how = WidgetViews.play(ctx, t, input)
+        // a still design is always sent whole (and any memory of it dropped)
+        if (how == WidgetViews.Play.STILL || !t.animated) {
             last.remove(id)
             mgr.updateAppWidget(id, WidgetViews.build(ctx, t, input, sizes, onTap))
             return Sent.FULL
         }
-        val frameSig = FrameCache.signature(t.withoutOverlay(), input, sizes)
-        val overlaySig = if (t.animOverlay.isEmpty()) "" else FrameCache.signature(t.overlayOnly(), input, sizes)
+        // frames carry a clock drawn over them as a picture of its own; a document draws everything itself, so its fingerprint is the whole design (a clock's minute included)
+        val frames = how == WidgetViews.Play.FRAMES
+        val frameSig = FrameCache.signature(if (frames) t.withoutOverlay() else t, input, sizes)
+        val overlaySig = if (frames && t.animOverlay.isNotEmpty()) FrameCache.signature(t.overlayOnly(), input, sizes) else ""
         val now = System.currentTimeMillis()
-        val sent = decide(last[id], frameSig, overlaySig, now, t.animOverlay.isNotEmpty())
+        val canSendClock = frames && t.animOverlay.isNotEmpty()
+        val sent = decide(last[id], frameSig, overlaySig, now, canSendClock)
         when (sent) {
             Sent.SKIPPED -> {}
             Sent.CLOCK_ONLY -> {
@@ -59,7 +63,7 @@ object WidgetUpdater {
             }
             Sent.FULL -> { mgr.updateAppWidget(id, WidgetViews.build(ctx, t, input, sizes, onTap)); last[id] = Last(frameSig, overlaySig, now) }
         }
-        Log.d("ForgePush", "$id: $sent")
+        Log.d("ForgePush", "$id: $sent (${how.name.lowercase()})")
         return sent
     }
 

@@ -6,10 +6,14 @@ import app.plait.forge.engine.spec.Template
 
 /**
  * What an animated design does: [frames] in a loop of [loopSeconds], made of [pictures] different pictures (frames that look the same share one), ending with [restSeconds] at rest.
- * [smooth] is the fast loop with a short cross-fade; otherwise it steps. [clockOnTop] means a clock is drawn over the frames and sent alone each minute.
+ * [smooth] says it plays as a document the launcher animates at the screen's frame rate (Android 16 and later); otherwise it steps through the pictures, and [crossFades]
+ * is the fast stepping with a short cross-fade (above 12 frames) as against slow steps. The loop is [loopSeconds] long either way. [clockOnTop] means that, as frames, a clock is drawn
+ * over them and sent alone each minute.
  * [problems] lists what would make it jump or not fit, in sentences; the same per-layer findings come with a design when it is read (`Parsed.problems`).
  */
-class AnimationInfo(val frames: Int, val pictures: Int, val loopSeconds: Float, val restSeconds: Float, val smooth: Boolean, val clockOnTop: Boolean, val problems: List<String>) {
+class AnimationInfo(val frames: Int, val pictures: Int, val loopSeconds: Float, val restSeconds: Float, val crossFades: Boolean, val clockOnTop: Boolean, val problems: List<String>, val smooth: Boolean = false) {
+    internal fun withSmooth(on: Boolean) = AnimationInfo(frames, pictures, loopSeconds, restSeconds, crossFades, clockOnTop, problems, on)
+
     companion object {
         /** The summary for [t], or null for a design that does not move. Pure: no Android needed. */
         fun of(t: Template): AnimationInfo? {
