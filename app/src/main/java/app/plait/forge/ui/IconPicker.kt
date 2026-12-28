@@ -30,7 +30,7 @@ import app.plait.forge.engine.icons.TapActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val POPULAR = listOf("heart", "star", "sparkle", "sparkles", "sun", "moon", "cloud", "flower", "butterfly", "camera", "phone", "chat-circle", "chat", "envelope", "music-notes", "music-note", "play", "home", "house", "calendar", "clock", "alarm", "bell", "gift", "cake", "coffee", "balloon", "crown", "heart-straight", "smiley", "cat", "dog", "paw-print", "leaf", "rainbow", "umbrella", "map-pin", "airplane", "car", "bicycle", "book", "pencil", "palette", "image", "video", "headphones", "microphone", "game-controller", "shopping-bag", "lock", "settings", "search", "wifi", "bluetooth", "battery")
+internal val POPULAR = listOf("heart", "star", "sparkle", "sparkles", "sun", "moon", "cloud", "flower", "butterfly", "camera", "phone", "chat-circle", "chat", "envelope", "music-notes", "music-note", "play", "home", "house", "calendar", "clock", "alarm", "bell", "gift", "cake", "coffee", "balloon", "crown", "heart-straight", "smiley", "cat", "dog", "paw-print", "leaf", "rainbow", "umbrella", "map-pin", "airplane", "car", "bicycle", "book", "pencil", "palette", "image", "video", "headphones", "microphone", "game-controller", "shopping-bag", "lock", "settings", "search", "wifi", "bluetooth", "battery")
 
 /** An app a person can put on a widget. */
 class AppEntry(val label: String, val pkg: String)

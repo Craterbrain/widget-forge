@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Icon as GIcon
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -16,6 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import app.plait.forge.engine.icons.IconMix
+import app.plait.forge.engine.icons.Bg
+import app.plait.forge.engine.icons.Finish
+import app.plait.forge.engine.icons.IconRecipe
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -77,17 +82,21 @@ class IconEntry(pkg: String, val appLabel: String) {
     var look by mutableStateOf<IconMaker.Look?>(null)
     var shape by mutableStateOf<ShapeKind?>(null)
     var color by mutableStateOf<Int?>(null)
-    val mixed get() = look != null || shape != null || color != null
-    fun resetMix() { look = null; shape = null; color = null }
+    /** Background and glyph finish are chosen separately from the glyph, so any glyph can sit on any background. */
+    var bg by mutableStateOf<Bg?>(null)
+    var finish by mutableStateOf<Finish?>(null)
+    var pattern by mutableStateOf<String?>(null)
+    val mixed get() = look != null || shape != null || color != null || bg != null || finish != null || pattern != null
+    fun resetMix() { look = null; shape = null; color = null; bg = null; finish = null; pattern = null }
 }
 
-private data class StyleKey(val shape: ShapeKind, val look: IconMaker.Look, val seed: Int?, val finish: JellyStyle)
+private data class StyleKey(val shape: ShapeKind, val look: IconMaker.Look, val seed: Int?, val finish: JellyStyle, val recipe: IconRecipe)
 
 /** The icon style for a look, shape and colour: tile and glyph colours come from the colour's Monet tones, or the wallpaper's when [seed] is null. */
-internal fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle): IconMaker.Style {
+internal fun buildStyle(ctx: Context, seed: Int?, shape: ShapeKind, look: IconMaker.Look, dark: Boolean, scale: Float, finish: JellyStyle, recipe: IconRecipe = IconRecipe()): IconMaker.Style {
     val tones = seed?.let { Monet.fromSeed(it) } ?: Theming.tones(ctx, Monet.WALLPAPER, ThemeSettings(ctx))!!
     return IconMaker.Style(shape, look, tones.at(Monet.A1, if (dark) 25f else 90f), tones.at(Monet.A1, if (dark) 85f else 35f), tones.at(Monet.A1, if (dark) 70f else 45f), tones.at(Monet.A1, if (dark) 12f else 98f),
-        listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish)
+        listOf(Monet.A1, Monet.A2, Monet.A3).map { tones.at(it, 66f) }, scale, finish, recipe)
 }
 
 private fun loadPhoto(path: String, max: Int = 1024): Bitmap? = runCatching {
@@ -123,13 +132,14 @@ fun IconChangerScreen() {
     var seed by remember { mutableStateOf<Int?>(kit?.second?.takeIf { it != 0 }) } // null: Monet from the app-wide setting
     var choosing by remember { mutableStateOf(false) }
     var scale by remember { mutableFloatStateOf(1f) }
+    var recipe by remember { mutableStateOf(IconRecipe()) }
     var styleOpen by remember { mutableStateOf(false) }
     if (choosing) PaletteSheet(seed ?: ThemeSettings(ctx).seed, { choosing = false }) { seed = it }
     val apps by produceState(emptyList<AppEntry>()) { value = withContext(Dispatchers.IO) { InstalledApps.list(ctx) } }
     val entries = remember { mutableStateListOf<IconEntry>() }
     LaunchedEffect(apps) { if (entries.isEmpty()) apps.forEach { entries += IconEntry(it.pkg, it.label) } }
     val dark = Monet.isDark(ctx)
-    val style = remember(shape, look, seed, themeVersion, dark, scale, finish) { buildStyle(ctx, seed, shape, look, dark, scale, finish) }
+    val style = remember(shape, look, seed, themeVersion, dark, scale, finish, recipe) { buildStyle(ctx, seed, shape, look, dark, scale, finish, recipe) }
     // Explicit jelly overrides get a tile. Inherited jelly keeps the set background.
     // Cache by the resolved finish too, so row order cannot decide which one wins.
     val cache = remember(style) { HashMap<StyleKey, IconMaker.Style>() }
@@ -137,9 +147,12 @@ fun IconChangerScreen() {
         if (!e.mixed) style else {
             val resolvedFinish = if (e.look == IconMaker.Look.JELLY && finish.background == Backdrop.NONE)
                 finish.copy(background = Backdrop.JELLY) else finish
-            val key = StyleKey(e.shape ?: shape, e.look ?: look, e.color ?: seed, resolvedFinish)
+            // choosing a background, a glyph finish or a pattern for one icon makes it a Custom icon
+            val rec = IconRecipe(e.bg ?: recipe.bg, e.finish ?: recipe.finish, e.pattern ?: recipe.pattern)
+            val custom = e.bg != null || e.finish != null || e.pattern != null
+            val key = StyleKey(e.shape ?: shape, if (custom) IconMaker.Look.CUSTOM else e.look ?: look, e.color ?: seed, resolvedFinish, rec)
             synchronized(cache) {
-                cache.getOrPut(key) { buildStyle(ctx, key.seed, key.shape, key.look, dark, scale, key.finish) }
+                cache.getOrPut(key) { buildStyle(ctx, key.seed, key.shape, key.look, dark, scale, key.finish, key.recipe) }
             }
         }
     }
@@ -160,6 +173,13 @@ fun IconChangerScreen() {
             Text("Look", style = MaterialTheme.typography.labelLarge)
             StyleChoices(IconMaker.Look.entries.map { it.label }, look.ordinal) { look = IconMaker.Look.entries[it] }
             if (look == IconMaker.Look.JELLY) JellyControls(finish) { finish = it }
+            if (look == IconMaker.Look.CUSTOM) {
+                Text("Background", style = MaterialTheme.typography.labelLarge)
+                StyleChoices(Bg.entries.map { it.label }, recipe.bg.ordinal) { recipe = recipe.copy(bg = Bg.entries[it]) }
+                if (recipe.bg == Bg.PATTERN) PatternRow(recipe.pattern) { recipe = recipe.copy(pattern = it) }
+                Text("Glyph", style = MaterialTheme.typography.labelLarge)
+                StyleChoices(Finish.entries.map { it.label }, recipe.finish.ordinal) { recipe = recipe.copy(finish = Finish.entries[it]) }
+            }
             if (look != IconMaker.Look.JELLY || finish.background != Backdrop.NONE) {
                 Text("Shape", style = MaterialTheme.typography.labelLarge)
                 StyleChoices(IconMaker.SHAPES.map { it.second }, IconMaker.SHAPES.indexOfFirst { it.first == shape }) {
@@ -326,6 +346,27 @@ private fun StyleChoices(labels: List<String>, selected: Int, choose: (Int) -> U
     ChoiceGrid(labels, { it == selected }, choose)
 }
 
+/** The patterns drawn for Widget Forge (gingham, polka dots, hearts, glitter...) and "My picture", as small tiles to choose a background from. */
+@Composable
+private fun PatternRow(selected: String, choose: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val patterns = remember { (ctx.assets.list("wallpapers") ?: emptyArray()).filter { it.startsWith("forge_") }.sorted().map { "asset:wallpapers/$it" } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { withContext(Dispatchers.IO) { Photos.import(ctx, uri) }?.let(choose) }
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlaitFilterChip("My picture", selected.isNotEmpty() && !selected.startsWith("asset:"), { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+        patterns.forEach { path ->
+            val bmp by produceState<Bitmap?>(null, path) { value = withContext(Dispatchers.IO) { app.plait.forge.engine.render.Assets.photo(path, 120, ctx) } }
+            Box(Modifier.size(52.dp).clip(MaterialTheme.shapes.medium).clickable { choose(path) }
+                .then(if (path == selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium) else Modifier)) {
+                bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChoiceGrid(labels: List<String>, selected: (Int) -> Boolean, choose: (Int) -> Unit) {
     labels.indices.chunked(3).forEach { indices ->
@@ -401,6 +442,14 @@ private fun EditIconSheet(e: IconEntry, styleOf: (IconEntry) -> IconMaker.Style,
                             val look = IconMaker.Look.entries[it]
                             e.look = look.takeUnless { it == e.look }
                         }
+                    }
+                    if (e.src !is IconSrc.Photo) {
+                        // the two halves of an icon, picked separately: any background with any glyph
+                        Text("Background", style = MaterialTheme.typography.labelLarge)
+                        StyleChoices(Bg.entries.map { it.label }, e.bg?.ordinal ?: -1) { val b = Bg.entries[it]; e.bg = b.takeUnless { x -> x == e.bg } }
+                        if (e.bg == Bg.PATTERN) PatternRow(e.pattern.orEmpty()) { e.pattern = it }
+                        Text("Glyph finish", style = MaterialTheme.typography.labelLarge)
+                        StyleChoices(Finish.entries.map { it.label }, e.finish?.ordinal ?: -1) { val f = Finish.entries[it]; e.finish = f.takeUnless { x -> x == e.finish } }
                     }
                     Text("Shape", style = MaterialTheme.typography.labelLarge)
                     StyleChoices(IconMaker.SHAPES.map { it.second }, IconMaker.SHAPES.indexOfFirst { it.first == e.shape }) {
@@ -502,6 +551,12 @@ private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
     var looks by remember { mutableStateOf(setOf(IconMaker.Look.JELLY, IconMaker.Look.GLYPH)) }
     var colours by remember { mutableStateOf(SEEDS.take(4).toSet()) }
     var round by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    // backgrounds and glyph finishes may be left empty: then each icon keeps what it has
+    var bgs by remember { mutableStateOf(emptySet<Bg>()) }
+    var finishes by remember { mutableStateOf(emptySet<Finish>()) }
+    var shuffleGlyphs by remember { mutableStateOf(false) }
+    var pool by remember { mutableIntStateOf(0) }
     val targets = entries.filter { it.pkg.isNotEmpty() && it.checked }.ifEmpty { entries.filter { it.pkg.isNotEmpty() } }
     fun <T> toggle(set: Set<T>, v: T) = if (v in set) (set - v).takeIf { it.isNotEmpty() } ?: set else set + v
     PlaitScrollSheet(onDismiss, "Mix & match") {
@@ -515,8 +570,14 @@ private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
         }
         Text("Looks", style = MaterialTheme.typography.labelLarge)
         ChoiceGrid(choices.map { it.label }, { choices[it] in looks }) { looks = toggle(looks, choices[it]) }
+        Text("Backgrounds (any glyph on any background)", style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(Bg.entries.map { it.label }, { Bg.entries[it] in bgs }) { val b = Bg.entries[it]; bgs = if (b in bgs) bgs - b else bgs + b }
+        Text("Glyph finishes", style = MaterialTheme.typography.labelLarge)
+        ChoiceGrid(Finish.entries.map { it.label }, { Finish.entries[it] in finishes }) { val f = Finish.entries[it]; finishes = if (f in finishes) finishes - f else finishes + f }
         Text("Colours", style = MaterialTheme.typography.labelLarge)
         Swatches({ it in colours }) { colours = toggle(colours, it) }
+        PlaitSwitchRow("Shuffle the glyphs too", shuffleGlyphs) { shuffleGlyphs = it }
+        if (shuffleGlyphs) StyleChoices(listOf("Every set", "Emoji", "Outline sets", "Solid sets"), pool) { pool = it }
         PlaitSwitchRow("Apply in order", round) { round = it }
         PlaitFilledButton({
             val order = if (round) cycle else cycle.shuffled()
@@ -525,6 +586,10 @@ private fun MixSheet(entries: List<IconEntry>, onDismiss: () -> Unit) {
                 e.shape = mix.shape
                 e.look = mix.look
                 e.color = mix.color
+                if (bgs.isNotEmpty()) e.bg = bgs.toList().let { if (round) it[i % it.size] else it.random() }
+                if (finishes.isNotEmpty()) e.finish = finishes.toList().let { if (round) it[i % it.size] else it.random() }
+                if (e.bg == Bg.PATTERN) { val pats = (ctx.assets.list("wallpapers") ?: emptyArray()).filter { it.startsWith("forge_") }; if (pats.isNotEmpty()) e.pattern = "asset:wallpapers/" + pats.random() }
+                if (shuffleGlyphs) randomGlyph(ctx, pool)?.let { e.src = IconSrc.Glyph(it) }
             }
             onDismiss()
         }, Modifier.fillMaxWidth()) { Text(if (round) "Apply in order" else "Shuffle") }
@@ -556,4 +621,16 @@ internal fun kitIconStyle(ctx: Context, kind: String, accent: Int): IconMaker.St
     val base = buildStyle(ctx, accent.takeIf { it != 0 }, ShapeKind.RECT, if (jelly) IconMaker.Look.JELLY else IconMaker.Look.GLYPH, Monet.isDark(ctx), 1f, finish)
     // one colour, the kit's own accent, as the theme's preview shows it (not three tones of it)
     return if (jelly && accent != 0) IconMaker.Style(base.shape, base.look, base.tile, base.glyph, base.boldTile, base.boldGlyph, listOf(accent), base.scale, base.finish) else base
+}
+
+/** An everyday glyph (heart, camera, cake...) from the chosen pool of icon sets, or any emoji. */
+private fun randomGlyph(ctx: Context, pool: Int): String? {
+    val ids = when (pool) { 1 -> listOf(app.plait.forge.engine.icons.Icons.EMOJI); 2 -> app.plait.forge.engine.icons.Icons.SET_IDS.filter { "fill" !in it && "solid" !in it }
+        3 -> app.plait.forge.engine.icons.Icons.SET_IDS.filter { "fill" in it || "solid" in it }; else -> app.plait.forge.engine.icons.Icons.SET_IDS + app.plait.forge.engine.icons.Icons.EMOJI }
+    repeat(6) {
+        val id = ids.random(); val set = app.plait.forge.engine.icons.Icons.set(ctx, id) ?: return@repeat
+        val names = if (id == app.plait.forge.engine.icons.Icons.EMOJI) set.names else set.names.filter { n -> n.removeSuffix("-fill").removeSuffix("_fill").replace('_', '-') in POPULAR }.ifEmpty { set.names }
+        names.randomOrNull()?.let { return "$id:$it" }
+    }
+    return null
 }

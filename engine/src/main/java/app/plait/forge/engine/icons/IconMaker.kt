@@ -14,13 +14,14 @@ import app.plait.forge.engine.spec.ShapeKind
  * layer when it has one, else from the silhouette of its foreground; [Look.BOLD] the same glyph in the tile's contrast colour on a strong tile.
  */
 object IconMaker {
-    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold"), AURORA("Aurora"), INLAY("Inlay"), JELLY("Jelly") }
+    enum class Look(val label: String) { ORIGINAL("Original"), GLYPH("Glyph"), BOLD("Bold"), AURORA("Aurora"), INLAY("Inlay"), JELLY("Jelly"), CUSTOM("Custom") }
 
-    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int, val jelly: List<Int> = listOf(boldTile), val scale: Float = 1f, val finish: JellyStyle = JellyStyle())
+    class Style(val shape: ShapeKind, val look: Look, val tile: Int, val glyph: Int, val boldTile: Int, val boldGlyph: Int, val jelly: List<Int> = listOf(boldTile), val scale: Float = 1f, val finish: JellyStyle = JellyStyle(), val recipe: IconRecipe = IconRecipe())
 
     val SHAPES = listOf(ShapeKind.RECT to "Rounded", ShapeKind.ELLIPSE to "Circle", ShapeKind.SCALLOP to "Flower", ShapeKind.HEXAGON to "Hexagon", ShapeKind.HEART to "Heart", ShapeKind.ARCH to "Arch")
 
     fun render(ctx: Context, pkg: String, style: Style, size: Int = 288): Bitmap? {
+        if (style.look == Look.CUSTOM) return IconRecipes.render(ctx, style, null, pkg, size, pkg.hashCode() and Int.MAX_VALUE)
         val d = runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull() ?: return null
         // an app with no themed (monochrome) layer would be a blob once flattened to one colour: use a clean glyph for what it is, when we can tell
         if (style.look != Look.ORIGINAL && !hasThemedLayer(d)) {
@@ -40,6 +41,7 @@ object IconMaker {
                 draw(d, c, size * 0.04f, size * 0.04f, size * 0.96f, size * 0.96f, 1.18f)
                 c.restore()
             }
+            Look.CUSTOM -> {}
             Look.JELLY -> {
                 // each app gets one of the palette's colours, always the same one
                 val color = style.jelly[(pkg.hashCode() and 0x7fffffff) % style.jelly.size]
@@ -102,6 +104,7 @@ object IconMaker {
 
     /** A catalogue glyph the person chose for an app, on the style's tile (or as a jelly glyph), instead of lifting the app's own. */
     fun renderGlyph(ctx: Context, glyph: String, style: Style, size: Int = 288, pick: Int = 0): Bitmap {
+        if (style.look == Look.CUSTOM) return IconRecipes.render(ctx, style, glyph, null, size, pick)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
         if (glyph.startsWith("emoji:")) {
             // a colour emoji keeps its own colours, set on the style's tile (a jelly tile for the jelly look)
@@ -134,7 +137,7 @@ object IconMaker {
         d.setBounds((cx - hw).toInt(), (cy - hh).toInt(), (cx + hw).toInt(), (cy + hh).toInt()); d.draw(c)
     }
 
-    private fun hasThemedLayer(d: Drawable) = d is AdaptiveIconDrawable && android.os.Build.VERSION.SDK_INT >= 33 && d.monochrome != null
+    internal fun hasThemedLayer(d: Drawable) = d is AdaptiveIconDrawable && android.os.Build.VERSION.SDK_INT >= 33 && d.monochrome != null
 
     /** The app's glyph as a single colour: its themed monochrome layer, or the shape of its adaptive foreground. Null if it has neither. */
     fun glyph(d: Drawable, color: Int, px: Int): Bitmap? {

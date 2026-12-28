@@ -26,6 +26,28 @@ class DebugSheet : Activity() {
         Thread {
             val native = intent.getBooleanExtra("native", false)
             val dir = File(filesDir, if (native) "sheet_native" else "sheet").apply { deleteRecursively(); mkdirs() }
+            if (intent.getBooleanExtra("recipes", false)) {
+                // every background against several glyphs and finishes, on the blossom wallpaper: rows are backgrounds, columns are glyph + finish
+                val kit = app.plait.forge.ui.Kits.get(this, "cherry_blossom")!!
+                val cols = listOf<Triple<String?, String?, app.plait.forge.engine.icons.Finish>>(
+                    Triple("phosphor-fill:heart", null, app.plait.forge.engine.icons.Finish.JELLY), Triple("lucide:camera", null, app.plait.forge.engine.icons.Finish.FLAT),
+                    Triple("emoji:strawberry", null, app.plait.forge.engine.icons.Finish.ORIGINAL), Triple("material-fill:star", null, app.plait.forge.engine.icons.Finish.PALE),
+                    Triple("tabler:music", null, app.plait.forge.engine.icons.Finish.JELLY), Triple(null, "com.android.settings", app.plait.forge.engine.icons.Finish.JELLY))
+                val rows = app.plait.forge.engine.icons.Bg.entries
+                val cell = 150; val bmp = android.graphics.Bitmap.createBitmap(cols.size * cell, rows.size * cell, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(bmp)
+                app.plait.forge.engine.render.Assets.photo(kit.wallpaper, 1600, this)?.let { cv.drawBitmap(it, null, android.graphics.Rect(0, 0, bmp.width, bmp.height), null) }
+                rows.forEachIndexed { r, bgKind ->
+                    cols.forEachIndexed { c, (glyph, pkg, fin) ->
+                        val rec = app.plait.forge.engine.icons.IconRecipe(bgKind, fin, "asset:wallpapers/forge_gingham_pink.jpg")
+                        val st = app.plait.forge.ui.buildStyle(this, 0xFFE0508A.toInt(), app.plait.forge.engine.spec.ShapeKind.RECT, app.plait.forge.engine.icons.IconMaker.Look.CUSTOM, false, 1f, app.plait.forge.engine.icons.JellyStyle(), rec)
+                        val ic = if (glyph != null) app.plait.forge.engine.icons.IconMaker.renderGlyph(this, glyph, st, 120, c) else app.plait.forge.engine.icons.IconMaker.render(this, pkg!!, st, 120)
+                        if (ic != null) cv.drawBitmap(ic, c * cell + 15f, r * cell + 15f, null)
+                    }
+                }
+                dir.mkdirs(); java.io.FileOutputStream(File(dir, "recipes.png")).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                File(dir, "DONE").writeText("ok"); finish(); return@Thread
+            }
             if (intent.getBooleanExtra("reply", false)) {
                 // a pasted AI reply (files/reply.json), drawn with the sample live values
                 val t = app.plait.forge.engine.spec.WidgetReply.parse(File(filesDir, "reply.json").readText())

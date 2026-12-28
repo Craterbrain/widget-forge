@@ -29,7 +29,7 @@ Widget Forge started as an open alternative to apps like Widget Club: pick a des
 - **Depth widgets**: a photo with its subject in front of the time, like the iPhone lock screen.
 - **Subject cut-out**: finds the person or pet in a photo on your phone (an 8-bit IS-Net model through ONNX Runtime) for pop-out designs.
 - **Spinning records**: a CD, vinyl or iPod that shows the playing song's album art and turns smoothly (Android 16+; the launcher plays a small Remote Compose document, so the app is not woken for every frame). Tapping it opens the app that is playing.
-- **Icons**: jelly, glyph and tile icon sets in 15 open icon libraries plus 748 Fluent emoji, with mix and match, applied as shortcuts or as a real icon pack on launchers that support one (Lawnchair, Nova, Niagara, Smart Launcher, Action).
+- **Icons**: jelly, glyph and tile icon sets in 15 open icon libraries plus 748 Fluent emoji, with true mix and match (any background (flat, jelly, glass, gradient, or a pattern or your own picture) with any glyph and any glyph finish, shuffled across your apps if you like), applied as shortcuts or as a real icon pack on launchers that support one (Lawnchair, Nova, Niagara, Smart Launcher, Action).
 - **Design with an AI assistant**: copy the app's prompt into any assistant, describe the widget you want, paste its reply back, and it opens as an editable design. The app itself sends nothing anywhere.
 - **Imports**: KWGT presets, and `.forge` packs shared by friends.
 - **Extras**: video wallpapers, a Live Memo overlay, a voice widget (tap to hear a clip), camera and photo filters (including `.cube` colour tables).
