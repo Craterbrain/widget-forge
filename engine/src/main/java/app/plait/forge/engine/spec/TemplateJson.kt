@@ -9,11 +9,15 @@ class Parsed(val template: Template?, val problems: List<String>)
 object TemplateJson {
     const val MAX_CLOCKS_PER_FONT = 3
 
-    fun parse(id: String, json: String): Parsed {
+    fun parse(id: String, json: String, known: Set<String> = DesignFeatures.KNOWN): Parsed {
         val problems = mutableListOf<String>()
-        val o = try { JSONObject(json) } catch (e: Exception) { return Parsed(null, listOf("not JSON: ${e.message}")) }
-        val schema = o.optInt("schema", 1)
+        val raw = try { JSONObject(json) } catch (e: Exception) { return Parsed(null, listOf("not JSON: ${e.message}")) }
+        val schema = raw.optInt("schema", 1)
         if (schema > SCHEMA_VERSION) return Parsed(null, listOf("needs a newer app (schema $schema)"))
+        // a design that uses something this build does not know would show as a different widget; refuse it and say what it needs
+        val unknown = DesignFeatures.listed(raw).filter { it !in known }
+        if (unknown.isNotEmpty()) return Parsed(null, listOf("needs a newer app (it uses ${unknown.joinToString()})"))
+        val o = DesignMigrations.migrate(raw, schema)
         val name = o.optString("name").ifBlank { problems += "no name"; id }
         val size = runCatching { WidgetSize.valueOf(o.optString("size", "small").uppercase()) }
             .getOrElse { problems += "unknown size '${o.optString("size")}'"; WidgetSize.SMALL }
@@ -36,7 +40,7 @@ object TemplateJson {
         if (arr == null) problems += "no layers"
         for (i in 0 until (arr?.length() ?: 0)) {
             val l = arr!!.optJSONObject(i) ?: run { problems += "layer $i is not an object"; null } ?: continue
-            layer(i, l, font, problems)?.let { layers += it }
+            LayerCodec.read(i, l, font, problems)?.let { layers += it }
         }
         val perFont = layers.filterIsInstance<Layer.Clock>().filter { Fonts.isSystem(it.font) }.groupBy { it.font }
         layers.forEachIndexed { n, l -> Anim.problem(l)?.let { problems += "layer $n: $it" }; if (l.motion.isNotEmpty() && l.anim == null) Anim.checkNamedMotion(l.motion)?.let { problems += "layer $n: $it" } }
@@ -55,45 +59,13 @@ object TemplateJson {
         return Parsed(t, problems)
     }
 
-    private fun motionOf(l: JSONObject): String = l.optString("motion")
-    private fun animOf(l: JSONObject): AnimSpec? = l.optJSONObject("anim")?.let { Anim.parse(it) }?.takeIf { it.tracks.isNotEmpty() }
+    internal fun motionOf(l: JSONObject): String = l.optString("motion")
+    internal fun animOf(l: JSONObject): AnimSpec? = l.optJSONObject("anim")?.let { Anim.parse(it) }?.takeIf { it.tracks.isNotEmpty() }
 
-    private fun layer(i: Int, l: JSONObject, font: String, problems: MutableList<String>): Layer? {
-        val face = l.optString("font", font).also { if (!Fonts.isKnown(it)) problems += "layer $i: unknown font '$it'" }
-            .let { if (Fonts.isKnown(it)) it else DEFAULT_FONT }
-        return when (val type = l.optString("type")) {
-            "text" -> Layer.Text(l.optString("text"), f(l, "x"), f(l, "y"), f(l, "size", 0.1f), l.optString("color", "#ffffff"),
-                face, align(l), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optString("color2").ifBlank { null }, l.optString("tap"), motionOf(l), anim = animOf(l))
-            "clock" -> {
-                val fmt = l.optString("format")
-                if (fmt.isBlank()) problems += "layer $i: clock without format"
-                Layer.Clock(fmt, l.optString("format24").ifBlank { derive24(fmt) }, f(l, "x"), f(l, "y"), f(l, "size", 0.1f),
-                    l.optString("color", "#ffffff"), face, align(l), f(l, "alpha", 1f), l.optBoolean("caps"), f(l, "spacing"), l.optInt("shiftMin"), l.optString("color2").ifBlank { null }, l.optString("tap"))
-            }
-            "icon" -> Layer.Icon(l.optString("icon"), f(l, "x"), f(l, "y"), f(l, "size", 0.2f), l.optString("color", "#ffffff"), f(l, "weight", 1f),
-                f(l, "rotate"), f(l, "alpha", 1f), l.optString("tap"), l.optString("style"), motionOf(l), anim = animOf(l))
-            "calendar" -> Layer.Calendar(f(l, "x"), f(l, "y"), f(l, "w", 0.8f), f(l, "h", 0.6f), face, l.optString("color", "#000000"),
-                l.optString("accent", "#ff4f86"), l.optString("onAccent", "#ffffff"), l.optBoolean("weekdays", true), f(l, "alpha", 1f), l.optString("tap"))
-            "ticks" -> Layer.Ticks(f(l, "x"), f(l, "y"), f(l, "size", 0.8f), l.optInt("count", 12), f(l, "w", 0.01f), f(l, "h", 0.04f), l.optString("color", "#ffffff"),
-                l.optBoolean("round"), l.optString("value"), f(l, "alpha", 1f), l.optString("tap"))
-            "rect", "ellipse", "heart", "arch", "scallop", "triangle", "rtriangle", "hexagon", "arc", "slice" -> Layer.Shape(
-                shapeKind(type), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "radius"),
-                fill(l.opt("fill") ?: l.opt("color"), "#ffffff"), l.optString("stroke").ifBlank { null }, f(l, "strokeWidth"),
-                f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), f(l, "sweep", 360f), l.optString("spin"), f(l, "pivotX", -1f), f(l, "pivotY", -1f), l.optString("tap"), motionOf(l), anim = animOf(l),
-            )
-            "ring" -> Layer.Ring(f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"), f(l, "stroke", 0.08f), l.optString("color", "#ffffff"),
-                l.optString("value"), f(l, "alpha", 1f), l.optString("tap"))
-            "image" -> Layer.Image(l.optString("param"), f(l, "x"), f(l, "y"), f(l, "w"), f(l, "h"),
-                shapeKind(l.optString("shape", "rect")), f(l, "radius"),
-                l.optString("border").ifBlank { null }, f(l, "borderWidth"), f(l, "shadow"), f(l, "rotate"), f(l, "alpha", 1f), l.optString("src"), l.optString("tap"), l.optString("tint").ifBlank { null }, l.optInt("cycleMin"), motionOf(l), l.optString("fit"), anim = animOf(l))
-            else -> { problems += "layer $i: unknown type '$type'"; null }
-        }
-    }
-
-    private fun shapeKind(s: String) = when (s) { "ellipse" -> ShapeKind.ELLIPSE; "heart" -> ShapeKind.HEART; "arch" -> ShapeKind.ARCH; "scallop" -> ShapeKind.SCALLOP; "triangle" -> ShapeKind.TRIANGLE; "rtriangle" -> ShapeKind.RTRIANGLE
+    internal fun shapeKind(s: String) = when (s) { "ellipse" -> ShapeKind.ELLIPSE; "heart" -> ShapeKind.HEART; "arch" -> ShapeKind.ARCH; "scallop" -> ShapeKind.SCALLOP; "triangle" -> ShapeKind.TRIANGLE; "rtriangle" -> ShapeKind.RTRIANGLE
         "hexagon" -> ShapeKind.HEXAGON; "arc" -> ShapeKind.ARC; "slice" -> ShapeKind.SLICE; else -> ShapeKind.RECT }
 
-    private fun fill(v: Any?, d: String): Fill = when (v) {
+    internal fun fill(v: Any?, d: String): Fill = when (v) {
         is JSONObject -> {
             val cs = v.optJSONArray("colors") ?: v.optJSONArray("gradient")
             val list = (0 until (cs?.length() ?: 0)).map { cs!!.getString(it) }
@@ -113,8 +85,8 @@ object TemplateJson {
     /** `h:mm a` on a 12-hour clock becomes `HH:mm` on a 24-hour one. */
     fun derive24(format12: String): String = format12.replace("h", "HH").replace("a", "").trim()
 
-    private fun f(o: JSONObject, k: String, d: Float = 0f) = o.optDouble(k, d.toDouble()).toFloat()
-    private fun align(o: JSONObject) = when (o.optString("align")) { "left" -> Align.LEFT; "right" -> Align.RIGHT; else -> Align.CENTER }
+    internal fun f(o: JSONObject, k: String, d: Float = 0f) = o.optDouble(k, d.toDouble()).toFloat()
+    internal fun align(o: JSONObject) = when (o.optString("align")) { "left" -> Align.LEFT; "right" -> Align.RIGHT; else -> Align.CENTER }
 
     /** `#rgb`, `#rrggbb` or `#aarrggbb`; null when it is none of those. */
     fun parseColor(s: String): Int? {
@@ -134,6 +106,7 @@ object TemplateJson {
         o.put("radius", t.radius).put("bg", fillJson(t.bg)).put("font", t.font)
         t.designAspect?.let { o.put("designAspect", it) }
         t.recolor?.let { o.put("recolor", it) }
+        DesignFeatures.required(t).takeIf { it.isNotEmpty() }?.let { o.put("requires", org.json.JSONArray(it.sorted())) }
         if (t.animFrames > 1) o.put("frames", t.animFrames)
         if (t.animateWhen.isNotEmpty()) o.put("animateWhen", t.animateWhen)
         if (t.palette.isNotEmpty()) o.put("palette", JSONObject().also { p -> t.palette.forEach { (k, v) -> p.put(k, hex(v)) } })
@@ -143,32 +116,16 @@ object TemplateJson {
         if (t.params.isNotEmpty()) o.put("params", JSONArray().also { a ->
             t.params.forEach { a.put(JSONObject().put("id", it.id).put("type", it.type.name.lowercase()).put("label", it.label).put("default", it.default)) }
         })
-        o.put("layers", JSONArray().also { a -> t.layers.forEach { a.put(layerJson(it)) } })
+        o.put("layers", JSONArray().also { a -> t.layers.forEach { a.put(LayerCodec.write(it)) } })
         return o.toString(1)
     }
 
-    private fun fillJson(f: Fill): Any = when (f) {
+    internal fun fillJson(f: Fill): Any = when (f) {
         is Fill.Solid -> f.color
         is Fill.Linear -> JSONObject().put("colors", JSONArray(f.colors)).put("angle", f.angle)
     }
 
-    private fun layerJson(l: Layer): JSONObject = layerJson0(l).also { o -> l.anim?.let { o.put("anim", Anim.toJson(it)) } }
 
-    private fun layerJson0(l: Layer): JSONObject = JSONObject().apply {
-        fun common() { if (l.rotate != 0f) put("rotate", l.rotate); if (l.alpha != 1f) put("alpha", l.alpha) }
-        put("x", l.x).put("y", l.y)
-        when (l) {
-            is Layer.Text -> { put("type", "text").put("text", l.text).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.shadow != 0f) put("shadow", l.shadow); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); l.color2?.let { put("color2", it) }; if (l.tap.isNotEmpty()) put("tap", l.tap); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
-            is Layer.Clock -> { put("type", "clock").put("format", l.format).put("format24", l.format24).put("size", l.size).put("color", l.color).put("font", l.font).put("align", l.align.name.lowercase()); if (l.caps) put("caps", true); if (l.spacing != 0f) put("spacing", l.spacing); if (l.shiftMin != 0) put("shiftMin", l.shiftMin); l.color2?.let { put("color2", it) }; if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
-            is Layer.Shape -> { put("type", l.kind.name.lowercase()).put("w", l.w).put("h", l.h).put("radius", l.radius).put("fill", fillJson(l.fill)); l.stroke?.let { put("stroke", it).put("strokeWidth", l.strokeWidth) }; if (l.shadow != 0f) put("shadow", l.shadow)
-                if (l.sweep != 360f) put("sweep", l.sweep); if (l.spin.isNotEmpty()) put("spin", l.spin); if (l.pivotX >= 0f) put("pivotX", l.pivotX).put("pivotY", l.pivotY); if (l.tap.isNotEmpty()) put("tap", l.tap); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
-            is Layer.Ticks -> { put("type", "ticks").put("size", l.size).put("count", l.count).put("w", l.w).put("h", l.h).put("color", l.color); if (l.round) put("round", true); if (l.value.isNotEmpty()) put("value", l.value); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
-            is Layer.Icon -> { put("type", "icon").put("icon", l.icon).put("size", l.size).put("color", l.color); if (l.weight != 1f) put("weight", l.weight); if (l.style.isNotEmpty()) put("style", l.style); if (l.tap.isNotEmpty()) put("tap", l.tap); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
-            is Layer.Calendar -> { put("type", "calendar").put("w", l.w).put("h", l.h).put("font", l.font).put("color", l.color).put("accent", l.accent).put("onAccent", l.onAccent).put("weekdays", l.weekdays); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
-            is Layer.Ring -> { put("type", "ring").put("w", l.w).put("h", l.h).put("stroke", l.stroke).put("color", l.color).put("value", l.value); if (l.tap.isNotEmpty()) put("tap", l.tap); common() }
-            is Layer.Image -> { put("type", "image").put("param", l.param).put("w", l.w).put("h", l.h).put("shape", l.kind.name.lowercase()).put("radius", l.radius); if (l.src.isNotEmpty()) put("src", l.src); l.tint?.let { put("tint", it) }; if (l.cycleMin != 0) put("cycleMin", l.cycleMin); if (l.fit.isNotEmpty()) put("fit", l.fit); if (l.tap.isNotEmpty()) put("tap", l.tap); l.border?.let { put("border", it).put("borderWidth", l.borderWidth) }; if (l.shadow != 0f) put("shadow", l.shadow); if (l.motion.isNotEmpty()) put("motion", l.motion); common() }
-        }
-    }
 }
 
 fun Fill.inks(): List<Ink> = when (this) { is Fill.Solid -> listOf(color); is Fill.Linear -> colors }
