@@ -21,6 +21,7 @@ import androidx.compose.remote.creation.profile.WidgetsProfileWriterV6
 import app.plait.forge.engine.icons.TapRegistry
 import app.plait.forge.engine.spec.Anim
 import app.plait.forge.engine.spec.AnimLimits
+import app.plait.forge.engine.spec.Bind
 import app.plait.forge.engine.spec.Ex
 import app.plait.forge.engine.spec.Fill
 import app.plait.forge.engine.spec.Move
@@ -125,6 +126,8 @@ object RemoteSpin {
                 // the loop's clock: 0 up to 1 over the loop, from the launcher's own seconds, so it keeps going with the app asleep
                 val loopSeconds = AnimLimits.loopSeconds(t.animFrames.coerceIn(2, AnimLimits.MAX_FRAMES))
                 val tau = Ex.c(rc.floatExpression(*(Ex.c(RemoteContext.FLOAT_CONTINUOUS_SEC) / loopSeconds).fract().array()))
+                // every step of an expression becomes a small expression of its own (the library takes at most 32 tokens in one)
+                val bind = Bind { e -> if (e.tokens.size == 1) e else { check(e.tokens.size <= Bind.MAX_TOKENS) { "an expression of ${e.tokens.size} tokens" }; Ex.c(rc.floatExpression(*e.array())) } }
                 val clip = Path().apply { val r = t.radius * minOf(bw, bh); addRoundRect(box.left, box.top, box.right, box.bottom, r, r, Path.Direction.CW) }
                 rc.save(); rc.addClipPath(rc.addPathData(clip))
                 var copiesLeft = Anim.MAX_COPIES
@@ -135,8 +138,8 @@ object RemoteSpin {
                     val cx = r.centerX(); val cy = r.centerY()
                     val moves: List<Move> = when {
                         l.motion.startsWith("spin") -> emptyList()
-                        l.anim != null -> (0 until l.anim!!.repeat).take(maxOf(1, copiesLeft)).map { MotionExpr.move(l.anim!!, tau, it) }.also { copiesLeft -= it.size }
-                        else -> listOfNotNull(NamedMotion.parse(l.motion)?.let { MotionExpr.named(it, tau, l.x, l.y) })
+                        l.anim != null -> (0 until l.anim!!.repeat).take(maxOf(1, copiesLeft)).map { MotionExpr.move(l.anim!!, tau, it, bind) }.also { copiesLeft -= it.size }
+                        else -> listOfNotNull(NamedMotion.parse(l.motion)?.let { MotionExpr.named(it, tau, l.x, l.y, bind) })
                     }
                     if (l.motion.startsWith("spin")) {
                         rc.save()

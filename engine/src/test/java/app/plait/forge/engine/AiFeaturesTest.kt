@@ -119,7 +119,7 @@ class AiFeaturesTest {
         assertFalse(base.contains("{temp}")); assertTrue(weather.contains("{temp}")); assertFalse(weather.contains("{steps}"))
         assertFalse("no live-values paragraph without live features", base.contains("Only the names listed here exist"))
         assertTrue(weather.contains("Only the names listed here exist"))
-        assertTrue(base.startsWith("Requested size: medium.")); assertTrue(base.trimEnd().endsWith("a mint clock"))
+        assertTrue(base.startsWith("Design one original")); assertTrue(base.contains("Size: \"medium\"")); assertTrue(base.trimEnd().endsWith("a mint clock"))
         assertTrue("the base prompt is the short one", AiFeatures.words(base) < 800)
     }
 
@@ -129,5 +129,36 @@ class AiFeaturesTest {
         assertTrue(AiFeatures.suggest("a button that opens my website").any { it.id == "apps" })
         assertTrue(AiFeatures.suggest("   ").isEmpty())
         assertFalse(AiFeatures.suggest("a countdown to my birthday").any { it.id == "counters" })
+    }
+
+    @Test fun thePromptDescribesOnlyTheSizeThatWasAskedFor() {
+        fun prompt(size: WidgetSize?) = AiFeatures.prompt(size, emptyList(), example, "x")
+        val small = prompt(WidgetSize.SMALL); val medium = prompt(WidgetSize.MEDIUM); val large = prompt(WidgetSize.LARGE); val open = prompt(null)
+        assertTrue(small.contains("Size: \"small\"") && !small.contains("2.27") && !small.contains("\"medium\"") && !small.contains("\"large\""))
+        assertTrue(large.contains("Size: \"large\"") && !large.contains("2.27") && !large.contains("\"medium\"") && !large.contains("\"small\""))
+        assertTrue(medium.contains("Size: \"medium\"") && medium.contains("2.27") && !medium.contains("\"small\" (") && !medium.contains("\"large\""))
+        // asked for one, the AI is told to set it; left open, it gets all three and a default
+        assertTrue(medium.contains("Set \"size\" to \"medium\""))
+        assertTrue(open.contains("\"small\"") && open.contains("\"medium\"") && open.contains("\"large\"") && open.contains("default to medium"))
+        assertFalse(small.contains("Requested size"))
+    }
+
+    @Test fun theOpeningIsShort() {
+        // it was 381 words, with a size line for each of the three sizes; now the one that was asked for
+        val medium = AiFeatures.words(AiFeatures.core(WidgetSize.MEDIUM)); val small = AiFeatures.words(AiFeatures.core(WidgetSize.SMALL)); val open = AiFeatures.words(AiFeatures.core(null))
+        assertTrue("$medium words", medium < 360); assertTrue(small < medium); assertTrue(medium < open)
+    }
+
+    @Test fun thePromptAndTheCheckerAgreeOnLoops() {
+        val anim = AiFeatures.byId("anim")!!.prompt
+        // it does not call a jumping loop optional: it says what the app refuses and what is allowed
+        assertTrue(anim.contains("Animation is optional, but every animation repeats forever and so must close"))
+        assertTrue(anim.contains("only on a layer that cannot be seen at that moment"))
+        assertFalse(anim.contains("Optional mode: loop (jumps back"))
+        // and the checker does what it says: a plain loop on something visible is refused, on something hidden at the jump it is accepted
+        fun reply(a: String) = JSONObject(example).put("layers", JSONArray("""[{"type":"rect","x":0.5,"y":0.5,"w":0.3,"h":0.1,"fill":"@ink","anim":$a}]""")).toString()
+        assertFalse(Diagnostics.reply(reply("""{"tracks":[{"p":"dx","from":0,"to":0.3,"mode":"loop"}]}""")) { true }.ok)
+        assertTrue(Diagnostics.reply(reply("""{"tracks":[{"p":"dx","from":0,"to":0.3,"mode":"bounce"}]}""")) { true }.ok)
+        assertTrue(Diagnostics.reply(reply("""{"tracks":[{"p":"dx","from":0,"to":0.3},{"p":"alpha","from":0,"to":0}]}""")) { true }.ok)
     }
 }

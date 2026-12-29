@@ -78,10 +78,10 @@ object AiFeatures {
             "Motion: text, icon and shape layers may have a \"motion\" field: bob (up and down), sway (rock), pulse (grow and shrink), twinkle (fade in and out), rise or fall (drift up or down), swim (cross the widget). Use it on one to four small things; a moving widget redraws a few times a second, which costs battery."),
         Feature("anim", "Custom animation", "Look", "Looping movement built from tracks and copies", listOf("animated", "animation", "loop", "looping", "zoom", "scroll", "retro", "synthwave", "grid", "starfield", "ripple", "rain", "snow", "parallax", "endless", "forever"),
             "Custom animation (advanced). Any text, icon or shape layer may have an \"anim\" object that loops while the widget is shown. It is built from two things.\n" +
-            "Tracks move one property from \"from\" to \"to\" over a cycle: p is dx or dy (added to the layer's x or y, canvas fractions), rotate (degrees added), scale (multiplies the size), sx or sy (multiply a shape's width or height), alpha (multiplies opacity, 0 to 1). Optional ease: linear (default), in (starts slow, speeds up: things coming toward you), in3 (more so), out, inout. Optional mode: loop (jumps back to from at the end of the cycle) or bounce (goes to and back, always seamless). One track per property, at most 6.\n" +
+            "Tracks move one property from \"from\" to \"to\" over a cycle: p is dx or dy (added to the layer's x or y, canvas fractions), rotate (degrees added), scale (multiplies the size), sx or sy (multiply a shape's width or height), alpha (multiplies opacity, 0 to 1). Optional ease: linear (default), in (starts slow, speeds up: things coming toward you), in3 (more so), out, inout. Optional mode: bounce (goes to \"to\" and smoothly back, so it always closes) or loop, the default (jumps from \"to\" straight back to \"from\" every cycle, so use it only on a layer that cannot be seen at that moment: alpha 0, size 0 or off the widget). One track per property, at most 6.\n" +
             "Copies: \"repeat\": N makes N copies of the layer, each a share (1/N) of a cycle behind the last, and then the set loops with no seam by itself. Optional \"step\": {\"x\":0.02,\"y\":0,\"rotate\":10} moves each copy a little more than the one before; optional \"jitter\": {\"x\":0.3,\"y\":0.2,\"seed\":7} scatters the copies the same way every time. At most ${Anim.MAX_REPEAT} copies per layer and ${Anim.MAX_COPIES} in all.\n" +
             "Pause: \"pause\" in the anim object (0 to 0.9, default 0) is the share of the loop the animation rests at the end, in its starting pose, before playing again (a shine that sweeps every few seconds, a bell that rings and waits). Pauses are free, because frames that look the same cost nothing, but only ${AnimLimits.MAX_PICTURES} different pictures fit, so give a long pause a high frames count: frames 40 with pause 0.6 is about 16 moving pictures and a rest of 2.6 seconds.\n" +
-            "Add a top-level \"frames\" (2 to ${AnimLimits.MAX_FRAMES}, default 16): it sets how long the loop is. On Android 16 and newer the animation then plays smoothly at the screen's frame rate; on older phones it plays as that many pictures, and above ${AnimLimits.SLOW_UP_TO} they play fast with a short cross-fade (about ${1000 / AnimLimits.FAST_INTERVAL_MS} a second: 16 frames is ${"%.1f".format(AnimLimits.loopSeconds(16))} seconds, ${AnimLimits.MAX_FRAMES} is ${"%.1f".format(AnimLimits.loopSeconds(AnimLimits.MAX_FRAMES))} seconds), at ${AnimLimits.SLOW_UP_TO} or fewer in slow steps (about ${Math.round(1000f / AnimLimits.SLOW_INTERVAL_MS)} a second). The loop must close: what is showing when the animation stops playing must match its starting pose, or the picture jumps and the app refuses the design. A layer may only come back at the seam, or anywhere in the loop, while it cannot be seen (alpha 0, size 0 or off the widget). So: use mode bounce; or start a looping layer at alpha 0 or scale 0 (or end it at one of those, or off the widget); and leave cycles unset when there are copies (the app then picks the setting that closes). swim, rise, fall and spin amounts must be whole numbers.\n" +
+            "Add a top-level \"frames\" (2 to ${AnimLimits.MAX_FRAMES}, default 16): it sets how long the loop is. On Android 16 and newer the animation then plays smoothly at the screen's frame rate; on older phones it plays as that many pictures, and above ${AnimLimits.SLOW_UP_TO} they play fast with a short cross-fade (about ${1000 / AnimLimits.FAST_INTERVAL_MS} a second: 16 frames is ${"%.1f".format(AnimLimits.loopSeconds(16))} seconds, ${AnimLimits.MAX_FRAMES} is ${"%.1f".format(AnimLimits.loopSeconds(AnimLimits.MAX_FRAMES))} seconds), at ${AnimLimits.SLOW_UP_TO} or fewer in slow steps (about ${Math.round(1000f / AnimLimits.SLOW_INTERVAL_MS)} a second). Animation is optional, but every animation repeats forever and so must close, or the picture jumps and the app refuses the design: what is showing when it stops playing must match its starting pose, and a layer may only jump back (at the end of a cycle, or anywhere in the loop) while it cannot be seen (alpha 0, size 0 or off the widget). So: use bounce for movement that stays on screen; start a looping layer at alpha 0 or scale 0 (or end it at one of those, or off the widget); and leave cycles unset when there are copies (the app then picks the setting that closes). swim, rise, fall and spin amounts must be whole numbers.\n" +
             "Example, a retro grid whose horizontal lines rush toward you (a full-width thin rectangle at the horizon, nine copies; it ends off the bottom of the widget and starts at alpha 0, so the loop closes): {\"type\":\"rect\",\"x\":0.5,\"y\":0.5,\"w\":1,\"h\":0.012,\"fill\":\"@accent\",\"anim\":{\"repeat\":9,\"tracks\":[{\"p\":\"dy\",\"from\":0,\"to\":0.56,\"ease\":\"in\"},{\"p\":\"sy\",\"from\":0.3,\"to\":2.5,\"ease\":\"in\"},{\"p\":\"alpha\",\"from\":0,\"to\":1,\"ease\":\"in\"}]}}. Example, a shine that sweeps across every few seconds (frames 40): a thin tall rectangle {\"type\":\"rect\",\"x\":0.5,\"y\":0.5,\"w\":0.07,\"h\":1.5,\"fill\":\"#ffffff\",\"rotate\":18,\"alpha\":0.25,\"anim\":{\"pause\":0.6,\"tracks\":[{\"p\":\"dx\",\"from\":-0.75,\"to\":0.75}]}} (it starts and ends off the widget, so the loop closes). Example, ripples spreading from a point: an ellipse with fill \"#00000000\" (transparent), a stroke color and strokeWidth 0.01, anim repeat 3 with tracks scale 0 to 2 (ease out) and alpha 0.9 to 0."),
         Feature("text", "Text effects", "Look", "Glow, spacing, capitals, tilt, two colors", listOf("fancy", "glow", "neon", "tilt", "capitals", "uppercase", "gradient text"),
             "Text effects, optional fields on text layers: \"caps\" (true for CAPITAL LETTERS), \"spacing\" (letter spacing, -0.05 to 0.5), \"shadow\" (glow, 0 to 0.05), \"rotate\" (-45 to 45 degrees) and \"color2\" (a second color the text fades to). Clock layers take caps, spacing and color2."),
@@ -111,34 +111,45 @@ object AiFeatures {
 
     // ---- the prompt ----
 
+    /** The sentence about the size: only the one that was asked for, or all three when the person left it open. */
+    private fun sizeLine(size: WidgetSize?): String = when (size) {
+        WidgetSize.SMALL -> "Size: \"small\" (a square 2x2 widget). Set \"size\" to \"small\"."
+        WidgetSize.MEDIUM -> "Size: \"medium\" (a wide 4x2 widget: its width is 2.27 times its height, so a circle needs w = h / 2.27). Set \"size\" to \"medium\"."
+        WidgetSize.LARGE -> "Size: \"large\" (a square 4x4 widget). Set \"size\" to \"large\"."
+        null -> "Size is \"small\" (square 2x2), \"medium\" (wide 4x2: width is 2.27 times height, so a circle needs w = h / 2.27) or \"large\" (square 4x4); default to medium."
+    }
+
     /** The part every request gets: the JSON rules, shapes, text, clocks and plain icons. */
-    val CORE = """Design one original Android widget for Widget Forge from my description at the end. If the description is empty or only specifies size, ask what I want and wait for my next message. Otherwise reply with ONE valid JSON object only. No Markdown, images, code, or explanation. Use double quotes, leading zeroes on decimals, and no comments or trailing commas.
+    fun core(size: WidgetSize?): String = """Design one original Android widget for Widget Forge from my description at the end. If the description is empty or only gives a size, ask what I want and wait. Otherwise reply with ONE valid JSON object only: no Markdown, images, code or explanation; double quotes, leading zeroes on decimals, no comments or trailing commas.
 
-Use schema 1 and only the fields below. Choose a short name. Size is "small" (square 2x2), "medium" (wide 4x2, width 2.27 times height) or "large" (square 4x4). Default to medium. Make an intentional composition with a clear focal point, strong contrast, and breathing room. Check the widest text, avoid text collisions and keep important content inside the rounded edges.
+${sizeLine(size)} Use schema 1 and only the fields below. Choose a short name. Give it a clear focal point, strong contrast and breathing room; check the widest text, avoid collisions and keep important content inside the rounded edges.
 
-Always include palette with six #RRGGBB colors named bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2, @oncard on @card. Use role references so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
+Always include palette with six #RRGGBB colors: bg1, bg2, ink, accent, card, oncard. Use @ink on @bg1 or @bg2 and @oncard on @card, and role references everywhere so the design can be recolored. bg is a role or a gradient like the example. radius is 0 to 0.5. Fonts: quicksand, quicksand_bold, dmserif, fredoka, playfair_bold, pacifico, sys_sans, sys_mono.
 
-layers contains 1 to 40 objects in drawing order, back to front. Each has type and center x,y in 0..1 measured from top left. Width w is a fraction of widget width. Height h and text size are fractions of widget height. For a circle in medium use w = h / 2.27. Optional alpha is 0..1. Choose only these types:
+layers is 1 to 40 objects, back to front. Each has type and center x,y in 0..1 from the top left. w is a fraction of the widget's width; h and text size are fractions of its height. Optional alpha 0..1. Types:
 - rect, ellipse, triangle, rtriangle, arch, scallop, hexagon or heart: w, h, fill. Optional radius and rotate in degrees. rtriangle has its right angle at bottom left.
-- text: text, size, color, font. Use short labels.
-- clock: format, size, color, font. Use "h:mm" for live time and "EEE, MMM d" for a live date. Up to three clocks. Never hardcode a time or date.
-- icon: icon, size, color. Write the icon as material-fill:name (for example material-fill:favorite, star, bolt, water_drop, air, thermostat, location_on, schedule, directions_walk, music_note, cake, coffee, spa, wb_sunny, nightlight).
+- text: text, size, color, font. Short labels.
+- clock: format, size, color, font. "h:mm" is the live time, "EEE, MMM d" the live date. Up to three clocks. Never hardcode a time or date.
+- icon: icon, size, color. Write material-fill:name (for example favorite, star, bolt, water_drop, air, thermostat, location_on, schedule, directions_walk, music_note, cake, coffee, spa, wb_sunny, nightlight).
 - ring: w, h, color, stroke (0.02 to 0.3), value (a live number, see below).
-Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. Use no other fields, external image files or formulas. If a feature isn't supported, approximate its appearance with shapes."""
+Use align "center" for text and clocks, size at least 0.08 on small or medium, 0.04 on large. No other fields, external image files or formulas; approximate anything unsupported with shapes."""
+
+    /** The base prompt with the size left open (for tests and for a host that has no size yet). */
+    val CORE: String get() = core(null)
 
     private const val LIVE = "Live values are written in braces inside text and update by themselves. Use them instead of typing numbers or words that change (a widget that types a forecast, a count or an event is static and wrong the next day). Only the names listed here exist."
 
     /** The whole prompt for [features], with [example] (a design as JSON) for structure, and the person's [description] at the end. */
     fun prompt(size: WidgetSize?, features: Collection<Feature>, example: String, description: String = ""): String = buildString {
-        if (size != null) append("Requested size: ${size.name.lowercase()}.\n")
-        append(CORE).append('\n')
+        append(core(size)).append('\n')
         val chosen = ALL.filter { it in features }
         if (chosen.isNotEmpty()) {
             append("\nFeatures to use in this widget:\n")
             if (chosen.any { it.variables.isNotEmpty() || it.rings.isNotEmpty() }) append(LIVE).append('\n')
             chosen.forEach { append("- ").append(it.prompt).append('\n') }
         }
-        append("\nWorking example for structure only. Invent a fresh layout for my request:\n").append(example.trim())
+        // the example is for structure only, but it must not contradict the size that was asked for
+        append("\nWorking example for structure only. Invent a fresh layout for my request:\n").append(if (size != null) example.trim().replace("\"size\":\"medium\"", "\"size\":\"${size.name.lowercase()}\"") else example.trim())
         append("\n\nMy widget description (size, purpose, colors, mood, layout and details):\n").append(description.trim())
     }
 
