@@ -12,7 +12,7 @@ import java.security.MessageDigest
  * and for most updates nothing that shows has changed. So: the frame set for a design is built once and kept ([frames]), and [signature] says whether what a widget
  * shows has changed at all, so the caller can skip sending the same widget again.
  */
-object FrameCache {
+internal object FrameCache {
     private val sets = object : LruCache<String, List<Bitmap>>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: List<Bitmap>) = value.distinct().sumOf { it.byteCount } // equal frames are one picture
     }

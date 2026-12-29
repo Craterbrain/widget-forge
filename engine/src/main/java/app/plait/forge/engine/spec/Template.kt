@@ -209,6 +209,6 @@ data class Template(
 }
 
 /** Native only when a TextClock can do everything the layer asks: a system face, plain case and spacing, and a design that fills the widget. */
-fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && shiftMin == 0 && color2 == null && t.designAspect == null
+internal fun Layer.Clock.isNative(t: Template) = Fonts.isSystem(font) && !caps && spacing == 0f && shiftMin == 0 && color2 == null && t.designAspect == null
 
 const val DEFAULT_FONT = "quicksand"

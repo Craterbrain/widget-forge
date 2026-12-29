@@ -75,6 +75,7 @@ object RemoteSpin {
     // only reached when enabled() says this phone can play a document (Android 16+)
     @android.annotation.SuppressLint("NewApi")
     fun build(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?, tapKinds: TapRegistry = TapRegistry.default): RemoteViews? = runCatching {
+        val started = System.nanoTime()
         val dm = ctx.resources.displayMetrics
         // a picture of each still run plus one per moving layer: keep each modest, the whole document crosses a binder call
         val scale = minOf(dm.density, Math.sqrt(450_000.0 / (size.width * size.height)).toFloat())
@@ -168,7 +169,7 @@ object RemoteSpin {
             rc.endBox()
         })
         val bytes = rc.buffer().copyOf(rc.bufferSize()) // the writer's array is a 1 MB buffer; the platform reads every byte of what it is given as an operation
-        android.util.Log.d("ForgePush", "document for ${t.id}: ${bytes.size / 1024} KB, ${pieces.count { it.still != null }} still pictures and ${pieces.count { it.sprite != null }} moving ones")
+        android.util.Log.d("ForgePush", "document for ${t.id}: ${bytes.size / 1024} KB, ${pieces.count { it.still != null }} still pictures and ${pieces.count { it.sprite != null }} moving ones, built in ${(System.nanoTime() - started) / 1_000_000} ms")
         val rv = RemoteViews(RemoteViews.DrawInstructions.Builder(listOf(bytes)).build())
         if (onTap != null) rv.setOnClickPendingIntent(WHOLE_ID, onTap)
         taps.forEachIndexed { i, (_, pi) -> rv.setOnClickPendingIntent(FIRST_TAP_ID + i, pi) }

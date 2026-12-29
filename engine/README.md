@@ -88,6 +88,13 @@ Anything that moves is described, not coded, and a widget plays by itself: no co
 
 A `.forge` file is a zip (deflated) with `design.json`, `meta.json` and only the design's own fonts and pictures. Built-in assets (bundled fonts, wallpapers, emoji, icons) are referenced by name and never packed. Two numbers version it: `meta.json` `format` (the container, `Pack.FORMAT`) and `design.json` `schema` (the design language, `SCHEMA_VERSION`). A newer number than the engine knows is refused with a sentence for the person. When a design language change is not backward compatible, raise the number; when it only adds fields, do not.
 
+## State, errors and versions
+
+- **What an engine owns.** A `Forge` has its own data sources (`DataSourceRegistry`), its own kinds of tap (`TapRegistry`) and the memory of what it sent the launcher (`WidgetUpdater`), so two engines in a process do not see each other. `Forge.shared(context)` is the one engine for an app that needs no special setup; hold on to it, because the update memory lives in it. Content-addressed caches (frames, photos, icon paths, fonts) are shared on purpose: a key made of the content cannot be wrong for another engine. `DataSources` and `TapActions` remain as the shared defaults for code with no engine to ask.
+- **Errors.** `readDesign`, `readReply` (an AI assistant's reply) and `readPack` all return `Diagnosed<T>`: a value or errors, and warnings. A `Problem` is an English sentence plus a stable `code` (`loop-not-closed`, `newer-app`, `unknown-icon`...), so a host in another language maps the code to its own text.
+- **Versions.** The schema number changes only when an old reader would misread a design, and `DesignMigrations` brings older designs up to date. What a design merely *adds* is a feature it lists in `requires` (`anim`, `anim.pause`, `tools`): a reader that does not know one refuses the design and says what it needs, instead of showing a quietly different widget.
+- **Layers.** `LayerCodec` reads and writes each kind of layer side by side, and `LayerCodecTest` fails by name if a field of any kind is not saved. A tap is a `TapSpec` (`kind:arg`), a named motion a `NamedMotion`; each has one parser. The motion math has one definition (`MotionExpr`) that the frame renderer evaluates and the launcher document carries.
+
 ## Threading
 
 Widget updates run on receiver threads, so the shared caches (fonts, photos, icon paths) are synchronized and rendering can be called from any thread. `DataSource.refresh`, `Pack` reading of big files and the cut-out are blocking: call them off the main thread. `Forge.remoteViews` and `render` are quick enough for a widget update.
