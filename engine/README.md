@@ -118,8 +118,8 @@ The engine is code: about 1 MB. The things it draws with live in `content/` (`:c
 ```
 
 ```kotlin
-implementation("app.plait.forge:forge-engine:0.3.0")
-implementation("app.plait.forge:forge-content:0.3.0")   // optional: the built-in designs, icons, emoji, wallpapers and cut-out model
+implementation("app.plait.forge:forge-engine:0.3.1")
+implementation("app.plait.forge:forge-content:0.3.1")   // optional: the built-in designs, icons, emoji, wallpapers and cut-out model
 ```
 
 Both are Android libraries (minSdk 31). The engine also brings ONNX Runtime (the cut-out) and Remote Compose (spinning records on Android 16).

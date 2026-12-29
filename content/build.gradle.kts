@@ -17,7 +17,7 @@ afterEvaluate {
         publications {
             register<MavenPublication>("release") {
                 from(components["release"])
-                groupId = "app.plait.forge"; artifactId = "forge-content"; version = "0.3.0"
+                groupId = "app.plait.forge"; artifactId = "forge-content"; version = "0.3.1"
                 pom { name.set("Widget Forge content"); description.set("Designs, icon sets, emoji, wallpapers and the cut-out model for the Widget Forge engine"); licenses { license { name.set("Apache-2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0") } } }
             }
         }
