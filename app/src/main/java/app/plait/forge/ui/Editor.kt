@@ -188,7 +188,10 @@ private fun Scaffold2(top: @Composable () -> Unit, bottom: @Composable () -> Uni
 private fun EditorCanvas(t: Template, sel: Int, onSelect: (Int) -> Unit, onEdit: (Int, (Layer) -> Layer) -> Unit) {
     val ctx = LocalContext.current
     val vars = remember(t.params) { Vars.collect(ctx, t.params, emptyMap(), sample = true) }
-    val input = remember(vars) { RenderInput(vars, mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg", "sys_youtube_thumb" to "asset:wallpapers/mint_ajilden_blossom.jpg")) }
+    val photos = remember { mapOf("sys_music_art" to "asset:wallpapers/met_436534.jpg", "sys_youtube_thumb" to "asset:wallpapers/mint_ajilden_blossom.jpg") }
+    // it moves as the widget will; while a layer is selected it holds still, so the outline sits on what is being edited
+    val phase = rememberLoopPhase(t, enabled = sel !in t.layers.indices)
+    val input = remember(vars, phase) { RenderInput(vars, photos, java.util.Calendar.getInstance(), phase) }
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val accent = MaterialTheme.colorScheme.primary
     val slop = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
