@@ -84,7 +84,7 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
         val r = withContext(Dispatchers.IO) {
             runCatching {
                 val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-                if (Pack.looksLikePack(bytes)) Forge(ctx).readPack(bytes).let { d ->
+                if (Pack.looksLikePack(bytes)) Forge.shared(ctx).readPack(bytes).let { d ->
                     val r = d.value ?: throw Pack.Failure(d.message ?: "That isn't a Widget Forge pack.")
                     Imported(r.template.name, r.template.layers.size, d.warnings.map { KwgtImport.Note(KwgtImport.Level.APPROXIMATED, it.text) }, "pack") to lib.saveImported(r)
                 } else KwgtImport.import(bytes, hasIcon = { Icons.exists(ctx, it) }).let { r ->

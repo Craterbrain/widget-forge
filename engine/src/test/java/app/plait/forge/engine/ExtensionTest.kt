@@ -4,6 +4,8 @@ import android.content.Context
 import android.app.PendingIntent
 import app.plait.forge.engine.data.*
 import app.plait.forge.engine.icons.TapActions
+import app.plait.forge.engine.icons.TapRegistry
+import app.plait.forge.engine.render.WidgetUpdater
 import app.plait.forge.engine.icons.TapHandler
 import app.plait.forge.engine.spec.*
 import org.junit.After
@@ -74,5 +76,31 @@ class ExtensionTest {
         assertEquals("Wave at hello", TapActions.label("wave:hello"))
         assertEquals("Call 555", TapActions.label("tel:555")); assertEquals("Nothing", TapActions.label("")); assertEquals("zzz:what", TapActions.label("zzz:what"))
         assertFalse(TapActions.valid("zzz:what"))
+    }
+
+    // ---- state belongs to an engine ----
+    @Test fun twoEnginesDoNotSeeEachOthersSources() {
+        val mine = DataSourceRegistry(); val yours = DataSourceRegistry()
+        mine.register(Garden)
+        assertEquals(setOf("garden"), mine.needed(design("{garden_water}")).map { it.id }.toSet())
+        assertTrue(yours.needed(design("{garden_water}")).isEmpty())
+        assertTrue("the shared default is untouched", DataSources.needed(design("{garden_water}")).isEmpty())
+        // a fresh registry starts from the built-in sources, and removing from one does not remove from another
+        assertEquals(DataSourceRegistry.default.list.map { it.id }.toSet() - "garden", yours.list.map { it.id }.toSet())
+        yours.unregister("weather"); assertNull(yours.byId("weather")); assertNotNull(mine.byId("weather"))
+    }
+
+    @Test fun twoEnginesDoNotSeeEachOthersTaps() {
+        val mine = TapRegistry(); val yours = TapRegistry()
+        mine.register(Wave)
+        assertTrue(mine.valid("wave:hello")); assertFalse(yours.valid("wave:hello")); assertFalse(TapActions.valid("wave:hello"))
+        assertEquals("Wave at hello", mine.label("wave:hello")); assertEquals("Call 555", yours.label("tel:555"))
+        assertTrue(mine.isExternal("tel:5551234")); assertFalse(mine.isExternal("wave:hello"))
+    }
+
+    @Test fun anUpdaterRemembersPerEngineAndTheDecisionIsPlain() {
+        // the decision does not depend on any engine: the same inputs give the same answer
+        assertEquals(WidgetUpdater.Sent.FULL, WidgetUpdater.decide(null, "f", "o", 1L, true))
+        WidgetUpdater().forget(1); WidgetUpdater().forget(2) // separate instances, nothing shared to trip over
     }
 }

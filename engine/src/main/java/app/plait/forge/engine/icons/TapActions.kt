@@ -29,6 +29,34 @@ abstract class ActivityTap(final override val kind: String) : TapHandler {
 }
 
 /**
+ * The kinds of tap one engine knows. Each [app.plait.forge.engine.Forge] has its own, starting from the built-in ones; [TapActions] is the shared default.
+ */
+class TapRegistry(initial: List<TapHandler> = TapActions.builtIns) {
+    private val handlers = java.util.concurrent.CopyOnWriteArrayList<TapHandler>(initial)
+
+    /** Adds [h], replacing a handler of the same kind. */
+    fun register(h: TapHandler) { handlers.removeAll { it.kind == h.kind }; handlers += h }
+    fun unregister(kind: String) { handlers.removeAll { it.kind == kind } }
+    private fun handlerFor(spec: TapSpec) = handlers.firstOrNull { it.kind == spec.kind }
+
+    fun label(spec: String): String = if (spec.isEmpty()) "Nothing" else TapSpec.parse(spec)?.let { s -> handlerFor(s)?.label(s) } ?: spec
+
+    /** True for a spec we know how to run; anything else is ignored, never trusted. */
+    fun valid(spec: String): Boolean = TapSpec.parse(spec)?.let { s -> handlerFor(s)?.valid(s) } == true
+
+    /** Does this tap leave the app for somewhere a design chose (a web page, a phone number, a message, another app)? A pasted design's are shown to the person before it is kept. */
+    fun isExternal(spec: String): Boolean = valid(spec) && TapSpec.parse(spec)!!.kind in EXTERNAL
+
+    fun pending(ctx: Context, spec: String): PendingIntent? = TapSpec.parse(spec)?.let { s -> handlerFor(s)?.takeIf { it.valid(s) }?.pending(ctx, s) }
+
+    companion object {
+        private val EXTERNAL = setOf("url", "tel", "sms", "app")
+        /** The registry `Forge(context)` uses unless given another. */
+        val default = TapRegistry()
+    }
+}
+
+/**
  * What tapping a layer on a widget does. A spec is one string so it lives in the template JSON, and the first part says which [TapHandler] runs it:
  * `app:<package>`, `tel:<number>`, `sms:<number>`, `url:<https link>`, `media:<key>`, `sound:<path>`, `sys:<switch>`, `state:<count>:<op>:<id>` and `act:<name>` (the built-in ones in [ACTIONS]).
  */
@@ -50,23 +78,14 @@ object TapActions {
 
 
 
-    private val handlers = java.util.concurrent.CopyOnWriteArrayList<TapHandler>()
-
-    /** Adds [h], replacing a handler of the same kind. */
-    fun register(h: TapHandler) { handlers.removeAll { it.kind == h.kind }; handlers += h }
-    fun unregister(kind: String) { handlers.removeAll { it.kind == kind } }
-    private fun handlerFor(spec: TapSpec) = handlers.firstOrNull { it.kind == spec.kind }
-
-    fun label(spec: String): String = if (spec.isEmpty()) "Nothing" else TapSpec.parse(spec)?.let { s -> handlerFor(s)?.label(s) } ?: spec
-
-    /** True for a spec we know how to run; anything else is ignored, never trusted. */
-    fun valid(spec: String): Boolean = TapSpec.parse(spec)?.let { s -> handlerFor(s)?.valid(s) } == true
-
-    /** Does this tap leave the app for somewhere a design chose (a web page, a phone number, a message, another app)? A pasted design's are shown to the person before it is kept. */
-    fun isExternal(spec: String): Boolean = valid(spec) && TapSpec.parse(spec)!!.kind in EXTERNAL
-    private val EXTERNAL = setOf("url", "tel", "sms", "app")
-
-    fun pending(ctx: Context, spec: String): PendingIntent? = TapSpec.parse(spec)?.let { s -> handlerFor(s)?.takeIf { it.valid(s) }?.pending(ctx, s) }
+    // the shared default registry, for code that has no Forge to ask
+    private val r get() = TapRegistry.default
+    fun register(h: TapHandler) = r.register(h)
+    fun unregister(kind: String) = r.unregister(kind)
+    fun label(spec: String): String = r.label(spec)
+    fun valid(spec: String): Boolean = r.valid(spec)
+    fun isExternal(spec: String): Boolean = r.isExternal(spec)
+    fun pending(ctx: Context, spec: String): PendingIntent? = r.pending(ctx, spec)
 
     private val PERMISSION_FREE_NUMBER = Regex("\\{\\w+\\}")
     private val STATE = Regex("state:\\w+:([+-]\\d{1,6}|toggle|reset):(\\d+|\\{_id\\})(:day|:week)?")
@@ -163,5 +182,7 @@ object TapActions {
         return PendingIntent.getBroadcast(ctx, spec.toString().hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    init { listOf(App, Tel, Sms, Url, Act, Media, Sound, Sys, State).forEach { register(it) } }
+    /** The built-in kinds of tap. */
+    internal val builtIns: List<TapHandler> get() = listOf(App, Tel, Sms, Url, Act, Media, Sound, Sys, State)
 }
+

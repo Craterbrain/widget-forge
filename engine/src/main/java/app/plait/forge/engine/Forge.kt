@@ -8,11 +8,11 @@ import android.graphics.Canvas
 import android.util.SizeF
 import android.widget.RemoteViews
 import app.plait.forge.engine.data.DataSource
-import app.plait.forge.engine.data.DataSources
+import app.plait.forge.engine.data.DataSourceRegistry
 import app.plait.forge.engine.data.MusicState
 import app.plait.forge.engine.data.Vars
 import app.plait.forge.engine.data.YouTubeData
-import app.plait.forge.engine.icons.TapActions
+import app.plait.forge.engine.icons.TapRegistry
 import app.plait.forge.engine.icons.TapHandler
 import app.plait.forge.engine.pack.Pack
 import app.plait.forge.engine.render.AnimationInfo
@@ -44,8 +44,16 @@ import app.plait.forge.engine.theme.Theming
  * (as file paths), a background override. The live data in it (`{temp}`, `{steps}`) comes from [DataSources]; see [dataNeeded] and [register].
  * Nothing here touches the network, a permission or storage unless a design names data that needs it, and then only that data.
  */
-class Forge(context: Context) {
+class Forge(
+    context: Context,
+    /** The kinds of live data this engine knows; its own, so a host can add some without touching another engine in the process. */
+    val sources: DataSourceRegistry = DataSourceRegistry.default,
+    /** The kinds of tap this engine knows. */
+    val taps: TapRegistry = TapRegistry.default,
+) {
     private val ctx = context.applicationContext
+    /** What this engine has sent the launcher, per widget. State, so hold on to one engine (see [shared]) rather than making one per call. */
+    private val updater = WidgetUpdater()
 
     /** The built-in designs and the person's own. */
     val library: Library by lazy { Library(ctx) }
@@ -70,11 +78,11 @@ class Forge(context: Context) {
     // ---- data ----
 
     /** The data sources a design draws on: ask the person about each one before the widget is placed. */
-    fun dataNeeded(t: Template): Set<DataSource> = DataSources.needed(t)
+    fun dataNeeded(t: Template): Set<DataSource> = sources.needed(t)
 
     /** What `{name}` stands for in [t] right now. With [sample] it is made-up pretty values, so nothing is read and no permission is needed. */
     fun variables(t: Template, values: Map<String, String> = emptyMap(), widgetId: Int = 0, sample: Boolean = false): Map<String, String> =
-        Vars.forTemplate(ctx, t, values, widgetId, sample)
+        Vars.forTemplate(ctx, t, values, widgetId, sample, sources)
 
     /** Everything a render needs: the variables and the pictures (a person's photos, the cut-out, the cover of what is playing). */
     fun input(t: Template, values: Map<String, String> = emptyMap(), widgetId: Int = 0, sample: Boolean = false): RenderInput {
@@ -104,17 +112,17 @@ class Forge(context: Context) {
 
     /** What an app widget shows: a picture with invisible buttons over the tappable layers, and native clocks where a clock is in a system font. One size per entry of [sizes]. */
     fun remoteViews(t: Template, values: Map<String, String>, sizes: List<SizeF>, onTap: PendingIntent? = null, widgetId: Int = 0): RemoteViews =
-        WidgetViews.build(ctx, t, input(t, values, widgetId), sizes, onTap)
+        WidgetViews.build(ctx, t, input(t, values, widgetId), sizes, onTap, taps)
 
     /**
      * Sends a widget to the launcher, as little of it as will do: everything, only the clock over an animation, or nothing when what shows has not changed
      * ([WidgetUpdater]). Call it for every update; it keeps track of what was sent. [values] are the widget's own (what the person filled in), [id] its app widget id.
      */
     fun push(mgr: AppWidgetManager, id: Int, t: Template, values: Map<String, String>, sizes: List<SizeF>, onTap: PendingIntent? = null): WidgetUpdater.Sent =
-        WidgetUpdater.push(ctx, mgr, id, t, input(t, values, id), sizes, onTap)
+        updater.push(ctx, mgr, id, t, input(t, values, id), sizes, onTap, taps)
 
     /** Drop what is remembered of a widget that was removed. */
-    fun forget(id: Int) = WidgetUpdater.forget(id)
+    fun forget(id: Int) = updater.forget(id)
 
     // ---- animation ----
 
@@ -132,11 +140,16 @@ class Forge(context: Context) {
     /** Reads a `.forge` file. Save the value with [Library.saveImported]; [Diagnosed.warnings] are the notes that came with it. */
     fun readPack(bytes: ByteArray): Diagnosed<Pack.Result> = Diagnostics.pack(bytes)
 
-    companion object {
-        /** Adds a kind of live data to every design (replaces a built-in one with the same id). */
-        fun register(source: DataSource) = DataSources.register(source)
+    /** Adds a kind of live data to this engine's designs (replaces a built-in one with the same id). */
+    fun register(source: DataSource) = sources.register(source)
 
-        /** Adds a kind of tap (`wave:hello`) to every design. */
-        fun register(handler: TapHandler) = TapActions.register(handler)
+    /** Adds a kind of tap (`wave:hello`) to this engine. */
+    fun register(handler: TapHandler) = taps.register(handler)
+
+    companion object {
+        @Volatile private var shared: Forge? = null
+
+        /** One engine for the whole app, with the default registries: what a host that does not need its own configuration should use, so what was sent to the launcher is remembered. */
+        fun shared(context: Context): Forge = shared ?: synchronized(this) { shared ?: Forge(context).also { shared = it } }
     }
 }

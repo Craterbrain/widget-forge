@@ -41,7 +41,7 @@ abstract class ForgeProvider : AppWidgetProvider() {
         val store = WidgetStore(ctx)
         ids.forEach { id -> store.get(id)?.let { Photos.deleteFor(it) } }
         store.forget(ids)
-        ids.forEach { app.plait.forge.engine.data.WidgetState.forget(ctx, it); Forge(ctx).forget(it) }
+        ids.forEach { app.plait.forge.engine.data.WidgetState.forget(ctx, it); Forge.shared(ctx).forget(it) }
     }
 }
 
@@ -58,9 +58,9 @@ object Widgets {
     }
 
     /** The template a widget shows, with its colorway applied. */
-    fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { Forge(ctx).themed(it, i.colorway, i.values) }
+    fun templateOf(ctx: Context, lib: Library, i: Instance): Template? = lib.get(i.template)?.let { Forge.shared(ctx).themed(it, i.colorway, i.values) }
 
-    fun inputFor(ctx: Context, t: Template, i: Instance, widgetId: Int = 0): RenderInput = Forge(ctx).input(t, i.values, widgetId)
+    fun inputFor(ctx: Context, t: Template, i: Instance, widgetId: Int = 0): RenderInput = Forge.shared(ctx).input(t, i.values, widgetId)
 
     /** Every kind of phone data the placed widgets use, each with the values of the widgets that use it. */
     fun needs(ctx: Context): Map<DataSource, List<Map<String, String>>> {
@@ -81,7 +81,7 @@ object Widgets {
             ctx, id, Intent(ctx, MainActivity::class.java).setData(Uri.parse("forge://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        Forge(ctx).push(mgr, id, t, inst.values, sizes, tap)
+        Forge.shared(ctx).push(mgr, id, t, inst.values, sizes, tap)
     }
 
     /** What the launcher's widget picker shows for each size: one of our own designs, drawn now (Android 15+; older systems show the icon). */

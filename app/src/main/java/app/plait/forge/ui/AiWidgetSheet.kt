@@ -32,7 +32,7 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
     val ctx = LocalContext.current
     val clipboard = ctx.getSystemService(ClipboardManager::class.java)
     val exampleJson = remember { ctx.assets.open("ai-example.json").bufferedReader().use { it.readText() }.trim() }
-    val example = remember { Forge(ctx).readReply(exampleJson).value!! }
+    val example = remember { Forge.shared(ctx).readReply(exampleJson).value!! }
     // what the widget should show or do: each choice adds its few lines to the prompt, so the prompt is only as long as the idea
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     var focus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -94,7 +94,7 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
             val reply = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
             error = null
             if (reply.isNullOrBlank()) error = "Copy the AI’s JSON reply first."
-            else Forge(ctx).readReply(reply.toString()).let { r -> if (r.ok) draft = r.value else error = r.message }
+            else Forge.shared(ctx).readReply(reply.toString()).let { r -> if (r.ok) draft = r.value else error = r.message }
         }, Modifier.fillMaxWidth()) { Text(if (draft == null) "Paste AI reply" else "Paste another reply") }
         if (draft != null) PlaitTextButton("Back to prompt", { draft = null; error = null }, Modifier.fillMaxWidth())
     }

@@ -18,6 +18,7 @@ import androidx.compose.remote.creation.actions.HostAction
 import androidx.compose.remote.creation.modifiers.RecordingModifier
 import androidx.compose.remote.creation.profile.RcPlatformProfiles
 import androidx.compose.remote.creation.profile.WidgetsProfileWriterV6
+import app.plait.forge.engine.icons.TapRegistry
 import app.plait.forge.engine.spec.Anim
 import app.plait.forge.engine.spec.AnimLimits
 import app.plait.forge.engine.spec.Ex
@@ -73,7 +74,7 @@ object RemoteSpin {
      */
     // only reached when enabled() says this phone can play a document (Android 16+)
     @android.annotation.SuppressLint("NewApi")
-    fun build(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews? = runCatching {
+    fun build(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?, tapKinds: TapRegistry = TapRegistry.default): RemoteViews? = runCatching {
         val dm = ctx.resources.displayMetrics
         // a picture of each still run plus one per moving layer: keep each modest, the whole document crosses a binder call
         val scale = minOf(dm.density, Math.sqrt(450_000.0 / (size.width * size.height)).toFloat())
@@ -112,7 +113,7 @@ object RemoteSpin {
         val rc = WidgetsProfileWriterV6.createWriter(CreationDisplayInfo(w, h, dm.densityDpi), t.name, RcPlatformProfiles.WIDGETS_V6) as RemoteComposeWriterAndroid
         // if the launcher shows the document in a box of another shape (mid-resize), scale it to fit and center it: never stretch it
         rc.setRootContentBehavior(RootContentBehavior.NONE, RootContentBehavior.ALIGNMENT_CENTER, RootContentBehavior.SIZING_SCALE, RootContentBehavior.SCALE_FIT)
-        val taps = WidgetViews.tapTargets(ctx, t, size, input.vars)
+        val taps = WidgetViews.tapTargets(ctx, t, size, input.vars, tapKinds)
         fun id(e: Ex): Float = if (e.tokens.size == 1) e.tokens[0] else rc.floatExpression(*e.array())
         val bw = box.width(); val bh = box.height()
         rc.root(RemoteComposeWriterInterface {

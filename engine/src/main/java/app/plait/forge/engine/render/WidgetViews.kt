@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.RemoteViews
 import app.plait.forge.engine.R
 import app.plait.forge.engine.data.Vars
+import app.plait.forge.engine.icons.TapRegistry
 import app.plait.forge.engine.spec.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -35,12 +36,12 @@ object WidgetViews {
         return listOf(SizeF(w.toFloat(), h.toFloat()))
     }
 
-    fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null): RemoteViews {
+    fun build(ctx: Context, t: Template, input: RenderInput, sizes: List<SizeF>, onTap: PendingIntent? = null, taps: TapRegistry = TapRegistry.default): RemoteViews {
         // an animated design carries several frames, so it is drawn for one size only (the largest) to stay inside the launcher's picture memory;
         // a spinning record is one small document per size instead, so it gets every size (a document is not scaled to the box it lands in)
         val document = play(ctx, t, input) == Play.DOCUMENT
         val use = if (t.animatingNow(input.vars) && !document) listOf(sizes.maxByOrNull { it.width * it.height }!!) else sizes
-        val views = use.associateWith { one(ctx, t, input, it, onTap) }
+        val views = use.associateWith { one(ctx, t, input, it, onTap, taps) }
         return if (views.size == 1) views.values.first() else RemoteViews(views)
     }
 
@@ -92,11 +93,11 @@ object WidgetViews {
         return rv
     }
 
-    private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?): RemoteViews {
+    private fun one(ctx: Context, t: Template, input: RenderInput, size: SizeF, onTap: PendingIntent?, taps: TapRegistry): RemoteViews {
         val scale = scaleFor(ctx, size)
         // The launcher plays a document of any design it can (smoothly, by its own clock). If that cannot be built, a record is drawn still and the rest steps through frames.
         val how = play(ctx, t, input)
-        if (how == Play.DOCUMENT) RemoteSpin.build(ctx, t, input, size, onTap)?.let { return it }
+        if (how == Play.DOCUMENT) RemoteSpin.build(ctx, t, input, size, onTap, taps)?.let { return it }
         val animating = how != Play.STILL && RemoteSpin.spinLayers(t).isEmpty()
         val (n, groups) = if (animating) Motion.loop(t) else (0 to Motion.FrameGroups(IntArray(0), 0, IntArray(0)))
         val rv = RemoteViews(ctx.packageName, if (animating) layoutFor(n) else R.layout.forge_widget)
@@ -129,7 +130,7 @@ object WidgetViews {
             rv.setViewVisibility(R.id.forge_flip, View.GONE); rv.setViewVisibility(R.id.forge_art, View.VISIBLE)
         }
         if (onTap != null) rv.setOnClickPendingIntent(R.id.forge_root, onTap)
-        placeTaps(ctx, t, rv, size, input.vars)
+        placeTaps(ctx, t, rv, size, input.vars, taps)
         for ((face, clocks) in t.clocks.groupBy { it.font }) {
             val nested = RemoteViews(ctx.packageName, FaceLayouts.layout(face))
             clocks.take(TemplateJson.MAX_CLOCKS_PER_FONT).forEachIndexed { i, c -> place(ctx, t, nested, FaceLayouts.slotIds[i], c, size) }
@@ -143,7 +144,7 @@ object WidgetViews {
 
     /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
     /** The places that do something when tapped, as boxes in dp over the whole widget (never smaller than a finger) with what they run. */
-    fun tapTargets(ctx: Context, t: Template, size: SizeF, vars: Map<String, String>): List<Pair<android.graphics.RectF, PendingIntent>> {
+    fun tapTargets(ctx: Context, t: Template, size: SizeF, vars: Map<String, String>, taps: TapRegistry = TapRegistry.default): List<Pair<android.graphics.RectF, PendingIntent>> {
         // the design may sit in a smaller box centered in the widget
         val a = t.shapeAspect
         val bw = minOf(size.width, size.height * a)
@@ -153,7 +154,7 @@ object WidgetViews {
         for (l in t.layers) {
             if (out.size >= MAX_TAPS) break
             if (l.tap.isEmpty()) continue
-            val pi = app.plait.forge.engine.icons.TapActions.pending(ctx, interpolate(l.tap, vars)) ?: continue
+            val pi = taps.pending(ctx, interpolate(l.tap, vars)) ?: continue
             val (w, h) = when (l) {
                 is Layer.Icon -> (l.size * bh).coerceAtLeast(40f) to (l.size * bh).coerceAtLeast(40f) // never smaller than a finger
                 is Layer.Image -> maxOf(l.w * bw, 40f) to maxOf(l.h * bh, 40f)
@@ -172,9 +173,9 @@ object WidgetViews {
     }
 
     /** Invisible buttons over the layers that do something when tapped (an icon that opens an app), placed in the design's box. */
-    private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>) {
+    private fun placeTaps(ctx: Context, t: Template, rv: RemoteViews, size: SizeF, vars: Map<String, String>, taps: TapRegistry) {
         val dp = TypedValue.COMPLEX_UNIT_DIP
-        tapTargets(ctx, t, size, vars).forEachIndexed { n, (r, pi) ->
+        tapTargets(ctx, t, size, vars, taps).forEachIndexed { n, (r, pi) ->
             val id = TAPS[n]
             rv.setViewVisibility(id, View.VISIBLE)
             rv.setViewLayoutWidth(id, r.width(), dp); rv.setViewLayoutHeight(id, r.height(), dp)
