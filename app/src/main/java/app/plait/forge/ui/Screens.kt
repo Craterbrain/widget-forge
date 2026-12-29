@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
 import app.plait.forge.*
+import app.plait.forge.engine.Forge
 import app.plait.forge.engine.Library
 import app.plait.forge.engine.kwgt.KwgtImport
 import app.plait.forge.engine.pack.Pack
@@ -83,8 +84,9 @@ fun ForgeApp(widgetId: Int?, configuring: Boolean, onDone: () -> Unit, importUri
         val r = withContext(Dispatchers.IO) {
             runCatching {
                 val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-                if (Pack.looksLikePack(bytes)) Pack.read(bytes).let { r ->
-                    Imported(r.template.name, r.template.layers.size, r.problems.map { KwgtImport.Note(KwgtImport.Level.APPROXIMATED, it) }, "pack") to lib.saveImported(r)
+                if (Pack.looksLikePack(bytes)) Forge(ctx).readPack(bytes).let { d ->
+                    val r = d.value ?: throw Pack.Failure(d.message ?: "That isn't a Widget Forge pack.")
+                    Imported(r.template.name, r.template.layers.size, d.warnings.map { KwgtImport.Note(KwgtImport.Level.APPROXIMATED, it.text) }, "pack") to lib.saveImported(r)
                 } else KwgtImport.import(bytes, hasIcon = { Icons.exists(ctx, it) }).let { r ->
                     Imported(r.template.name, r.template.layers.size, r.notes, "KWGT widget") to lib.saveImported(r)
                 }

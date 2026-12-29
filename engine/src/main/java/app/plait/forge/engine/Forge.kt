@@ -21,9 +21,11 @@ import app.plait.forge.engine.render.WidgetUpdater
 import app.plait.forge.engine.render.RemoteSpin
 import app.plait.forge.engine.render.RenderInput
 import app.plait.forge.engine.render.WidgetViews
+import app.plait.forge.engine.icons.Icons
 import app.plait.forge.engine.spec.BackgroundOverride
+import app.plait.forge.engine.spec.Diagnosed
+import app.plait.forge.engine.spec.Diagnostics
 import app.plait.forge.engine.spec.ParamType
-import app.plait.forge.engine.spec.Parsed
 import app.plait.forge.engine.spec.Template
 import app.plait.forge.engine.spec.TemplateJson
 import app.plait.forge.engine.theme.Theming
@@ -50,8 +52,14 @@ class Forge(context: Context) {
 
     // ---- designs ----
 
-    /** Reads a design from its JSON; [Parsed.problems] lists what was wrong or ignored, and [Parsed.template] is null if nothing usable is left. */
-    fun parse(json: String, id: String = "design"): Parsed = TemplateJson.parse(id, json)
+    /** Reads a design from its JSON. The [Diagnosed.value] is null if nothing usable is left; [Diagnosed.warnings] are what was wrong or ignored in one that opens. */
+    fun readDesign(json: String, id: String = "design"): Diagnosed<Template> = Diagnostics.design(json, id)
+
+    /**
+     * Reads what an AI assistant sent back for the design prompt (see [AiFeatures]). Strict: anything outside what the prompt allows, a loop that would jump, or an icon this app does
+     * not have is an error with a sentence to send back to the assistant.
+     */
+    fun readReply(text: String): Diagnosed<Template> = Diagnostics.reply(text) { Icons.exists(ctx, it) }
 
     fun toJson(t: Template): String = TemplateJson.toJson(t)
 
@@ -121,8 +129,8 @@ class Forge(context: Context) {
     /** A `.forge` file: the design and its own fonts and pictures. Built-in assets are named, never packed. */
     fun exportPack(t: Template, author: String = ""): ByteArray = Pack.export(t, author)
 
-    /** Reads a `.forge` file; throws [Pack.Failure] with a sentence for the person if it cannot be used. Save the result with [Library.saveImported]. */
-    fun readPack(bytes: ByteArray): Pack.Result = Pack.read(bytes)
+    /** Reads a `.forge` file. Save the value with [Library.saveImported]; [Diagnosed.warnings] are the notes that came with it. */
+    fun readPack(bytes: ByteArray): Diagnosed<Pack.Result> = Diagnostics.pack(bytes)
 
     companion object {
         /** Adds a kind of live data to every design (replaces a built-in one with the same id). */

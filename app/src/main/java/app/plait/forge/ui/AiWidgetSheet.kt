@@ -23,7 +23,7 @@ import app.plait.design.*
 import app.plait.forge.engine.icons.TapActions
 import app.plait.forge.engine.spec.AiFeatures
 import app.plait.forge.engine.spec.Template
-import app.plait.forge.engine.spec.WidgetReply
+import app.plait.forge.engine.Forge
 import app.plait.forge.engine.spec.WidgetSize
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -32,7 +32,7 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
     val ctx = LocalContext.current
     val clipboard = ctx.getSystemService(ClipboardManager::class.java)
     val exampleJson = remember { ctx.assets.open("ai-example.json").bufferedReader().use { it.readText() }.trim() }
-    val example = remember { WidgetReply.parse(exampleJson) }
+    val example = remember { Forge(ctx).readReply(exampleJson).value!! }
     // what the widget should show or do: each choice adds its few lines to the prompt, so the prompt is only as long as the idea
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     var focus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -93,21 +93,8 @@ internal fun AiWidgetSheet(size: WidgetSize, dismiss: () -> Unit, edit: (Templat
         PlaitTonalButton({
             val reply = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
             error = null
-            try {
-                require(!reply.isNullOrBlank()) { "Copy the AI’s JSON reply first." }
-                val parsed = WidgetReply.parse(reply.toString())
-                // an icon the app does not have would draw as an empty square: say which, so the AI can be asked for another
-                val missing = parsed.layers.filterIsInstance<app.plait.forge.engine.spec.Layer.Icon>().map { it.icon }
-                    .filter { '{' !in it && !app.plait.forge.engine.icons.Icons.exists(ctx, it) }.distinct()
-                require(missing.isEmpty()) { "These icons don't exist here: ${missing.joinToString()}. Ask the AI to pick others." }
-                draft = parsed
-            } catch (_: StackOverflowError) {
-                error = "The reply is too deeply nested. Ask for a simpler widget."
-            } catch (e: IllegalArgumentException) {
-                error = e.message
-            } catch (_: org.json.JSONException) {
-                error = "Check the reply for incomplete or invalid JSON."
-            }
+            if (reply.isNullOrBlank()) error = "Copy the AI’s JSON reply first."
+            else Forge(ctx).readReply(reply.toString()).let { r -> if (r.ok) draft = r.value else error = r.message }
         }, Modifier.fillMaxWidth()) { Text(if (draft == null) "Paste AI reply" else "Paste another reply") }
         if (draft != null) PlaitTextButton("Back to prompt", { draft = null; error = null }, Modifier.fillMaxWidth())
     }

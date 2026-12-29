@@ -5,12 +5,13 @@ The library under Widget Forge: it reads a widget **design** (a small JSON file)
 ```kotlin
 val forge = Forge(context)
 
-val design = forge.library.get("b:soft_time")!!           // a built-in; forge.parse(json).template for your own
+val design = forge.library.get("b:soft_time")!!           // a built-in; forge.readDesign(json).value for your own
 val themed = forge.themed(design, colorway = "Strawberry")  // or Monet.WALLPAPER to follow the wallpaper
 
 val picture = forge.render(themed, 600, 600)                // a Bitmap, for a gallery or sharing
 val views = forge.remoteViews(themed, values, sizes, tap)   // what an AppWidgetProvider hands to the launcher
 val file = forge.exportPack(themed)                         // a .forge file; forge.readPack(bytes) reads one
+// readDesign, readReply (an AI reply) and readPack all return Diagnosed: a value, or errors with sentences, and warnings
 ```
 
 `Forge` (`Forge.kt`) is the front door and the only class most hosts need. The rest is public too, for hosts that want finer control.
@@ -99,7 +100,7 @@ The engine's manifest declares `ACCESS_NETWORK_STATE`, the `MediaKeyReceiver` (m
 
 The engine is code: about 1 MB. The things it draws with live in `content/` (`:content`, artifact `forge-content`, about 47 MB): the 200+ built-in designs, the 15 icon sets, 750 color emoji, the bundled wallpapers, the subject cut-out model and the AI prompt. The engine finds them in the app's merged assets (`templates/`, `icons/`, `emoji/`, `wallpapers/`, `models/`), so any app that includes the content module has them, and an app that leaves it out has an engine with nothing built in:
 
-- `Library.builtIn()` is empty, `forge.library.get("b:...")` is null; the host's own designs (`forge.parse`) work as before.
+- `Library.builtIn()` is empty, `forge.library.get("b:...")` is null; the host's own designs (`forge.readDesign`) work as before.
 - An icon whose set is missing draws the small "missing icon" square; `Cutout.available(ctx)` is false and `Cutout.cut` throws.
 - A host can ship its own content by putting files with the same layout in its own assets.
 
