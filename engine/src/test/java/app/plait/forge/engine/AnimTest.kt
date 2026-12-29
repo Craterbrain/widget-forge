@@ -45,14 +45,14 @@ class AnimTest {
 
     @Test fun bounceGoesToAndBackAndLoopRestarts() {
         val bounce = Anim.parse(JSONObject("""{"tracks":[{"p":"dy","from":0,"to":1,"mode":"bounce"}]}""")).tracks.single()
-        assertEquals(0f, Anim.value(bounce, 0f, 0, 1), 1e-5f); assertEquals(1f, Anim.value(bounce, .5f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(bounce, 1f, 0, 1), 1e-4f)
+        assertEquals(0f, MotionOracle.value(bounce, 0f, 0, 1), 1e-5f); assertEquals(1f, MotionOracle.value(bounce, .5f, 0, 1), 1e-5f); assertEquals(0f, MotionOracle.value(bounce, 1f, 0, 1), 1e-4f)
         val loop = Anim.parse(JSONObject("""{"tracks":[{"p":"dy","from":0,"to":1,"cycles":2}]}""")).tracks.single()
-        assertEquals(.5f, Anim.value(loop, .25f, 0, 1), 1e-5f); assertEquals(0f, Anim.value(loop, .5f, 0, 1), 1e-5f)
+        assertEquals(.5f, MotionOracle.value(loop, .25f, 0, 1), 1e-5f); assertEquals(0f, MotionOracle.value(loop, .5f, 0, 1), 1e-5f)
     }
 
     @Test fun easesAreShapedAsDescribed() {
-        assertEquals(.25f, Anim.ease("in", .5f), 1e-6f); assertEquals(.125f, Anim.ease("in3", .5f), 1e-6f); assertEquals(.75f, Anim.ease("out", .5f), 1e-6f); assertEquals(.5f, Anim.ease("inout", .5f), 1e-6f)
-        assertEquals(.3f, Anim.ease("linear", .3f), 1e-6f); assertEquals(.3f, Anim.ease("nonsense", .3f), 1e-6f)
+        assertEquals(.25f, MotionOracle.ease("in", .5f), 1e-6f); assertEquals(.125f, MotionOracle.ease("in3", .5f), 1e-6f); assertEquals(.75f, MotionOracle.ease("out", .5f), 1e-6f); assertEquals(.5f, MotionOracle.ease("inout", .5f), 1e-6f)
+        assertEquals(.3f, MotionOracle.ease("linear", .3f), 1e-6f); assertEquals(.3f, MotionOracle.ease("nonsense", .3f), 1e-6f)
     }
 
     @Test fun jitterAndStepScatterCopiesTheSameWayEveryTime() {

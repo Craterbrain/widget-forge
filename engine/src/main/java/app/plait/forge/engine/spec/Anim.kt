@@ -2,7 +2,6 @@ package app.plait.forge.engine.spec
 
 import org.json.JSONObject
 import kotlin.math.abs
-import kotlin.math.floor
 
 /** One property moving over a loop. See [Anim]. */
 data class AnimTrack(
@@ -100,25 +99,7 @@ object Anim {
         if (s.pause > 0f) put("pause", s.pause)
     }
 
-    // ---- the math ----
-
-    fun ease(name: String, u: Float): Float = when (name) {
-        "in" -> u * u
-        "in3" -> u * u * u
-        "out" -> 1f - (1f - u) * (1f - u)
-        "inout" -> u * u * (3f - 2f * u)
-        else -> u
-    }
-
-    private fun frac(v: Float): Float = v - floor(v)
-
-    /** Where a track stands at [t] (0 up to 1, the time the animation has reached) for copy [i] of [n]: its value. [defaultCycles] applies when the track names none. */
-    internal fun value(tr: AnimTrack, t: Float, i: Int, n: Int, defaultCycles: Float = 1f / n): Float {
-        val cycles = tr.cycles ?: defaultCycles
-        val pt = frac(t * cycles + tr.phase + i.toFloat() / n)
-        val u = if (tr.bounce) 1f - abs(2f * pt - 1f) else pt
-        return tr.from + (tr.to - tr.from) * ease(tr.ease, u)
-    }
+    // ---- the math: one definition, in [MotionExpr], that the frame renderer evaluates and the launcher document carries ----
 
     /** A fixed pseudo-random number in -1..1 for a copy: the same scatter every frame and every time. */
     internal fun noise(seed: Int, i: Int, k: Int): Float {
@@ -130,27 +111,16 @@ object Anim {
     /** The layer as it is at loop time [t], one picture per copy. A layer with no animation comes back unchanged. */
     fun expand(l: Layer, t: Float): List<Layer> {
         val s = l.anim ?: return listOf(l)
-        val at = s.clock(t)
-        return (0 until s.repeat).map { i -> frame(l, s, at, i) }
+        return (0 until s.repeat).map { i -> moved(l, MotionExpr.move(s, Ex.c(t), i).eval()).let { m -> when (m) { is Layer.Text -> m.copy(anim = null); is Layer.Icon -> m.copy(anim = null); is Layer.Shape -> m.copy(anim = null); is Layer.Image -> m.copy(anim = null); else -> m } } }
     }
 
-    private fun frame(l0: Layer, s: AnimSpec, t: Float, i: Int): Layer {
-        var dx = s.stepX * i + s.jitterX * noise(s.seed, i, 0)
-        var dy = s.stepY * i + s.jitterY * noise(s.seed, i, 1)
-        var rot = s.stepRotate * i
-        var scale = 1f; var sx = 1f; var sy = 1f; var alpha = 1f
-        for (tr in s.tracks) {
-            val v = value(tr, t, i, s.repeat, s.defaultCycles)
-            when (tr.p) { "dx" -> dx += v; "dy" -> dy += v; "rotate" -> rot += v; "scale" -> scale *= v; "sx" -> sx *= v; "sy" -> sy *= v; "alpha" -> alpha *= v }
-        }
-        val a = alpha.coerceIn(0f, 1f)
-        return when (l0) {
-            is Layer.Text -> l0.copy(x = l0.x + dx, y = l0.y + dy, rotate = l0.rotate + rot, size = l0.size * scale, alpha = l0.alpha * a, anim = null)
-            is Layer.Icon -> l0.copy(x = l0.x + dx, y = l0.y + dy, rotate = l0.rotate + rot, size = l0.size * scale, alpha = l0.alpha * a, anim = null)
-            is Layer.Shape -> l0.copy(x = l0.x + dx, y = l0.y + dy, rotate = l0.rotate + rot, w = l0.w * scale * sx, h = l0.h * scale * sy, alpha = l0.alpha * a, anim = null)
-            is Layer.Image -> l0.copy(x = l0.x + dx, y = l0.y + dy, rotate = l0.rotate + rot, w = l0.w * scale * sx, h = l0.h * scale * sy, alpha = l0.alpha * a, anim = null)
-            else -> l0
-        }
+    /** [l0] moved by [m]: shifted, turned, scaled and faded, relative to where it is. Layers that cannot move (a ring, a calendar) come back unchanged. */
+    internal fun moved(l0: Layer, m: Moved): Layer = when (l0) {
+        is Layer.Text -> l0.copy(x = l0.x + m.dx, y = l0.y + m.dy, rotate = l0.rotate + m.rotate, size = l0.size * m.scale, alpha = l0.alpha * m.alpha)
+        is Layer.Icon -> l0.copy(x = l0.x + m.dx, y = l0.y + m.dy, rotate = l0.rotate + m.rotate, size = l0.size * m.scale, alpha = l0.alpha * m.alpha)
+        is Layer.Shape -> l0.copy(x = l0.x + m.dx, y = l0.y + m.dy, rotate = l0.rotate + m.rotate, w = l0.w * m.sx, h = l0.h * m.sy, alpha = l0.alpha * m.alpha)
+        is Layer.Image -> l0.copy(x = l0.x + m.dx, y = l0.y + m.dy, rotate = l0.rotate + m.rotate, w = l0.w * m.sx, h = l0.h * m.sy, alpha = l0.alpha * m.alpha)
+        else -> l0
     }
 
     // ---- loops must close ----
@@ -205,12 +175,8 @@ object Anim {
     }
 
     /** A named motion loops without a jump unless it travels or turns a fractional number of times in one loop. */
-    fun checkNamedMotion(motion: String): String? {
-        val name = motion.substringBefore(':').substringBefore('@')
-        val k = motion.substringAfter(':', "").substringBefore('@').toFloatOrNull()
-        if (name in setOf("swim", "swimr", "rise", "fall", "spin") && k != null && k != Math.rint(k.toDouble()).toFloat()) return "motion $name: the amount must be a whole number, or the loop would jump at its end."
-        return null
-    }
+    fun checkNamedMotion(motion: String): String? =
+        NamedMotion.parse(motion)?.takeIf { !it.closes }?.let { "motion ${it.name}: the amount must be a whole number, or the loop would jump at its end." }
 
     /** Number of pictures a layer becomes (1 for anything without copies). */
     fun copies(l: Layer): Int = l.anim?.repeat ?: 1

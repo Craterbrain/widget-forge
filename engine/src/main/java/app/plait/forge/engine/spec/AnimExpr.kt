@@ -1,9 +1,6 @@
-package app.plait.forge.engine.render
+package app.plait.forge.engine.spec
 
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression as F
-import app.plait.forge.engine.spec.Anim
-import app.plait.forge.engine.spec.AnimSpec
-import app.plait.forge.engine.spec.AnimTrack
 import kotlin.math.PI
 
 /**
@@ -30,14 +27,24 @@ internal class Ex(val tokens: List<Float>) {
     fun clamp01() = this.max(c(0f)).min(c(1f))
     fun array() = tokens.toFloatArray()
 
+    /** The number this expression stands for, worked out with the document library's own evaluator (the launcher uses the same one, so the two cannot disagree). */
+    fun value(): Float = if (tokens.size == 1) tokens[0] else evaluator.get()!!.eval(array())
+
     companion object {
+        private val evaluator = ThreadLocal.withInitial { F() }
         fun c(v: Float) = Ex(listOf(v))
         const val TWO_PI = (2 * PI).toFloat()
     }
 }
 
 /** What an animated layer does at one moment, as expressions: how far it moves (canvas fractions), turns (degrees), its size factors and its opacity factor. */
-internal class Move(val dx: Ex, val dy: Ex, val rotate: Ex, val sx: Ex, val sy: Ex, val alpha: Ex)
+internal class Move(val dx: Ex, val dy: Ex, val rotate: Ex, val scale: Ex, val sx: Ex, val sy: Ex, val alpha: Ex) {
+    /** As plain numbers, for drawing a frame. */
+    fun eval() = Moved(dx.value(), dy.value(), rotate.value(), scale.value(), sx.value(), sy.value(), alpha.value())
+}
+
+/** [scale] resizes anything evenly (text and icons only ever take this); [sx] and [sy] are the width and height factors of a shape or picture, the scale included. */
+internal class Moved(val dx: Float, val dy: Float, val rotate: Float, val scale: Float, val sx: Float, val sy: Float, val alpha: Float)
 
 /** The animation model ([AnimSpec], the named motions) as expressions over the loop's clock: the same numbers the frame renderer computes, evaluated by the launcher. */
 internal object MotionExpr {
@@ -73,33 +80,31 @@ internal object MotionExpr {
             val v = track(tr, a, i, s.repeat, s.defaultCycles)
             when (tr.p) { "dx" -> dx += v; "dy" -> dy += v; "rotate" -> rot += v; "scale" -> scale *= v; "sx" -> sx *= v; "sy" -> sy *= v; "alpha" -> alpha *= v }
         }
-        return Move(dx, dy, rot, scale * sx, scale * sy, alpha.clamp01())
+        return Move(dx, dy, rot, scale, scale * sx, scale * sy, alpha.clamp01())
     }
 
     /** `v` wrapped into -0.2 to 1.2, so a thing that crosses the widget comes back in from the other side. */
     private fun wrap(v: Ex): Ex { val m = v + 0.2f; return m - (m / 1.4f).floor() * 1.4f - 0.2f }
 
     /**
-     * A named motion (`bob`, `swim:2@0.5`...) as the same kind of move, mirroring `Motion.apply`; null for a name with no movement (and for `spin`, which the launcher turns by its own
-     * clock, see [RemoteSpin]). [x0] and [y0] are the layer's own position, which the swimmers and risers wrap around.
+     * A named motion as the same kind of move; null for one with no movement here (`spin` turns at the launcher's pace, see [app.plait.forge.engine.render.RemoteSpin], and `frames` steps through photos).
+     * [x0] and [y0] are the layer's own position, which the swimmers and risers wrap around.
      */
-    fun named(motion: String, tau: Ex, x0: Float, y0: Float): Move? {
-        val name = motion.substringBefore(':').substringBefore('@')
-        val k = motion.substringAfter(':', "").substringBefore('@').toFloatOrNull() ?: 1f
-        val o = motion.substringAfter('@', "").toFloatOrNull() ?: 0f
-        val ph = tau + o
+    fun named(m: NamedMotion, tau: Ex, x0: Float, y0: Float): Move? {
+        val k = m.amount
+        val ph = tau + m.offset
         val w = (ph * Ex.TWO_PI).sin()
         val w2 = (ph * (2 * Ex.TWO_PI)).sin()
         val zero = c(0f); val one = c(1f)
-        return when (name) {
-            "bob" -> Move(zero, w * (0.025f * k), zero, one, one, one)
-            "sway" -> Move(zero, zero, w * (8f * k), one, one, one)
-            "swim" -> Move(wrap(c(x0) - ph * k) - x0, w2 * 0.012f, zero, one, one, one)
-            "swimr" -> Move(wrap(c(x0) + ph * k) - x0, w2 * 0.012f, zero, one, one, one)
-            "rise" -> Move(w2 * 0.015f, wrap(c(y0) - ph * k) - y0, zero, one, one, one)
-            "fall" -> Move(w2 * 0.02f, wrap(c(y0) + ph * k) - y0, zero, one, one, one)
-            "pulse" -> (w * (0.09f * k) + 1f).let { Move(zero, zero, zero, it, it, one) }
-            "twinkle" -> Move(zero, zero, zero, one, one, (w * 0.5f + 0.5f) * 0.65f + 0.35f)
+        return when (m.name) {
+            "bob" -> Move(zero, w * (0.025f * k), zero, one, one, one, one)
+            "sway" -> Move(zero, zero, w * (8f * k), one, one, one, one)
+            "swim" -> Move(wrap(c(x0) - ph * k) - x0, w2 * 0.012f, zero, one, one, one, one)
+            "swimr" -> Move(wrap(c(x0) + ph * k) - x0, w2 * 0.012f, zero, one, one, one, one)
+            "rise" -> Move(w2 * 0.015f, wrap(c(y0) - ph * k) - y0, zero, one, one, one, one)
+            "fall" -> Move(w2 * 0.02f, wrap(c(y0) + ph * k) - y0, zero, one, one, one, one)
+            "pulse" -> (w * (0.09f * k) + 1f).let { Move(zero, zero, zero, it, it, it, one) }
+            "twinkle" -> Move(zero, zero, zero, one, one, one, (w * 0.5f + 0.5f) * 0.65f + 0.35f)
             else -> null
         }
     }

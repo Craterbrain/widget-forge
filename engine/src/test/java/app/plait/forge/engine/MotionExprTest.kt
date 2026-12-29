@@ -1,9 +1,7 @@
 package app.plait.forge.engine
 
 import androidx.compose.remote.core.operations.utilities.AnimatedFloatExpression
-import app.plait.forge.engine.render.Ex
 import app.plait.forge.engine.render.Motion
-import app.plait.forge.engine.render.MotionExpr
 import app.plait.forge.engine.spec.*
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -30,7 +28,7 @@ class MotionExprTest {
         for (ease in Anim.EASES) for (bounce in listOf(false, true)) for (cycles in listOf(null, 1f, 2f, 0.25f)) for (phase in listOf(0f, .3f)) for (i in listOf(0, 3)) {
             val tr = AnimTrack("dy", -0.4f, 1.3f, ease, bounce, cycles, phase)
             for (t in taus) {
-                val want = Anim.value(tr, t, i, 5, .2f)
+                val want = MotionOracle.value(tr, t, i, 5, .2f)
                 assertEquals("$ease bounce=$bounce cycles=$cycles phase=$phase copy=$i t=$t", want, eval(MotionExpr.track(tr, c(t), i, 5, .2f)), 2e-5f)
             }
         }
@@ -48,9 +46,8 @@ class MotionExprTest {
     private fun assertMoveMatches(l: Layer.Shape, label: String) {
         val s = l.anim!!
         for (t in taus) {
-            val frames = Anim.expand(l, t)
             for (i in 0 until s.repeat) {
-                val m = MotionExpr.move(s, c(t), i); val f = frames[i] as Layer.Shape
+                val m = MotionExpr.move(s, c(t), i); val f = MotionOracle.frame(l, s, t, i) as Layer.Shape
                 // at a pause the frame renderer rests exactly at the start; the launcher holds the end of the playing part, which looks the same (that is what a closed loop means)
                 val resting = s.pause > 0f && t >= 1f - s.pause
                 if (resting) continue
@@ -60,6 +57,17 @@ class MotionExprTest {
                 assertEquals("$tag w", f.w / l.w, eval(m.sx), 2e-4f); assertEquals("$tag h", f.h / l.h, eval(m.sy), 2e-4f)
                 assertEquals("$tag alpha", f.alpha / l.alpha, eval(m.alpha), 2e-5f)
             }
+        }
+    }
+
+    @Test fun theFrameRenderersLayersAreTheOraclesToo() {
+        // Anim.expand and Motion.apply now evaluate the shared expressions; they must still give what the plain arithmetic gives
+        for (id in listOf("retro_grid", "ripples", "shine_clock")) shipped(id).layers.filter { it.anim != null }.forEach { l ->
+            for (t in taus) { val got = Anim.expand(l, t); for (i in got.indices) assertEquals("$id copy $i t=$t", MotionOracle.frame(l, l.anim!!, t, i), got[i]) }
+        }
+        for (m in listOf("bob", "sway:2", "swim:2@0.25", "rise", "fall:1", "pulse:2@0.3", "twinkle")) {
+            val l = Layer.Shape(ShapeKind.RECT, .6f, .3f, .2f, .1f, 0f, Fill.Solid("@a"), rotate = 5f, motion = m)
+            for (t in taus) { val a = Motion.apply(l, t) as Layer.Shape; val b = MotionOracle.named(l, t); assertEquals("$m t=$t x", b.x, a.x, 3e-5f); assertEquals("$m y", b.y, a.y, 3e-5f); assertEquals("$m rot", b.rotate, a.rotate, 1e-3f); assertEquals("$m w", b.w, a.w, 1e-4f); assertEquals("$m a", b.alpha, a.alpha, 1e-4f) }
         }
     }
 
@@ -77,14 +85,14 @@ class MotionExprTest {
         for (m in listOf("bob", "bob:2", "sway:1.5", "swim", "swim:2@0.25", "swimr:1", "rise", "rise:2@0.5", "fall:1", "pulse", "pulse:2.5@0.3", "twinkle")) {
             val l = Layer.Shape(ShapeKind.RECT, .6f, .3f, .2f, .1f, 0f, Fill.Solid("@a"), rotate = 5f, motion = m)
             for (t in taus) {
-                val f = Motion.apply(l, t) as Layer.Shape
-                val mv = MotionExpr.named(m, c(t), l.x, l.y)!!
+                val f = MotionOracle.named(l, t)
+                val mv = MotionExpr.named(NamedMotion.parse(m)!!, c(t), l.x, l.y)!!
                 val tag = "$m t=$t"
                 assertEquals("$tag dx", f.x - l.x, eval(mv.dx), 3e-5f); assertEquals("$tag dy", f.y - l.y, eval(mv.dy), 3e-5f)
                 assertEquals("$tag rotate", f.rotate - l.rotate, eval(mv.rotate), 1e-3f)
                 assertEquals("$tag size", f.w / l.w, eval(mv.sx), 1e-4f); assertEquals("$tag alpha", f.alpha / l.alpha, eval(mv.alpha), 1e-4f)
             }
         }
-        assertNull(MotionExpr.named("spin", c(0f), 0f, 0f)); assertNull(MotionExpr.named("frames", c(0f), 0f, 0f))
+        assertNull(MotionExpr.named(NamedMotion.parse("spin")!!, c(0f), 0f, 0f)); assertNull(MotionExpr.named(NamedMotion.parse("frames")!!, c(0f), 0f, 0f))
     }
 }

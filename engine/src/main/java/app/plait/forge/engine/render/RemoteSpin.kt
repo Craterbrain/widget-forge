@@ -20,7 +20,11 @@ import androidx.compose.remote.creation.profile.RcPlatformProfiles
 import androidx.compose.remote.creation.profile.WidgetsProfileWriterV6
 import app.plait.forge.engine.spec.Anim
 import app.plait.forge.engine.spec.AnimLimits
+import app.plait.forge.engine.spec.Ex
 import app.plait.forge.engine.spec.Fill
+import app.plait.forge.engine.spec.Move
+import app.plait.forge.engine.spec.MotionExpr
+import app.plait.forge.engine.spec.NamedMotion
 import app.plait.forge.engine.spec.Layer
 import app.plait.forge.engine.spec.Template
 
@@ -49,7 +53,7 @@ object RemoteSpin {
     fun documentable(t: Template): Boolean {
         val movers = t.layers.filter { it.moves }
         if (movers.isEmpty() || movers.size > MAX_MOVERS || t.layers.any(Motion::dependsOnPhase)) return false
-        return movers.all { it.anim != null || it.motion.startsWith("spin") || MotionExpr.named(it.motion, Ex.c(0f), 0f, 0f) != null }
+        return movers.all { l -> l.anim != null || NamedMotion.parse(l.motion)?.let { it.name == "spin" || MotionExpr.named(it, Ex.c(0f), 0f, 0f) != null } == true }
     }
 
     private const val MAX_MOVERS = 8
@@ -130,7 +134,7 @@ object RemoteSpin {
                     val moves: List<Move> = when {
                         l.motion.startsWith("spin") -> emptyList()
                         l.anim != null -> (0 until l.anim!!.repeat).take(maxOf(1, copiesLeft)).map { MotionExpr.move(l.anim!!, tau, it) }.also { copiesLeft -= it.size }
-                        else -> listOfNotNull(MotionExpr.named(l.motion, tau, l.x, l.y))
+                        else -> listOfNotNull(NamedMotion.parse(l.motion)?.let { MotionExpr.named(it, tau, l.x, l.y) })
                     }
                     if (l.motion.startsWith("spin")) {
                         rc.save()
@@ -142,7 +146,9 @@ object RemoteSpin {
                         rc.save()
                         rc.translate(id(m.dx * bw), id(m.dy * bh))
                         rc.rotate(id(m.rotate + l.rotate), cx, cy)
-                        rc.scale(id(m.sx), id(m.sy), cx, cy)
+                        // text and icons only ever resize evenly; shapes and pictures can stretch
+                        val evenly = l is Layer.Text || l is Layer.Icon
+                        rc.scale(id(if (evenly) m.scale else m.sx), id(if (evenly) m.scale else m.sy), cx, cy)
                         val fades = m.alpha.tokens.size > 1 || m.alpha.tokens[0] != 1f
                         if (fades) rc.getRcPaint().setAlpha(id(m.alpha)).commit()
                         rc.drawBitmap(sp.bitmap, r.left, r.top, r.right, r.bottom, "mover$n")
