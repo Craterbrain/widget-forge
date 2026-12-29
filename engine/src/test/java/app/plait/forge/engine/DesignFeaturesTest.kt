@@ -58,3 +58,23 @@ class DesignFeaturesTest {
         assertEquals("a", DesignMigrations.migrate(JSONObject().put("name", "a").put("schema", 1), SCHEMA_VERSION).getString("name")) // none exist yet
     }
 }
+
+class TapSpecTest {
+    @Test fun aTapIsSplitOnceAtTheFirstColon() {
+        assertEquals(TapSpec("tel", "+15551234"), TapSpec.parse("tel:+15551234"))
+        assertEquals(TapSpec("state", "water:+1:12:day"), TapSpec.parse("state:water:+1:12:day"))
+        assertEquals(TapSpec("url", "https://example.com:8080/x"), TapSpec.parse("url:https://example.com:8080/x"))
+        assertEquals("act:camera", TapSpec.parse("act:camera").toString())
+        for (bad in listOf("", "camera", ":x")) assertNull(bad, TapSpec.parse(bad))
+        assertEquals(TapSpec("act", ""), TapSpec.parse("act:"))
+    }
+
+    @Test fun aNamedMotionIsReadOnceAndWrittenBack() {
+        assertEquals(NamedMotion("swim", 2f, .25f), NamedMotion.parse("swim:2@0.25"))
+        assertEquals(NamedMotion("bob", 1f, 0f), NamedMotion.parse("bob"))
+        assertEquals(NamedMotion("pulse", 1f, .5f), NamedMotion.parse("pulse@0.5"))
+        for (m in listOf("bob", "swim:2@0.25", "pulse:1.5", "twinkle@0.5")) assertEquals(m, NamedMotion.parse(m)!!.format())
+        assertNull(NamedMotion.parse("")); assertNull(NamedMotion.parse("explode:2"))
+        assertFalse(NamedMotion.parse("swim:1.5")!!.closes); assertTrue(NamedMotion.parse("swim:2")!!.closes); assertTrue(NamedMotion.parse("bob:1.5")!!.closes)
+    }
+}

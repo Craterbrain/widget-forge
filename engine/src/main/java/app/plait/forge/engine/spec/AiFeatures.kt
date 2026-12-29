@@ -104,7 +104,7 @@ object AiFeatures {
      * What the ones that leave the app do is the person's to judge: the preview lists where each goes (see `TapActions.isExternal`).
      */
     fun tapAllowed(spec: String): Boolean = spec == SOUND_TAP ||
-        (!spec.startsWith("sound:") && '{' !in spec.replace("{_id}", "") && app.plait.forge.engine.icons.TapActions.valid(spec))
+        (TapSpec.parse(spec)?.kind != "sound" && '{' !in spec.replace("{_id}", "") && app.plait.forge.engine.icons.TapActions.valid(spec))
 
     /** The one sound tap a reply may use: the clip is a parameter the person fills in (record or choose a file) when adding the widget. */
     const val SOUND_TAP = "sound:{clip}"

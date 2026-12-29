@@ -23,13 +23,13 @@ class ExtensionTest {
     }
 
     private object Wave : TapHandler {
-        override val prefix = "wave:"
-        override fun valid(spec: String) = spec.drop(5).all { it.isLetter() } && spec.length > 5
-        override fun label(spec: String) = "Wave at " + spec.drop(5)
-        override fun pending(ctx: Context, spec: String): PendingIntent? = null
+        override val kind = "wave"
+        override fun valid(spec: TapSpec) = spec.arg.isNotEmpty() && spec.arg.all { it.isLetter() }
+        override fun label(spec: TapSpec) = "Wave at " + spec.arg
+        override fun pending(ctx: Context, spec: TapSpec): PendingIntent? = null
     }
 
-    @After fun cleanUp() { DataSources.unregister("garden"); TapActions.unregister("wave:") }
+    @After fun cleanUp() { DataSources.unregister("garden"); TapActions.unregister("wave") }
 
     @Test fun aRegisteredSourceIsFoundByTheNamesItProvides() {
         assertTrue(DataSources.needed(design("{garden_water}")).isEmpty())

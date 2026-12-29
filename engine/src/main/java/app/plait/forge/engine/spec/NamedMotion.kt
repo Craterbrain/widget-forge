@@ -7,7 +7,7 @@ package app.plait.forge.engine.spec
  */
 data class NamedMotion(val name: String, val amount: Float = 1f, val offset: Float = 0f) {
     /** The string a layer stores for this. */
-    fun format(): String = name + (if (amount != 1f || offset != 0f) ":" + fmt(amount) else "") + (if (offset != 0f) "@" + fmt(offset) else "")
+    fun format(): String = name + (if (amount != 1f) ":" + fmt(amount) else "") + (if (offset != 0f) "@" + fmt(offset) else "")
     private fun fmt(v: Float) = if (v == Math.rint(v.toDouble()).toFloat()) v.toInt().toString() else v.toString()
 
     /** Travelling or turning a fractional number of times in one loop leaves a jump where the loop starts over. */

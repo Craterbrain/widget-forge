@@ -54,8 +54,9 @@ object WidgetState {
 
     /** Runs the tap [spec]; false if it is not a state spec. */
     fun tap(ctx: Context, spec: String, today: LocalDate = LocalDate.now()): Boolean {
-        val p = spec.removePrefix("state:").split(':')
-        if (!spec.startsWith("state:") || p.size < 3) return false
+        val tap = app.plait.forge.engine.spec.TapSpec.parse(spec)?.takeIf { it.kind == "state" } ?: return false
+        val p = tap.arg.split(':')
+        if (p.size < 3) return false
         val op = parseOp(p[1]) ?: return false
         val id = p[2].toIntOrNull() ?: return false
         val period = p.getOrNull(3).orEmpty().takeIf { it == "day" || it == "week" }.orEmpty()
